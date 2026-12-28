@@ -5,3 +5,10 @@ parameters:
         - tests
     symfony:
         containerXmlPath: var/cache/dev/App_KernelDevDebugContainer.xml
+    ignoreErrors:
+        # swagger-php 7 deprecates these attributes, but NelmioApiDocBundle does not support the replacements in OpenApi\Spec yet.
+        -
+            message: '#^Attribute class OpenApi\\Attributes\\(Tag|Response) is deprecated#'
+            identifier: attribute.deprecated
+            path: src/Controller/HealthController.php
+            count: 3

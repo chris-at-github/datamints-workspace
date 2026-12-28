@@ -111,7 +111,7 @@ Alle Befehle laufen im Container. `ddev composer` arbeitet in `backend/` (`compo
 - Erstelle für jedes Feature einen eigenen Branch nach dem Schema `feature/<feature-name>`.
 - Ausnahme: Triviale Änderungen (siehe Anforderungsanalyse) dürfen direkt auf `main` committet werden.
 - Commite eigenständig einzelne Abschnitte aus Plänen.
-- Führe vor jedem Commit `ddev composer lint` und `ddev composer test` aus und behebe Befunde (Lint erst per `lint:fix`, dann manuell). Frage mich, bevor ein Befund per Disable-Kommentar oder Konfiguration ausgenommen wird.
+- Führe vor jedem Commit `ddev composer lint` und `ddev composer test` aus und behebe Befunde (Lint erst per `lint:fix`, dann manuell). Frage mich, bevor ein Befund per Disable-Kommentar oder Konfiguration ausgenommen wird. Das gilt auch für `@phpstan-ignore`, `ignoreErrors`, eine PHPStan-Baseline und `@var`-Angaben, die einen Befund nur verdecken.
 - Commit-Messages auf **Englisch** im Conventional-Commits-Format (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
 - Führe **kein** Push durch.
 - Schreibe die Branch-History nicht um (kein Rebase, kein Squash auf dem Feature-Branch) — die Einzelcommits sind der Arbeitsnachweis.
