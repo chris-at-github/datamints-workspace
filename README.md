@@ -10,7 +10,16 @@ Internes Werkzeug für das Team, unter anderem für Zeiterfassung und Tickets. Z
 
 ## Schnellstart
 
-Folgt mit dem [Backend-Grundgerüst](docs/plans/backend-scaffold.md).
+```bash
+ddev start                                              # Container starten
+ddev composer install                                   # Abhängigkeiten installieren
+ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate --allow-no-migration
+```
+
+Danach im Browser:
+
+- <https://datamints-workspace.ddev.site/api/health>: Zustand von Anwendung und Datenbank
+- <https://datamints-workspace.ddev.site/api/doc>: API-Dokumentation (nur in der Entwicklungsumgebung)
 
 ## Dokumentation
 

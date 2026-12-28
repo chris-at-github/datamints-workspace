@@ -52,13 +52,15 @@
 - Tests rufen keine externen Systeme (z. B. Odoo) auf, sondern ersetzen sie durch Test-Doubles.
 
 ## Befehle
-Noch nicht eingerichtet: Die Composer-Skripte entstehen mit dem Grundgerüst. Dafür zeigt `composer_root` in der DDEV-Konfiguration auf `backend`.
+Alle Befehle laufen im Container. `ddev composer` arbeitet in `backend/` (`composer_root` in der DDEV-Konfiguration).
 
 - Umgebung starten: `ddev start`
 - Install: `ddev composer install`
 - Lint: `ddev composer lint` (Rector und PHP-CS-Fixer ohne Änderungen, dann PHPStan)
 - Lint-Fix: `ddev composer lint:fix` (Rector, dann PHP-CS-Fixer)
-- Test: `ddev composer test`
+- Test: `ddev composer test` (migriert zuerst die Testdatenbank `db_test`)
+- Symfony-Konsole: `ddev exec -d /var/www/html/backend bin/console <befehl>`
+- Migration ausführen: `ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate`
 - Frontend: TBD
 
 ## Struktur

@@ -1,0 +1,13 @@
+# Not available in production as long as the API has no authentication.
+when@dev: &doc
+    api_doc_ui:
+        path: /api/doc
+        methods: GET
+        controller: nelmio_api_doc.controller.swagger_ui
+
+    api_doc_json:
+        path: /api/doc.json
+        methods: GET
+        controller: nelmio_api_doc.controller.swagger
+
+when@test: *doc

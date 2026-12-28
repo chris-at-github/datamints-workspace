@@ -1,0 +1,5 @@
+# The default database user may only access "db", so the test database is created as root.
+hooks:
+  post-start:
+    - exec: mysql -uroot -proot -e "CREATE DATABASE IF NOT EXISTS db_test; GRANT ALL PRIVILEGES ON db_test.* TO 'db'@'%';"
+      service: db

@@ -1,0 +1,9 @@
+nelmio_api_doc:
+    documentation:
+        info:
+            title: Datamints Workspace API
+            description: Internal REST API for timesheets and tickets.
+            version: 0.1.0
+    areas:
+        path_patterns:
+            - ^/api(?!/doc)
