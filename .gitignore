@@ -1,0 +1,47 @@
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# Dependencies
+vendor/
+node_modules/
+
+# Environment: Symfony's .env and .env.test are committed without secrets
+.env.local
+.env.*.local
+.env.local.php
+
+# Symfony
+/backend/var/
+/backend/public/bundles/
+
+# Frontend
+/frontend/build/
+/frontend/.react-router/
+*.tsbuildinfo
+
+# Database dumps
+*.sql
+*.sql.gz
+
+# Tool caches and test output
+.phpunit.cache/
+.php-cs-fixer.cache
+coverage/
+
+# Logs
+*.log
+
+# DDEV: local certificates and router config, generated per machine
+.ddev/traefik/
+
+# Temporary files
+.tmp/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Windows: alternate data streams copied as files from downloads
+*:Zone.Identifier

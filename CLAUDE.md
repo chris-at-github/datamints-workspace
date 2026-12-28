@@ -38,6 +38,7 @@
 - Frontend: React Router in `frontend/`, angebunden über die REST API. Details TBD, bis das Backend steht.
 - Testing: PHPUnit.
 - Codequalität: PHPStan (statische Analyse), PHP-CS-Fixer (Formatierung nach Symfony-Standard), Rector (Refactorings und Updates).
+- Code-Stil: Neue und geänderte Dateien müssen `.editorconfig` entsprechen (inkl. `ij_*`-Angaben für PhpStorm). Den PHP-Stil regelt darüber hinaus PHP-CS-Fixer.
 - Code-Sprache (Bezeichner, Kommentare): Englisch.
 
 ## Backend
@@ -67,6 +68,12 @@ Noch nicht eingerichtet: Die Composer-Skripte entstehen mit dem Grundgerüst. Da
 - `docs/adr/` — Architekturentscheidungen auf Deutsch.
 - `docs/plans/` — Spezifikationsdokumente auf Englisch, abgeschlossene unter `docs/plans/archive/`.
 - `.ddev/` — Container-Konfiguration der Entwicklungsumgebung.
+- `.tmp/` — temporäre Dateien, nicht in Git.
+- Lege Ordner erst mit der ersten Datei an, keine leeren Ordner auf Vorrat.
+
+## Temporäre Dateien
+- Lege Hilfsskripte, Screenshots und Zwischenergebnisse im Projekt ausschließlich in `.tmp/` ab.
+- Lösche deine eigenen Dateien dort am Ende eines Features. Dateien, die nicht von dir stammen, bleiben liegen.
 
 ## Anforderungsanalyse
 
