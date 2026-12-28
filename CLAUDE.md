@@ -61,6 +61,7 @@ Alle Befehle laufen im Container. `ddev composer` arbeitet in `backend/` (`compo
 - Test: `ddev composer test` (migriert zuerst die Testdatenbank `db_test`)
 - Symfony-Konsole: `ddev exec -d /var/www/html/backend bin/console <befehl>`
 - Migration ausführen: `ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate`
+- Odoo-Verbindung prüfen: `ddev exec -d /var/www/html/backend bin/console app:odoo:check` (ein lesender Aufruf gegen das Live-Odoo, siehe `docs/guides/odoo.md`)
 - Frontend: TBD
 
 ## Struktur
