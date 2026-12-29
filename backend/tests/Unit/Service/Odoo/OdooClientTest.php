@@ -10,6 +10,7 @@ use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Exception\Odoo\OdooUnreachableException;
 use App\Service\Odoo\OdooClient;
 use App\Service\Odoo\OdooClientFactory;
+use App\Service\Odoo\OdooConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -61,7 +62,7 @@ final class OdooClientTest extends TestCase
         $httpClient = new MockHttpClient(static fn (string $method, string $url, array $options): MockResponse => new MockResponse(
             \in_array('Authorization: Bearer key-a', $options['headers'], true) ? '{"uid":1}' : '{"uid":2}',
         ));
-        $factory = new OdooClientFactory($httpClient, 'https://odoo.test');
+        $factory = new OdooClientFactory($httpClient, new OdooConfiguration('https://odoo.test'));
         $clientA = $factory->create('key-a');
         $clientB = $factory->create('key-b');
 
@@ -103,6 +104,6 @@ final class OdooClientTest extends TestCase
 
     private function createClient(MockResponse ...$responses): OdooClient
     {
-        return new OdooClientFactory(new MockHttpClient($responses), 'https://odoo.test/')->create(self::API_KEY);
+        return new OdooClientFactory(new MockHttpClient($responses), new OdooConfiguration('https://odoo.test/'))->create(self::API_KEY);
     }
 }

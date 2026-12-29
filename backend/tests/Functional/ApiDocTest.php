@@ -18,7 +18,10 @@ final class ApiDocTest extends WebTestCase
         $documentation = json_decode((string) $client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertIsArray($documentation);
         self::assertIsArray($documentation['paths']);
-        self::assertSame(['/api/health'], array_keys($documentation['paths']));
+        self::assertEqualsCanonicalizing(
+            ['/api/health', '/api/login', '/api/logout', '/api/me', '/api/me/odoo-key', '/api/odoo/status'],
+            array_keys($documentation['paths']),
+        );
     }
 
     public function testDocumentationPageIsHtml(): void

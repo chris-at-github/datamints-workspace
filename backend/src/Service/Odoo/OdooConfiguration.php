@@ -1,0 +1,48 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service\Odoo;
+
+use App\Exception\Odoo\OdooConfigurationException;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+
+final readonly class OdooConfiguration
+{
+    public function __construct(
+        #[Autowire(env: 'ODOO_URL')]
+        private string $url,
+        #[Autowire(env: 'ODOO_DATABASE')]
+        private string $database = '',
+    ) {
+    }
+
+    /**
+     * @throws OdooConfigurationException
+     */
+    public function getBaseUrl(): string
+    {
+        if ('' === $this->url) {
+            throw new OdooConfigurationException('ODOO_URL is not set.');
+        }
+
+        // API keys and passwords must not be sent over an unencrypted connection.
+        if (!str_starts_with($this->url, 'https://') || false === filter_var($this->url, \FILTER_VALIDATE_URL)) {
+            throw new OdooConfigurationException('ODOO_URL must be a valid URL that starts with https://.');
+        }
+
+        return rtrim($this->url, '/');
+    }
+
+    /**
+     * @throws OdooConfigurationException
+     */
+    public function getDatabase(): string
+    {
+        if ('' === $this->database) {
+            throw new OdooConfigurationException('ODOO_DATABASE is not set.');
+        }
+
+        return $this->database;
+    }
+}

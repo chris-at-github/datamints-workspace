@@ -22,7 +22,7 @@ ODOO_API_KEY="…"
 **Hinweise:**
 
 - `.env.local` ist nicht in Git. Den Key nie in `.env`, Code oder Dokumentation eintragen.
-- Bis es den Login gibt, liest nur der Befehl zur Verbindungsprüfung den Key aus `ODOO_API_KEY`.
+- `ODOO_API_KEY` liest nur der Befehl zur Verbindungsprüfung. Die Anwendung nutzt den Key, den jeder Benutzer nach der Anmeldung selbst hinterlegt.
 
 ## Verbindung prüfen
 
@@ -51,3 +51,41 @@ Der Befehl sendet genau einen lesenden Aufruf (`res.users/context_get`) und zeig
 **Problem:** Der Key läuft nach höchstens drei Monaten ab.
 
 **Vorgehen:** Neuen Key anlegen, in `backend/.env.local` ersetzen, Verbindung prüfen und den alten Key in Odoo unter **Kontosicherheit** löschen.
+
+## Anmeldung einrichten
+
+**Problem:** Der Login prüft Benutzername und Passwort bei Odoo und braucht dafür zwei weitere Einträge.
+
+**Vorgehen:** In `backend/.env.local` ergänzen:
+
+```bash
+ODOO_DATABASE="…"
+ODOO_KEY_ENCRYPTION_KEY="…"   # erzeugen mit: openssl rand -base64 32
+```
+
+Den Datenbanknamen zeigt die Browser-Konsole (F12), wenn man in Odoo angemeldet ist:
+
+```js
+fetch("/web/session/get_session_info", { method: "POST", headers: { "Content-Type": "application/json" }, body: '{"jsonrpc":"2.0","method":"call","params":{}}' }).then((r) => r.json()).then((r) => console.log(r.result.db));
+```
+
+**Hinweise:**
+
+- Mit `ODOO_KEY_ENCRYPTION_KEY` sind die Odoo-Keys der Benutzer in der Datenbank verschlüsselt. Geht der Wert verloren oder ändert er sich, müssen alle ihren Key neu hinterlegen.
+- Das Passwort wird nicht gespeichert. Die Odoo-Session, die bei der Prüfung entsteht, beendet Symfony sofort wieder.
+- Zwei-Faktor-Anmeldung und Portal-Benutzer werden nicht unterstützt.
+
+## Anmeldung ausprobieren
+
+**Problem:** Es gibt noch keine Login-Seite.
+
+**Vorgehen:** Unter <https://datamints-workspace.ddev.site/api/doc> jeweils **Try it out**:
+
+1. `POST /api/login` mit Benutzername und Passwort. Das Session-Cookie behält der Browser.
+2. `PUT /api/me/odoo-key` mit dem eigenen API-Key.
+3. `GET /api/odoo/status` zeigt `connected`.
+
+**Hinweise:**
+
+- Nach fünf Fehlversuchen in einer Minute antwortet der Login mit `too_many_attempts`.
+- Eine Session endet nach 7 Tagen ohne Aktivität.

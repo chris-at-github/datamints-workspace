@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Odoo;
 
 use App\Exception\Odoo\OdooConfigurationException;
+use App\Exception\Odoo\OdooMalformedKeyException;
 use App\Service\Odoo\OdooClientFactory;
+use App\Service\Odoo\OdooConfiguration;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpClient\MockHttpClient;
@@ -18,9 +20,9 @@ final class OdooClientFactoryTest extends TestCase
         $httpClient = new MockHttpClient();
 
         try {
-            new OdooClientFactory($httpClient, $url)->create($apiKey);
+            new OdooClientFactory($httpClient, new OdooConfiguration($url))->create($apiKey);
             self::fail('An exception was expected.');
-        } catch (OdooConfigurationException $exception) {
+        } catch (OdooConfigurationException|OdooMalformedKeyException $exception) {
             self::assertSame($expectedMessage, $exception->getMessage());
         }
 

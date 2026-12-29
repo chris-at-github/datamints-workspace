@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=../schema.json
+security:
+    providers:
+        users:
+            entity:
+                class: App\Entity\User
+                property: odooId
+
+    firewalls:
+        main:
+            lazy: true
+            provider: users
+            custom_authenticators:
+                - App\Security\OdooLoginAuthenticator
+            # Counted per user name and address, before Odoo is called.
+            login_throttling:
+                max_attempts: 5
+                interval: '1 minute'
+
+    # Only the first matching rule is applied. Everything that is not listed as public needs a login.
+    access_control:
+        - { path: ^/api/(login|health)$, roles: PUBLIC_ACCESS }
+        # The routes only exist in development and tests.
+        - { path: ^/api/doc(\.json)?$, roles: PUBLIC_ACCESS }
+        - { path: ^/, roles: ROLE_USER }

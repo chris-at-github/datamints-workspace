@@ -45,7 +45,8 @@
 - REST API mit eigenen Controllern, kein API Platform.
 - Controller bleiben schlank: Request entgegennehmen, Service aufrufen, Response zurückgeben. Fachlogik liegt in Services.
 - Ein- und Ausgaben laufen über DTOs mit Serializer und Validator. Entities werden nie direkt als JSON ausgegeben.
-- Die API ist für ein Team mit Login gedacht. Das Anmeldeverfahren ist TBD und wird mit dem ersten Auth-Feature geklärt. Bis dahin darf die Anwendung nicht außerhalb der lokalen Umgebung erreichbar sein.
+- Die Anmeldung prüft Odoo-Benutzername und Passwort bei Odoo, danach gilt eine Session. Jeder Endpunkt braucht eine Anmeldung, Ausnahmen stehen in `backend/config/packages/security.yaml`.
+- Erwartete Fehler liefern Problem Details mit einem stabilen `code` (`ApiProblemException`).
 
 ## Tests
 - Neue und geänderte Endpunkte bekommen einen Functional Test, Fachlogik einen Unit-Test.
