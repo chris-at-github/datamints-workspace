@@ -18,6 +18,7 @@ use App\Exception\Odoo\OdooException;
 use App\Exception\Odoo\OdooRejectedException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Repository\TicketDraftRepository;
+use App\Repository\TicketFileRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
@@ -44,6 +45,7 @@ final readonly class TicketCreator
         private TicketDrafts $drafts,
         private TicketDraftLock $lock,
         private TicketDraftRepository $draftRepository,
+        private TicketFileRepository $fileRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -279,7 +281,14 @@ final readonly class TicketCreator
             throw new ApiProblemException(Response::HTTP_BAD_GATEWAY, 'ticket_not_read', 'The ticket was created, but could not be read from Odoo.', $exception);
         }
 
-        $draft->setTicket($this->ticketList->addOdooTicket($draft->getUser(), $ticket));
+        $createdTicket = $this->ticketList->addOdooTicket($draft->getUser(), $ticket);
+        $draft->setTicket($createdTicket);
+
+        // They wait there for their own transfer, which does not touch the draft.
+        foreach ($this->fileRepository->findOfDraft($draft) as $file) {
+            $file->moveToTicket($createdTicket);
+        }
+
         $this->entityManager->flush();
 
         return new CreatedTicket($type, $odooId, $warnings);

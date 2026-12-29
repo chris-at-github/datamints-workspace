@@ -7,6 +7,7 @@ namespace App\Tests\Support;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
@@ -34,6 +35,7 @@ abstract class ApiTestCase extends WebTestCase
         }
 
         $container->get('cache.rate_limiter')->clear();
+        array_map(unlink(...), $this->getFilePaths());
     }
 
     protected function signIn(string $username, bool $withKey = true): void
@@ -54,6 +56,32 @@ abstract class ApiTestCase extends WebTestCase
     protected function send(string $method, string $path, ?array $data = null): void
     {
         $this->client->request($method, $path, server: ['CONTENT_TYPE' => 'application/json'], content: null === $data ? null : json_encode($data, \JSON_THROW_ON_ERROR));
+    }
+
+    protected function upload(string $path, string $name = 'notes.txt', string $content = 'Some notes'): void
+    {
+        $source = (string) tempnam(sys_get_temp_dir(), 'upload');
+        file_put_contents($source, $content);
+        $this->client->request('POST', $path, files: ['file' => new UploadedFile($source, $name, test: true)]);
+
+        // A refused file is not moved.
+        if (is_file($source)) {
+            unlink($source);
+        }
+    }
+
+    /**
+     * @return array<string, string> contents by the names of the local copies
+     */
+    protected function getStoredFiles(): array
+    {
+        $contents = [];
+
+        foreach ($this->getFilePaths() as $path) {
+            $contents[basename($path)] = (string) file_get_contents($path);
+        }
+
+        return $contents;
     }
 
     /**
@@ -83,5 +111,15 @@ abstract class ApiTestCase extends WebTestCase
         self::assertResponseStatusCodeSame($status);
         self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
         self::assertSame($code, $this->json()['code']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function getFilePaths(): array
+    {
+        $paths = glob(self::getContainer()->getParameter('kernel.project_dir').'/var/ticket-files-test/*');
+
+        return false === $paths ? [] : $paths;
     }
 }

@@ -79,6 +79,8 @@ export type TicketAttachment = {
   name: string;
   mimeType: string;
   size: number;
+  // The download in Odoo, which needs a login there.
+  url: string;
 };
 
 export type TicketConversation = {
@@ -91,24 +93,24 @@ export const getTicketKey = ({ type, id }: TicketKey) => `${type}-${id}`;
 // The detail page of a ticket.
 export const getTicketPath = ({ type, id }: TicketKey) => `/tickets/${type}/${id}`;
 
-const endpoint = ({ type, id }: TicketKey) => `/tickets/${type}/${id}` as const;
+export const getTicketEndpoint = ({ type, id }: TicketKey) => `/tickets/${type}/${id}` as const;
 
 export const loadTicketList = (archived: boolean) => apiRequest<TicketList>(`/tickets${archived ? "?archived=1" : ""}`);
 
-export const loadTicket = (ticket: TicketKey) => apiRequest<TicketDetails>(endpoint(ticket));
+export const loadTicket = (ticket: TicketKey) => apiRequest<TicketDetails>(getTicketEndpoint(ticket));
 
 export const loadDescription = (ticket: TicketKey, field: "public" | "internal") =>
-  apiRequest<{ html: string }>(`${endpoint(ticket)}/descriptions/${field}`);
+  apiRequest<{ html: string }>(`${getTicketEndpoint(ticket)}/descriptions/${field}`);
 
-export const loadConversation = (ticket: TicketKey) => apiRequest<TicketConversation>(`${endpoint(ticket)}/conversation`);
+export const loadConversation = (ticket: TicketKey) => apiRequest<TicketConversation>(`${getTicketEndpoint(ticket)}/conversation`);
 
 // Also restores an archived ticket.
-export const addTicket = (ticket: TicketKey) => apiRequest<void>(`${endpoint(ticket)}/entry`, { method: "PUT" });
+export const addTicket = (ticket: TicketKey) => apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "PUT" });
 
 export const setTicketArchived = (ticket: TicketKey, archived: boolean) =>
-  apiRequest<void>(`${endpoint(ticket)}/entry`, { method: "PATCH", body: { archived } });
+  apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "PATCH", body: { archived } });
 
-export const removeTicket = (ticket: TicketKey) => apiRequest<void>(`${endpoint(ticket)}/entry`, { method: "DELETE" });
+export const removeTicket = (ticket: TicketKey) => apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "DELETE" });
 
 export const setTicketFavorite = ({ type, id }: TicketKey, favorite: boolean) =>
   apiRequest<void>(`/ticket-finder/favorites/${type}/${id}`, { method: favorite ? "PUT" : "DELETE" });

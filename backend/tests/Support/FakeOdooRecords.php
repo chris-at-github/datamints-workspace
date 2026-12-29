@@ -143,6 +143,43 @@ final class FakeOdooRecords
     }
 
     /**
+     * @param array<string, mixed> $values
+     */
+    public function createAttachment(array $values, int $userId): int
+    {
+        $id = max([0, ...array_column($this->models['ir.attachment'], 'id')]) + 1;
+        $content = (string) base64_decode((string) $values['datas'], true);
+        $this->models['ir.attachment'][] = [...$values, 'id' => $id, 'file_size' => \strlen($content), 'create_uid' => $userId];
+
+        return $id;
+    }
+
+    /**
+     * Like Odoo it moves the attachments of the composer to the record and leaves others where they are.
+     *
+     * @param array<string, mixed>         $values
+     * @param array{id: int, name: string} $user
+     */
+    public function postMessage(string $model, array $values, array $user): int
+    {
+        foreach ($this->models['ir.attachment'] as &$attachment) {
+            if (\in_array($attachment['id'], $values['attachment_ids'], true) && 'mail.compose.message' === $attachment['res_model'] && $attachment['create_uid'] === $user['id']) {
+                $attachment = [...$attachment, 'res_model' => $model, 'res_id' => $values['ids'][0]];
+            }
+        }
+
+        unset($attachment);
+        $id = max([0, ...array_column($this->models['mail.message'], 'id')]) + 1;
+        $this->models['mail.message'][] = [
+            'id' => $id, 'model' => $model, 'res_id' => $values['ids'][0], 'message_type' => $values['message_type'], 'date' => Clock::get()->now()->format('Y-m-d H:i:s'),
+            'author_id' => [$user['id'], $user['name']], 'email_from' => false, 'body' => '<p>'.$values['body'].'</p>', 'is_internal' => false,
+            'subtype_id' => 'mail.mt_note' === $values['subtype_xmlid'] ? [2, 'Note'] : [1, 'Discussions'], 'attachment_ids' => $values['attachment_ids'],
+        ];
+
+        return $id;
+    }
+
+    /**
      * @param list<int>            $ids
      * @param array<string, mixed> $values
      */

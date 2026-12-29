@@ -74,7 +74,7 @@ final class TicketDetailsTest extends ApiTestCase
                 ['id' => 501, 'date' => '2026-12-22T10:00:00+00:00', 'author' => 'Ben Example', 'internal' => true, 'html' => '<p>Waiting for the bank.</p>', 'attachments' => []],
                 ['id' => 500, 'date' => '2026-12-22T09:00:00+00:00', 'author' => 'Kim Customer', 'internal' => false, 'html' => '<p>Any news?</p>', 'attachments' => ['screenshot.png']],
             ],
-            'attachments' => [['id' => 800, 'name' => 'screenshot.png', 'mimeType' => 'image/png', 'size' => 2048]],
+            'attachments' => [['id' => 800, 'name' => 'screenshot.png', 'mimeType' => 'image/png', 'size' => 2048, 'url' => 'https://odoo.test/web/content/800?download=true']],
         ], $this->get('/api/tickets/project/7001/conversation'));
         self::assertSame(['messages' => [], 'attachments' => []], $this->get('/api/tickets/helpdesk/100/conversation'));
     }

@@ -26,7 +26,7 @@ export class ApiUnreachableError extends Error {
 
 export type ApiRequestOptions = {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-  // Sent as JSON.
+  // Sent as JSON, except for form data with files.
   body?: unknown;
   signal?: AbortSignal;
   // Error statuses that carry a normal body, e.g. 503 of /api/health.
@@ -41,7 +41,10 @@ export async function apiRequest<Body>(
 ): Promise<Body> {
   const headers = new Headers({ Accept: "application/json" });
 
-  if (body !== undefined) {
+  // The browser names the type of form data itself, together with its boundary.
+  const isForm = body instanceof FormData;
+
+  if (body !== undefined && !isForm) {
     headers.set("Content-Type", "application/json");
   }
 
@@ -49,7 +52,7 @@ export async function apiRequest<Body>(
     const response = await fetch(`/api${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined || isForm ? body : JSON.stringify(body),
       signal,
     });
 

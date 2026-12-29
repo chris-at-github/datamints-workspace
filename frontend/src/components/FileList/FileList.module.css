@@ -1,0 +1,46 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Files with name, size, state and actions. */
+  .file-list {
+    display: grid;
+    gap: var(--spacing-8);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-small);
+  }
+
+  .file-list__item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-12);
+    padding: var(--spacing-8) var(--spacing-12);
+    border-radius: var(--border-radius-default);
+    background: var(--theme-field);
+  }
+
+  .file-list__main {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-4) var(--spacing-12);
+    min-width: 0;
+  }
+
+  .file-list__name {
+    min-width: 0;
+    color: var(--theme-text-important);
+    overflow-wrap: anywhere;
+  }
+
+  .file-list__size {
+    color: var(--theme-text-muted);
+    white-space: nowrap;
+  }
+
+  .file-list__actions {
+    display: flex;
+    gap: var(--spacing-8);
+  }
+}

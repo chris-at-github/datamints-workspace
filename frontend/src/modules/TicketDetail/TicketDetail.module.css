@@ -3,6 +3,19 @@
   padding: var(--spacing-4) var(--spacing-12) var(--spacing-12);
 }
 
+.attachments {
+  display: grid;
+  gap: var(--spacing-12);
+}
+
+.attachments__retry {
+  justify-self: start;
+}
+
+.attachments + table {
+  margin-top: var(--spacing-12);
+}
+
 .messages {
   display: grid;
   gap: var(--spacing-12);

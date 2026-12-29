@@ -13,6 +13,7 @@ use App\Dto\Ticket\TicketDraftTarget;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketEntry;
+use App\Entity\TicketFile;
 use App\Entity\User;
 use App\Enum\TicketDraftState;
 use App\Enum\TicketType;
@@ -20,7 +21,9 @@ use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Repository\TicketDraftRepository;
 use App\Repository\TicketEntryRepository;
+use App\Repository\TicketFileRepository;
 use App\Service\Odoo\OdooAccount;
+use App\Service\Ticket\File\TicketFileStorage;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -40,6 +43,8 @@ final readonly class TicketDrafts
         private OdooHtmlCleaner $htmlCleaner,
         private TicketDraftRepository $draftRepository,
         private TicketEntryRepository $entryRepository,
+        private TicketFileRepository $fileRepository,
+        private TicketFileStorage $fileStorage,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
     ) {
@@ -56,7 +61,7 @@ final readonly class TicketDrafts
 
     public function getDetails(User $user, int $id): TicketDraftDetails
     {
-        return TicketDraftDetails::fromDraft($this->get($user, $id), $this->clock->now());
+        return $this->toDetails($this->get($user, $id));
     }
 
     /**
@@ -78,7 +83,7 @@ final readonly class TicketDrafts
         $this->entityManager->persist($draft);
         $this->entityManager->flush();
 
-        return TicketDraftDetails::fromDraft($draft, $this->clock->now());
+        return $this->toDetails($draft);
     }
 
     /**
@@ -101,7 +106,7 @@ final readonly class TicketDrafts
         return $this->whileOpen($draft, function (TicketDraft $draft) use ($change, $targetGroup): TicketDraftDetails {
             $draft->change($change, $targetGroup, $this->clock->now());
 
-            return TicketDraftDetails::fromDraft($draft, $this->clock->now());
+            return $this->toDetails($draft);
         });
     }
 
@@ -110,7 +115,13 @@ final readonly class TicketDrafts
      */
     public function delete(User $user, int $id): void
     {
-        $this->whileOpen($this->get($user, $id), $this->entityManager->remove(...));
+        $storageNames = $this->whileOpen($this->get($user, $id), function (TicketDraft $draft): array {
+            $files = $this->fileRepository->findOfDraft($draft);
+            array_map($this->entityManager->remove(...), [...$files, $draft]);
+
+            return array_map(static fn (TicketFile $file): string => $file->getStorageName(), $files);
+        });
+        $this->fileStorage->delete($storageNames);
     }
 
     /**
@@ -119,6 +130,11 @@ final readonly class TicketDrafts
     public function preview(string $markdown): TicketDescription
     {
         return new TicketDescription($this->htmlCleaner->clean($this->htmlWriter->fromMarkdown($markdown)));
+    }
+
+    private function toDetails(TicketDraft $draft): TicketDraftDetails
+    {
+        return TicketDraftDetails::fromDraft($draft, $this->fileRepository->findOfDraft($draft), $this->clock->now());
     }
 
     /**

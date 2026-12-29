@@ -55,4 +55,14 @@ final readonly class OdooConfiguration
     {
         return \sprintf('%s/odoo/%s/%d', $this->getBaseUrl(), $model, $id);
     }
+
+    /**
+     * The download of an attachment for the browser. It needs a login in Odoo.
+     *
+     * @throws OdooConfigurationException
+     */
+    public function getDownloadUrl(int $attachmentId): string
+    {
+        return \sprintf('%s/web/content/%d?download=true', $this->getBaseUrl(), $attachmentId);
+    }
 }

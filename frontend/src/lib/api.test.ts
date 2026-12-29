@@ -28,6 +28,17 @@ describe("apiRequest", () => {
     expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
   });
 
+  it("sends form data unchanged and leaves its type to the browser", async () => {
+    fetchMock.mockResolvedValue(json({}));
+    const body = new FormData();
+
+    await apiRequest("/files", { method: "POST", body });
+
+    const [, init] = fetchMock.mock.calls[0];
+    expect(init?.body).toBe(body);
+    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
+  });
+
   it("returns undefined for an empty answer", async () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
 

@@ -6,11 +6,15 @@ namespace App\Dto\Ticket;
 
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
+use App\Entity\TicketFile;
 use App\Entity\TicketGroup;
 use App\Enum\TicketDraftState;
 
 final readonly class TicketDraftDetails
 {
+    /**
+     * @param list<WaitingFile> $files
+     */
     public function __construct(
         public int $id,
         public TicketDraftState $state,
@@ -29,10 +33,14 @@ final readonly class TicketDraftDetails
         public ?\DateTimeImmutable $reopenableAt,
         // The created ticket.
         public ?TicketReference $ticket,
+        public array $files,
     ) {
     }
 
-    public static function fromDraft(TicketDraft $draft, \DateTimeImmutable $now): self
+    /**
+     * @param list<TicketFile> $files
+     */
+    public static function fromDraft(TicketDraft $draft, array $files, \DateTimeImmutable $now): self
     {
         $state = $draft->getState($now);
 
@@ -50,6 +58,7 @@ final readonly class TicketDraftDetails
             $draft->getLastActivityAt(),
             TicketDraftState::Unclear === $state ? $draft->getCreationEndsAt() : null,
             $draft->getTicket() instanceof Ticket ? TicketReference::fromTicket($draft->getTicket()) : null,
+            array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $files),
         );
     }
 }

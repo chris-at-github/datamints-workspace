@@ -52,6 +52,11 @@ class TicketEntry
         }
     }
 
+    public function recordActivity(\DateTimeImmutable $now): void
+    {
+        $this->lastActivityAt = $now;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

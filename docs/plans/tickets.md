@@ -7,7 +7,7 @@ This document collects the decisions for the whole area. Each work package gets 
 
 1. **Finder and list:** search tickets in Odoo, add them to the own list, view them (`archive/ticket-finder-list.md`).
 2. **Drafts:** prepare new tickets locally and create them in Odoo, including subtasks (`archive/ticket-drafts.md`).
-3. **Files:** attach files, also to a draft before its ticket exists.
+3. **Files:** attach files, also to a draft before its ticket exists (`archive/ticket-files.md`).
 4. **AI preparation:** structure the raw text and refine it with a prompt.
 5. **Editing and notes:** change tickets by hand or by prompt, write internal notes.
 6. **Tokens, MCP and releases:** personal tokens, MCP server, release for Claude.
@@ -40,10 +40,10 @@ Given per work package in its own plan. For the whole area:
 - **List:** no groups and filters for now, latest activity first. It shows which tickets are released for Claude (package 6).
 - **Taken over from the coworker:** prompt rules, Odoo defaults for new tickets, protection against customer mails when creating, conflict check, restoring previous versions, stage logic, customer messages as drafts.
 - **Formatting loss (package 5):** Odoo stores HTML, editing uses Markdown. Before a change is written, the UI names the formatting that would be lost, e.g. colors, image sizes or lists in table cells, and only writes after a confirmation. Only fields that were really changed are written. The previous HTML is kept for a day and can be restored unchanged.
+- **Files:** they go to Odoo in an internal note, not visible to the customer. 10 MB per file and a fixed list of types, see `archive/ticket-files.md`.
 - **Order:** MCP stays at package 6, it then only calls services that already exist.
 
 ### Decided when the package starts
-- **Files:** where a file is attached in Odoo, who sees it in the customer portal, size limit and file types.
 - **AI:** one API key for the team or one per user; comparing the change before it is written to Odoo (recommended).
 - **Notes:** changing and deleting own notes.
 - **Markdown editor:** possibly later, an editor with toolbar and preview instead of a plain text field. Not assigned to a package yet; packages 2 and 5 start with a plain field.
@@ -52,7 +52,7 @@ Given per work package in its own plan. For the whole area:
 ## Checklist
 - [x] 1. Finder and list
 - [x] 2. Drafts
-- [ ] 3. Files
+- [x] 3. Files
 - [ ] 4. AI preparation
 - [ ] 5. Editing and notes
 - [ ] 6. Tokens, MCP and releases

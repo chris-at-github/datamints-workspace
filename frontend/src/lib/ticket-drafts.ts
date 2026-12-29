@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import type { WaitingFile } from "./ticket-files";
 import type { TicketKey, TicketType } from "./tickets";
 
 // open: can be changed; creating: a request is creating the ticket; unclear: Odoo may have created
@@ -47,6 +48,7 @@ export type TicketDraft = DraftTexts & {
   // From when an unclear draft can be opened again.
   reopenableAt: string | null;
   ticket: TicketReference | null;
+  files: WaitingFile[];
 };
 
 export type DraftChange = Partial<DraftTexts> & {

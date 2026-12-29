@@ -12,6 +12,8 @@ final readonly class TicketAttachment
         public string $mimeType,
         // In bytes.
         public int $size,
+        // The download in Odoo.
+        public string $url,
     ) {
     }
 }

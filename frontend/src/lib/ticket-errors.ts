@@ -22,6 +22,17 @@ const MESSAGES: Record<string, string> = {
   parent_not_found: "Odoo has no such parent task, or you may not read it.",
   parent_is_subtask: "A subtask cannot have subtasks.",
   parent_without_project: "The parent task belongs to no project.",
+  ticket_archived: "The ticket is in the archive.",
+  file_too_large: "The file is larger than 10 MB.",
+  file_empty: "The file is empty.",
+  file_incomplete: "The file did not arrive completely. Try again.",
+  file_type_not_allowed: "This file type is not allowed.",
+  file_content_mismatch: "The content does not match the file extension.",
+  file_not_found: "The file does not exist anymore.",
+  file_locked: "The file may already be in Odoo.",
+  too_many_files: "Only 10 files can wait at a time.",
+  transfer_may_be_running: "Odoo may still be receiving the files. Try again in a minute.",
+  transfer_unclear: "Odoo did not confirm whether the files arrived. Try again in a minute.",
 };
 
 const FALLBACK = "Odoo answered with an error.";
@@ -32,6 +43,7 @@ export const ticketCodeMessage = (code: string) => MESSAGES[code] ?? FALLBACK;
 // Errors whose reason only the API knows, e.g. the name of a stage or the message of Odoo.
 const PREFIXES: Record<string, string> = {
   ticket_rejected: "Odoo did not create the ticket: ",
+  files_rejected: "Odoo did not accept the files: ",
   stage_missing: "",
   stage_sends_mail: "",
 };

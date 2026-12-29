@@ -35,6 +35,9 @@ final class FakeOdoo
     // Odoo creates the ticket, but its answer does not arrive.
     public bool $losesCreateAnswer = false;
 
+    // The same for the note with files.
+    public bool $losesNoteAnswer = false;
+
     /** @var array<string, array{int, string}> status and body by path */
     public array $errors = [];
 
@@ -78,6 +81,20 @@ final class FakeOdoo
             });
 
             if ('create' === $matches[2] && $this->losesCreateAnswer) {
+                throw new TransportException('Idle timeout reached');
+            }
+
+            return $response;
+        }
+
+        if ('/json/2/ir.attachment/create' === $path) {
+            return $this->answerWithKey($options['headers'], fn (array $user): array => array_map(fn (array $values): int => $this->records->createAttachment($values, $user['id']), $body['vals_list']));
+        }
+
+        if (1 === preg_match('~^/json/2/(helpdesk\.ticket|project\.task)/message_post$~', $path, $matches)) {
+            $response = $this->answerWithKey($options['headers'], fn (array $user): int => $this->records->postMessage($matches[1], $body, $user));
+
+            if ($this->losesNoteAnswer) {
                 throw new TransportException('Idle timeout reached');
             }
 
@@ -139,8 +156,8 @@ final class FakeOdoo
     }
 
     /**
-     * @param list<string>                                                  $headers
-     * @param \Closure(array{id: int}): (array<int|string, mixed>|int|bool) $answer
+     * @param list<string>                                                                             $headers
+     * @param \Closure(array{id: int, name: string, key: string}): (array<int|string, mixed>|int|bool) $answer
      */
     private function answerWithKey(array $headers, \Closure $answer): MockResponse
     {

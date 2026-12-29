@@ -1,0 +1,32 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Button and drop area for files. */
+  .file-upload {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-8) var(--spacing-12);
+    padding: var(--spacing-16);
+    border-radius: var(--border-radius-default);
+    outline: 2px dashed var(--theme-ruler);
+    outline-offset: -2px;
+  }
+
+  /* Files are held over the area. */
+  .file-upload[data-dragging] {
+    background: var(--theme-subtle);
+    outline-color: var(--theme-primary);
+  }
+
+  .file-upload__hint {
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* Touch devices cannot drop files. */
+  @media (hover: none) {
+    .file-upload__hint {
+      display: none;
+    }
+  }
+}

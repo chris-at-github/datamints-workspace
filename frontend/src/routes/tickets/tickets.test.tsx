@@ -58,6 +58,8 @@ beforeEach(() => {
   api.answer("GET /tickets?archived=1", { tickets: [], drafts: [], refreshError: null });
   api.answer("GET /tickets/project/8797", task);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/project/8797/files", []);
+  api.answer("GET /tickets/project/8801/files", []);
   api.answer("GET /tickets/project/8801", subtask);
   api.answer("GET /tickets/project/8801/conversation", { messages: [], attachments: [] });
 });
@@ -210,7 +212,7 @@ it("shows the conversation and the attachments", async () => {
       { id: 2, date: "2026-12-02T09:00:00+01:00", author: "Anna", internal: true, html: "<p>Checked</p>", attachments: ["log.txt"] },
       { id: 1, date: "2026-12-01T09:00:00+01:00", author: "Ben", internal: false, html: "<p>Hello</p>", attachments: [] },
     ],
-    attachments: [{ id: 5, name: "log.txt", mimeType: "text/plain", size: 2048 }],
+    attachments: [{ id: 5, name: "log.txt", mimeType: "text/plain", size: 2048, url: "https://odoo.example.com/web/content/5?download=true" }],
   });
   renderPage("/tickets/project/8797");
 
@@ -219,6 +221,10 @@ it("shows the conversation and the attachments", async () => {
   expect(note.getByText("log.txt")).toBeInTheDocument();
   expect(screen.getByRole("article", { name: "Message from Ben" })).toBeInTheDocument();
   expect(screen.getByRole("cell", { name: "2 KB" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Download log.txt from Odoo (new tab)" })).toHaveAttribute(
+    "href",
+    "https://odoo.example.com/web/content/5?download=true",
+  );
 });
 
 it("keeps the ticket visible when the conversation fails", async () => {

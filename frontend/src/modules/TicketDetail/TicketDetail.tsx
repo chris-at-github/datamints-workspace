@@ -16,9 +16,11 @@ import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import { ticketTypeAbbreviation } from "@/components/TicketBadge/TicketBadge";
 import { createDraft, getDraftPath } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
-import { getTicketPath, type RelatedTicket, type TicketDetails } from "@/lib/tickets";
+import { getTicketPath, loadConversation, type RelatedTicket, type TicketDetails } from "@/lib/tickets";
+import { useLoad } from "@/lib/use-load";
 import { useTicketActions } from "@/lib/use-ticket-actions";
 import { RawText } from "@/modules/TicketDraft/RawText";
+import { TicketAttachments } from "./TicketAttachments";
 import { TicketConversation } from "./TicketConversation";
 import { TicketDescription } from "./TicketDescription";
 
@@ -29,6 +31,7 @@ const getTaskPath = ({ id }: RelatedTicket) => getTicketPath({ type: "project", 
 export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
   const { isPending, add, archive, restore, remove } = useTicketActions();
   const navigate = useNavigate();
+  const conversation = useLoad("conversation", () => loadConversation(ticket));
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const name = `${ticketTypeAbbreviation(ticket.type)} ${ticket.number}`;
@@ -138,7 +141,13 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
           </ListSectionPanel>
         </ListSection>
       )}
-      <TicketConversation ticket={ticket} />
+      <TicketAttachments
+        ticket={ticket}
+        attachments={conversation.data?.attachments ?? []}
+        canAdd={ticket.added && !ticket.archived}
+        onTransfer={conversation.reload}
+      />
+      <TicketConversation data={conversation.data} error={conversation.error} />
     </>
   );
 }

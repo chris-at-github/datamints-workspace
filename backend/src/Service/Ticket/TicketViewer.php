@@ -103,7 +103,13 @@ final readonly class TicketViewer
         $this->ticketReader->get($client, $type, $odooId);
 
         $attachments = array_map(
-            static fn (OdooRecord $record): TicketAttachment => new TicketAttachment($record->getId(), $record->getString('name'), $record->getString('mimetype'), $record->getInt('file_size')),
+            fn (OdooRecord $record): TicketAttachment => new TicketAttachment(
+                $record->getId(),
+                $record->getString('name'),
+                $record->getString('mimetype'),
+                $record->getInt('file_size'),
+                $this->configuration->getDownloadUrl($record->getId()),
+            ),
             $this->search($client, 'ir.attachment', [
                 'domain' => [['res_model', '=', $type->getModel()], ['res_id', '=', $odooId]],
                 'fields' => ['name', 'mimetype', 'file_size'],

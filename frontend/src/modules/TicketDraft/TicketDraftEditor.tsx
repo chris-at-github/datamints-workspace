@@ -27,8 +27,11 @@ import {
   UNTITLED,
 } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
+import { transferFiles, uploadDraftFile } from "@/lib/ticket-files";
 import { getTicketPath } from "@/lib/tickets";
+import { useFileUpload } from "@/modules/TicketFiles/use-file-upload";
 import { DeleteDraft } from "./DeleteDraft";
+import { DraftFiles } from "./DraftFiles";
 import { DraftTarget } from "./DraftTarget";
 import { MarkdownField } from "./MarkdownField";
 import { RawText } from "./RawText";
@@ -40,6 +43,12 @@ const WARNINGS: Record<CreatedTicket["warnings"][number], string> = {
   not_in_project_views: "The subtask does not show in the views of the project.",
 };
 
+const areTransferred = (ticket: CreatedTicket) =>
+  transferFiles(ticket).then(
+    (result) => result.files.length === 0,
+    () => false,
+  );
+
 const ERRORS_SHOWN_AS_STATE = ["creation_unclear", "ticket_not_read"];
 
 // Prepares a ticket and creates it in Odoo. Every field saves itself when it is left.
@@ -48,6 +57,9 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
   const { revalidate } = useRevalidator();
   const { showToast } = useToast();
   const { draft, error: saveError, edit, save, saveTexts, replaceDraft, discard } = useDraft(initialDraft);
+  // Apart from the draft: the answer to a save could be older than an upload.
+  const [files, setFiles] = useState(initialDraft.files);
+  const upload = useFileUpload((file) => uploadDraftFile(initialDraft.id, file));
   const [isPending, setIsPending] = useState(false);
   const [actionError, setActionError] = useState<unknown>(null);
   const headingId = useId();
@@ -117,11 +129,15 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
   }
 
   async function openTicket(ticket: CreatedTicket) {
+    const notes = ticket.warnings.map((warning) => WARNINGS[warning]);
+
+    // The ticket exists either way. Its page shows the files that did not arrive.
+    if (files.length > 0 && !(await areTransferred(ticket))) {
+      notes.push("Not all files were transferred.");
+    }
+
     discard();
-    showToast({
-      title: "Ticket created in Odoo",
-      description: ticket.warnings.length > 0 ? ticket.warnings.map((warning) => WARNINGS[warning]).join(" ") : undefined,
-    });
+    showToast({ title: "Ticket created in Odoo", description: notes.length > 0 ? notes.join(" ") : undefined });
     await navigate(getTicketPath(ticket), { replace: true });
   }
 
@@ -225,6 +241,13 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
         </Panel>
         {draft.rawText && <RawText>{draft.rawText}</RawText>}
       </Section>
+      <DraftFiles
+        files={files}
+        upload={upload}
+        isLocked={isLocked}
+        onAdd={(added) => setFiles((current) => [...current, ...added])}
+        onRemove={(removed) => setFiles((current) => current.filter(({ id }) => id !== removed.id))}
+      />
       <Section aria-labelledby={headingId}>
         <Panel>
           <ComposerHeader>
@@ -292,7 +315,7 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
                     variant="primary"
                     icon={UploadIcon}
                     isLoading={isPending}
-                    disabled={missing !== ""}
+                    disabled={missing !== "" || upload.isUploading}
                     aria-describedby={`${headingId}-note`}
                     onClick={() => void handleCreate()}
                   >

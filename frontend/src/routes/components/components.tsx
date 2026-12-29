@@ -29,6 +29,8 @@ import { Composer, ComposerColumns, ComposerGroup, ComposerHeader, ComposerToolb
 import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { Field, fieldLabelTagClassName, fieldToggleClassName } from "@/components/Field";
+import { FileList, FileListItem } from "@/components/FileList/FileList";
+import { FileUpload } from "@/components/FileUpload/FileUpload";
 import { Indicator } from "@/components/Indicator/Indicator";
 import { InlineBar } from "@/components/InlineBar/InlineBar";
 import { ListRow } from "@/components/ListRow/ListRow";
@@ -380,6 +382,30 @@ export default function ComponentsPage() {
               <option value="month">This month</option>
             </Field.Select>
           </div>
+        </Specimen>
+
+        <Specimen
+          name="File upload"
+          classes=".file-upload"
+          note="Button and drop area for several files. The parent uploads them and shows errors."
+        >
+          <FileUpload onSelect={() => undefined} />
+          <FileUpload isLoading onSelect={() => undefined} />
+        </Specimen>
+
+        <Specimen name="File list" classes=".file-list" note="Files with size, state as Tag and small actions.">
+          <FileList aria-label="Example files">
+            <FileListItem
+              name="testprotokoll.pdf"
+              size={421_888}
+              actions={<Button.Icon size="small" variant="ghost" icon={XIcon} aria-label="Remove testprotokoll.pdf" data-tooltip="Remove" data-tooltip-align="end" />}
+            />
+            <FileListItem
+              name="Screenshot_2026-12-01_ein_sehr_langer_Dateiname_ohne_Leerzeichen_aus_dem_Shop_Checkout.png"
+              size={2_411_724}
+              status={<Tag>Not transferred</Tag>}
+            />
+          </FileList>
         </Specimen>
 
         <Specimen

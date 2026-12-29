@@ -82,6 +82,7 @@ Der Login steht ohne App-Rahmen.
 | `Collapsible` | Natives `<details>` für nebensächliche Bereiche |
 | `Field` | Verbindet Label, Hinweis, Fehler und Feld. Gruppen mit `Field.Set`, mehrere kurze Felder mit `Field.Row` |
 | `Composer` | Formular in einem `Panel`: `ComposerHeader` mit Überschrift, `ComposerColumns` für zwei Spalten, `ComposerGroup` beginnt einen Abschnitt mit Linie |
+| `FileUpload`, `FileList` | Button und Ablagefläche für mehrere Dateien, der Aufrufer lädt sie hoch; Dateien mit Größe, Zustand als `Tag` und kleinen Aktionen |
 | `Checkbox`, `Choice`, `Segmented` | Native Eingaben: an/aus, Auswahlkarten, genau eine von wenigen Optionen |
 | `Dialog`, `AlertDialog` | Formular oder Details; kurze Rückfrage |
 | `Menu`, `Popover` | Liste von Aktionen; kleines Formular am Auslöser |
@@ -98,7 +99,7 @@ Bei der Planung eines Features prüfen, welche davon dazugehören:
 | Komponente | Feature |
 | --- | --- |
 | `TicketSelect` | Timesheet |
-| `EmailPreview`, `RecipientList`, `FileList` | Nachrichten an Kunden |
+| `EmailPreview`, `RecipientList` | Nachrichten an Kunden |
 
 ## 5. Texte und Formate
 

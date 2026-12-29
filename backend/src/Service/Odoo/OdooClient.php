@@ -63,10 +63,11 @@ final class OdooClient
      * and searches translated names in English. A context in the parameters is merged over it.
      *
      * @param array<string, mixed> $parameters
+     * @param int                  $idleSeconds how long Odoo may be silent, e.g. while it receives a large request
      *
      * @throws OdooException
      */
-    public function call(string $model, string $method, array $parameters = []): mixed
+    public function call(string $model, string $method, array $parameters = [], int $idleSeconds = self::IDLE_TIMEOUT_SECONDS): mixed
     {
         $context = $parameters['context'] ?? [];
 
@@ -76,7 +77,7 @@ final class OdooClient
 
         $parameters['context'] = (object) array_replace($this->getUserContext(), $context);
 
-        return $this->request($model, $method, $parameters);
+        return $this->request($model, $method, $parameters, $idleSeconds);
     }
 
     /**
@@ -104,7 +105,7 @@ final class OdooClient
      *
      * @param array<string, mixed> $parameters
      */
-    private function request(string $model, string $method, array $parameters = []): mixed
+    private function request(string $model, string $method, array $parameters = [], int $idleSeconds = self::IDLE_TIMEOUT_SECONDS): mixed
     {
         try {
             $response = $this->httpClient->request('POST', \sprintf('%s/json/2/%s/%s', $this->baseUrl, $model, $method), [
@@ -112,7 +113,7 @@ final class OdooClient
                 // An empty array would be encoded as a list, Odoo expects an object.
                 'json' => (object) $parameters,
                 'max_redirects' => 0,
-                'timeout' => self::IDLE_TIMEOUT_SECONDS,
+                'timeout' => $idleSeconds,
                 'max_duration' => self::MAX_DURATION_SECONDS,
             ]);
             $status = $response->getStatusCode();
