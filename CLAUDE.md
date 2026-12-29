@@ -35,9 +35,10 @@
 - Umgebung: DDEV mit MariaDB-Container. PHP, Composer und Node.js laufen ausschließlich im Container, nicht auf dem Host.
 - Backend: Symfony 8.x auf PHP 8.4 oder neuer, in `backend/`.
 - Datenbank: MariaDB über Doctrine ORM, in DDEV dieselbe Version wie produktiv, Schema-Änderungen nur über Doctrine Migrations.
-- Frontend: React Router in `frontend/`, angebunden über die REST API. Details TBD, bis das Backend steht.
-- Testing: PHPUnit.
-- Codequalität: PHPStan (statische Analyse), PHP-CS-Fixer (Formatierung nach Symfony-Standard), Rector (Refactorings und Updates).
+- Frontend: TypeScript, React und React Router (Framework Mode, `ssr: false`) in `frontend/`, gebaut mit Vite. Eigene Anwendung, die nur über die REST API mit dem Backend spricht. Der Build besteht aus statischen Dateien.
+- Styling: globale Styles mit Cascade Layers plus CSS Modules, kein Tailwind, kein Präprozessor. UI-Bausteine auf Basis von Base UI.
+- Testing: PHPUnit im Backend, Vitest mit Testing Library im Frontend.
+- Codequalität: PHPStan (statische Analyse), PHP-CS-Fixer (Formatierung nach Symfony-Standard), Rector (Refactorings und Updates). Im Frontend ESLint (TypeScript, React Hooks, Barrierefreiheit), Stylelint und die Typprüfung mit `tsc`, kein Formatter.
 - Code-Stil: Neue und geänderte Dateien müssen `.editorconfig` entsprechen (inkl. `ij_*`-Angaben für PhpStorm). Den PHP-Stil regelt darüber hinaus PHP-CS-Fixer.
 - Code-Sprache (Bezeichner, Kommentare): Englisch.
 
@@ -48,8 +49,22 @@
 - Die Anmeldung prüft Odoo-Benutzername und Passwort bei Odoo, danach gilt eine Session. Jeder Endpunkt braucht eine Anmeldung, Ausnahmen stehen in `backend/config/packages/security.yaml`.
 - Erwartete Fehler liefern Problem Details mit einem stabilen `code` (`ApiProblemException`).
 
+## Frontend
+- Prüfe vor einer neuen Komponente, ob es in `frontend/src/components/` schon eine passende gibt. Gibt es keine, schlage passende Base-UI-Komponenten vor.
+- Base UI nie direkt in Modulen oder Routen verwenden, sondern immer über eine eigene Wrapper-Komponente, siehe `docs/guides/base-ui.md`.
+- Jede Komponente steht mit ihren Varianten auf der Komponentenseite `/components`. Die Seite gibt es nur in der Entwicklung.
+- Komponenten liegen in `src/components/<Name>/` mit CSS-Modul in `@layer components`, Module in `src/modules/` ohne Layer, siehe `docs/guides/css.md`.
+- CSS-Klassennamen: kebab-case in BEM-Schreibweise (`styles["button--primary"]`).
+- Design-Tokens aus `src/styles/variables.css` verwenden, wenn der Name zum Zweck passt. Neue Werte als Token nach Rückfrage, keine Inline-Styles.
+- Modul-CSS wiederholt oder überschreibt keine Styles, die eine Komponente regelt. Anpassungen über Komponentengrenzen: `className` aus dem Eltern-Modul, Variante als Prop oder Custom Property.
+- Lies vor UI-Änderungen `docs/design/components.md`. Gerenderte Struktur und ARIA wie dort beschrieben, Zustände von Base UI über `data-*`-Attribute stylen.
+- Links im Button-Look über `Button.Link`, nie über `render`.
+- API-Aufrufe nur über den Client in `src/lib/api.ts`. Fehler anhand des stabilen `code` unterscheiden, nicht anhand des Textes.
+- UI-Texte englisch, kurz und ohne Erklärsätze.
+
 ## Tests
 - Neue und geänderte Endpunkte bekommen einen Functional Test, Fachlogik einen Unit-Test.
+- Im Frontend bekommen Hilfsfunktionen, der API-Client und Komponenten mit Verhalten einen Test. Keine Snapshot-Tests und keine Tests für reine Darstellung.
 - Tests rufen keine externen Systeme (z. B. Odoo) auf, sondern ersetzen sie durch Test-Doubles.
 
 ## Befehle
@@ -63,11 +78,22 @@ Alle Befehle laufen im Container. `ddev composer` arbeitet in `backend/` (`compo
 - Symfony-Konsole: `ddev exec -d /var/www/html/backend bin/console <befehl>`
 - Migration ausführen: `ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate`
 - Odoo-Verbindung prüfen: `ddev exec -d /var/www/html/backend bin/console app:odoo:check` (ein lesender Aufruf gegen das Live-Odoo, siehe `docs/guides/odoo.md`)
-- Frontend: TBD
+- Frontend, Schema: `ddev exec -d /var/www/html/frontend npm run <script>`
+    - Install: `ddev exec -d /var/www/html/frontend npm install`
+    - Dev-Server: startet mit `ddev start`, <https://datamints-workspace.ddev.site:5173>
+    - Lint: `lint` (ESLint, Stylelint, Typprüfung), Lint-Fix: `lint:fix`
+    - Test: `test`
+    - Build: `build` (Ausgabe in `frontend/build/client/`)
 
 ## Struktur
 - `backend/` — Symfony-Anwendung mit REST API.
-- `frontend/` — React-Router-Anwendung, folgt später.
+- `frontend/` — React-Router-Anwendung.
+    - `src/routes/` — Seiten, eingetragen in `src/routes.ts`.
+    - `src/components/` — kleine UI-Bausteine, je Ordner mit `.tsx` und `.module.css`.
+    - `src/modules/` — eigene Inhaltsbereiche aus Komponenten, gleiches Ordner-Muster.
+    - `src/lib/` — gemeinsame Hilfsfunktionen und der API-Client.
+    - `src/styles/` — globale Styles, Einstieg `application.css`.
+- `docs/design/` — Gestaltungsregeln und Komponenten.
 - `docs/guides/` — Kurzanleitungen auf Deutsch.
 - `docs/adr/` — Architekturentscheidungen auf Deutsch.
 - `docs/plans/` — Spezifikationsdokumente auf Englisch, abgeschlossene unter `docs/plans/archive/`.
@@ -113,7 +139,7 @@ Alle Befehle laufen im Container. `ddev composer` arbeitet in `backend/` (`compo
 - Erstelle für jedes Feature einen eigenen Branch nach dem Schema `feature/<feature-name>`.
 - Ausnahme: Triviale Änderungen (siehe Anforderungsanalyse) dürfen direkt auf `main` committet werden.
 - Commite eigenständig einzelne Abschnitte aus Plänen.
-- Führe vor jedem Commit `ddev composer lint` und `ddev composer test` aus und behebe Befunde (Lint erst per `lint:fix`, dann manuell). Frage mich, bevor ein Befund per Disable-Kommentar oder Konfiguration ausgenommen wird. Das gilt auch für `@phpstan-ignore`, `ignoreErrors`, eine PHPStan-Baseline und `@var`-Angaben, die einen Befund nur verdecken.
+- Führe vor jedem Commit `ddev composer lint` und `ddev composer test` sowie `lint` und `test` im Frontend aus und behebe Befunde (Lint erst per `lint:fix`, dann manuell). Frage mich, bevor ein Befund per Disable-Kommentar oder Konfiguration ausgenommen wird. Das gilt auch für `@phpstan-ignore`, `ignoreErrors`, eine PHPStan-Baseline und `@var`-Angaben, die einen Befund nur verdecken.
 - Commit-Messages auf **Englisch** im Conventional-Commits-Format (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
 - Führe **kein** Push durch.
 - Schreibe die Branch-History nicht um (kein Rebase, kein Squash auf dem Feature-Branch) — die Einzelcommits sind der Arbeitsnachweis.

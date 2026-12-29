@@ -1,0 +1,72 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Floating area in the muted theme, without shadow and border. Base UI positions it
+   * (Positioner with sideOffset and align instead of the design's absolute position).
+   */
+  .menu-positioner {
+    z-index: 20;
+  }
+
+  .menu {
+    min-width: 14rem;
+    padding: var(--spacing-4);
+    border-radius: var(--border-radius-default);
+
+    /* Long lists scroll; Base UI sets the space left in the viewport. */
+    max-height: var(--available-height);
+    overflow-y: auto;
+  }
+
+  .menu__item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: var(--spacing-12);
+    padding: var(--spacing-8) var(--spacing-12);
+    border: 0;
+    border-radius: var(--border-radius-default);
+    background: transparent;
+    color: var(--theme-text-important);
+    font: inherit;
+    font-size: var(--font-size-small);
+    line-height: var(--font-line-height-compact);
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  /* Base UI moves the focus through the entries and marks the current one (design: :hover, :focus-visible). */
+  .menu__item[data-highlighted] {
+    background: var(--theme-surface);
+    outline-offset: -2px;
+  }
+
+  /* Design: :disabled. */
+  .menu__item[data-disabled] {
+    color: var(--theme-text-muted);
+    background: transparent;
+    cursor: not-allowed;
+  }
+
+  /* The current entry; links use aria-current="page". */
+  .menu__item[aria-current="true"],
+  .menu__item[aria-current="page"] {
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Right-aligned extra, e.g. the booked hours of a page. */
+  .menu__item-meta {
+    margin-left: auto;
+    color: var(--theme-text-muted);
+    font-size: var(--font-size-xsmall);
+    font-weight: var(--font-weight-normal);
+  }
+
+  .menu__separator {
+    height: 1px;
+    margin: var(--spacing-4) var(--spacing-8);
+    background: var(--theme-ruler-subtle);
+  }
+}

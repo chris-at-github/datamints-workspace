@@ -1,0 +1,5 @@
+/*
+ * Cascade layer order: later layers win over earlier ones regardless of specificity.
+ * CSS without a layer (modules and routes) wins over all of them.
+ */
+@layer normalize, base, layout, components, utilities;

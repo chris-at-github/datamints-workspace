@@ -1,0 +1,45 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Lucide icon in the text color, rule from the design.
+   * Size and stroke are component variables with the design values as default,
+   * so a context can adjust them (e.g. Card, Logo).
+   */
+  .icon {
+    flex: none;
+    width: var(--icon-size, 1.125em);
+    height: var(--icon-size, 1.125em);
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: var(--icon-stroke-width, 1.5);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* Filled shape, e.g. the star of a favorite. */
+  .icon--filled {
+    fill: currentcolor;
+  }
+
+  /* Draws attention in the primary color. */
+  .icon--attention {
+    color: var(--theme-primary);
+  }
+
+  /* Loading: replaces the icon of a button while its action runs. */
+  .icon--spin {
+    animation: spin 0.9s linear infinite;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .icon--spin {
+      animation: none;
+    }
+  }
+}

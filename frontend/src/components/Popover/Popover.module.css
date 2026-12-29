@@ -1,0 +1,35 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /*
+   * Floating area in the muted theme with a small form, e.g. a date for a new page.
+   * Base UI positions it (Positioner with sideOffset and align instead of the design's
+   * absolute position; .popover--fixed is not needed).
+   */
+  .popover-positioner {
+    z-index: 20;
+  }
+
+  .popover {
+    display: grid;
+    gap: var(--spacing-12);
+    min-width: 14rem;
+    width: min(22rem, 100vw - 2 * var(--spacing-16));
+    padding: var(--spacing-16);
+    border-radius: var(--border-radius-default);
+  }
+
+  .popover__title {
+    margin: 0;
+    color: var(--color-base-black);
+    font-family: var(--display-font-family);
+    font-size: var(--display-font-size-3);
+    font-weight: var(--display-font-weight);
+    line-height: var(--display-line-height);
+  }
+
+  .popover__footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-8);
+  }
+}

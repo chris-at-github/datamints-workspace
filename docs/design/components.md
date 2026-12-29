@@ -1,0 +1,113 @@
+# Komponenten und Muster
+
+Referenz für neue Seiten, übernommen aus dem `datamints-coworker` und auf React Router angepasst.
+Farben, Schrift und Abstände beschreibt [styleguide.md](styleguide.md).
+
+- **Markup, ARIA und Styles** stehen im Code unter `frontend/src/components/<Name>/`.
+- **Alle Varianten** zeigt die Komponentenseite `/components` (nur in der Entwicklung).
+- Neue Komponenten kommen auf die Komponentenseite und in die Tabelle unten.
+
+## 1. Gestaltungsprinzipien
+
+**Flächen statt Linien**
+- Keine Schatten. Container, Karten und Buttons haben keinen Rahmen.
+- Gruppen über Themes trennen: grauer Bereich (`data-theme="muted"`) mit weißen Karten.
+- Rahmen nur als Markierung: Auswahl (2px `--theme-primary`), aktuelles Element (2px
+  `--theme-border`), Fehler (`--theme-error`), Fokus (Outline).
+
+**Wenig Text, klare Hierarchie**
+- Keine Erklärsätze unter Überschriften, keine Hinweistexte neben Buttons, keine
+  Sichtbarkeits-Hinweise („Visible to the customer“). Wenn nötig: Tooltip oder `Field.Hint`.
+- Nebeninformationen (Nummer, Projekt, Zeit) klein und grau in einer Zeile.
+- Zähler immer als `Indicator`, nie im Button. Die Anzahl steht als `ActionBarNote` daneben
+  („3 selected“).
+- Nebensächliche Bereiche als `Collapsible`, standardmäßig zugeklappt.
+
+**Orange (`--theme-primary`)** nur für die Hauptaktion eines Bereichs, `Indicator isPrimary`
+(etwas wartet auf den Nutzer), Hover und Fokus von Text-Links, die Auswahl und den Fokus von Feldern.
+
+**Buttons**
+- Höhe 38px, klein 31px. In Listenzeilen nur kleine Buttons.
+- Reihenfolge in Aktionsleisten: Hauptaktion links, dann sekundäre Aktion, destruktive Aktion
+  (Ghost) ganz rechts nach `ActionBarSpacer`.
+- Umkehrbare Aktionen ohne Rückfrage, dafür Toast mit „Undo“. „Revoke“ und „Delete“ in Listen mit
+  Inline-Bestätigung (`variant="danger"`, 3 s).
+
+**Dialoge**
+- Schließen oben rechts (`Dialog.Close` ohne Inhalt), kein „Cancel“. Hauptaktion im Footer rechts.
+- Kopf und Footer bleiben stehen, nur der Inhalt scrollt. Auf dem Desktop am Kopf verschiebbar.
+
+## 2. App-Rahmen
+
+`src/modules/AppShell/`: Seitenleiste im Theme `muted`, Hauptbereich `default`. Navigation in
+Gruppen mit Label. Unter 60rem wird die Seitenleiste zur schmalen Icon-Leiste: Labels versteckt,
+Name als Tooltip, Zähler als Badge am Icon.
+
+## 3. Seitenmuster
+
+| Muster | Aufbau |
+| --- | --- |
+| Liste | `PageHeader` → optional `Notice` → `Tabs.Toolbar` mit `Tabs.List` → je Abschnitt `ListSection` > `ListSectionPanel` > `CardList` > `CardListItem` > `ListRow` |
+| Detail | `DetailHeader` mit `BackLink` → `MetaList` → `Section` > `Panel` mit Feldern und `ActionBar` |
+| Dialog | `Dialog.Popup` > `Dialog.Header` (`Title`, `Close`) → `Dialog.Body` (`Main`, `Aside`, `Wide`) → `Dialog.Footer` |
+| Kurze Rückfrage | `AlertDialog`, nur Kopf und Footer |
+
+- Unterelemente teilen sich die Karte mit dem Eltern-Eintrag: zweite `ListRow isChild` im selben
+  `CardListItem`.
+- Fehler einer Aktion stehen in `ListRow full` oder direkt unter der Aktion.
+- `ListSection isTight` direkt nach einem anderen Abschnitt, wenn nur ein `Collapsible` folgt.
+- Alles, was über die API kommt, braucht einen Lade-, Leer- und Fehlerzustand: `Loading`,
+  `EmptyState`, `Alert`.
+
+## 4. Komponenten
+
+| Komponente | Verwendung |
+| --- | --- |
+| `Button` | Varianten `default`, `primary`, `ghost`, `danger` (nur Bestätigung). `Button.Icon` braucht `aria-label` und `data-tooltip`. Links als `Button.Link` oder `Button.IconLink`, Split-Button als `Button.Split` |
+| `Icon` | Lucide-Icon, dekorativ. Größe und Strichstärke kommen aus dem CSS |
+| `Indicator` | Zähler in Navigation, Tabs und Überschriften |
+| `Tag`, `Status` | Kurze Zusatzinfo; Status mit Punkt nur auf Detailseiten |
+| `Live`, `Time` | Punkt für „gerade aktiv“; Zeitangabe mit vollem Datum im Tooltip |
+| `Alert` | Fehlgeschlagene Aktion (`error`) oder Warnung, die nichts blockiert |
+| `Notice` | Hinweisleiste über einer Liste, mit Aktion |
+| `Toast` | Bestätigung nach einer Aktion über `useToast()`, 4 s, mit Aktion 7 s |
+| `Loading`, `EmptyState` | Ladezustand und Leerzustand mit einem Satz |
+| `PageHeader`, `DetailHeader`, `BackLink` | Kopf einer Seite; die `<h1>` steht immer hier |
+| `Section`, `Panel`, `Card` | Seitenbereich, graue Fläche, Karte mit großem Icon |
+| `ActionBar`, `InlineBar` | Aktionen eines Panels; Sammelaktion in einem `Collapsible` |
+| `MetaList` | Wenige Fakten eines Datensatzes in einer Zeile |
+| `ListSection`, `CardList`, `ListRow` | Listen aus weißen Karten auf grauer Fläche |
+| `DataTable` | Nur lesend, Zebra-Zeilen. Jede Zelle braucht `label` für die mobile Ansicht |
+| `Collapsible` | Natives `<details>` für nebensächliche Bereiche |
+| `Field` | Verbindet Label, Hinweis, Fehler und Feld. Gruppen mit `Field.Set`, mehrere kurze Felder mit `Field.Row` |
+| `Checkbox`, `Choice`, `Segmented` | Native Eingaben: an/aus, Auswahlkarten, genau eine von wenigen Optionen |
+| `Dialog`, `AlertDialog` | Formular oder Details; kurze Rückfrage |
+| `Menu`, `Popover` | Liste von Aktionen; kleines Formular am Auslöser |
+| `Tabs` | Filter innerhalb einer Seite |
+| `Navigation` | Einträge der Seitenleiste, der aktive kommt aus der URL |
+| `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
+
+**Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.
+Bei der Planung eines Features prüfen, welche davon dazugehören:
+
+| Komponente | Feature |
+| --- | --- |
+| `Ticket`, `TicketBadge`, `TicketSelect` | Ticketbearbeitung, Timesheet |
+| `Picker`, `OptionList` | Ticketauswahl, dazu die Varianten von `Navigation` und die senkrechten `Tabs` |
+| `Composer`, `EmailPreview`, `RecipientList`, `FileList` | Nachrichten an Kunden |
+
+## 5. Texte und Formate
+
+- Englisch, Satzanfang groß, kurz. Buttons als Verb („Grant“, „Send …“ mit Auslassungspunkten, wenn
+  ein Dialog folgt).
+- Zeiten in Listen relativ („4 min ago“), absolut im Tooltip. Absolute Angaben: „Today, 18:20“,
+  „Yesterday, 12:26“, sonst „03.12.2026, 18:20“.
+- Datum als Seitentitel: „Tue 01.12.2026“. Dauer: „01:30“, Summe „09:30 h“. Größen: „412 KB“.
+
+## 6. Checkliste für eine neue Seite
+
+1. Route in `src/routes.ts` eintragen, Navigationspunkt im App-Rahmen ergänzen.
+2. Seitenmuster aus Abschnitt 3 wählen und vorhandene Komponenten verwenden.
+3. Lade-, Leer- und Fehlerzustand umsetzen.
+4. Bei 375 px und 1200 px prüfen, ohne seitliches Scrollen.
+5. Mit der Tastatur bedienen: Fokus sichtbar, Esc schließt, Fokus kehrt zum Auslöser zurück.

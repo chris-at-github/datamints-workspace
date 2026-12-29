@@ -1,0 +1,49 @@
+{
+  "name": "datamints-workspace-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "react-router dev",
+    "build": "react-router build",
+    "typecheck": "react-router typegen && tsc",
+    "lint": "npm run lint:js && npm run lint:css && npm run typecheck",
+    "lint:js": "eslint",
+    "lint:css": "stylelint \"src/**/*.css\"",
+    "lint:fix": "npm run lint:js:fix && npm run lint:css:fix",
+    "lint:js:fix": "eslint --fix",
+    "lint:css:fix": "stylelint \"src/**/*.css\" --fix",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@react-router/node": "^8.5.5",
+    "isbot": "^5.2.10",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@react-router/dev": "^8.5.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-jsx-a11y": "^6.10.2",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "jsdom": "^31.3.0",
+    "stylelint": "^18.3.0",
+    "stylelint-config-standard": "^41.1.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.79.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

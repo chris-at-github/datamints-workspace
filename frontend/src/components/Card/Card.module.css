@@ -1,0 +1,28 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  .card {
+    min-width: 33%;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--spacing-12);
+    border: 1.5px solid var(--color-neutral-20);
+    border-radius: var(--border-radius-default);
+  }
+
+  .card__icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-neutral-20);
+    border-radius: var(--border-radius-small);
+    color: var(--color-neutral-70);
+  }
+
+  .card__icon--full {
+    --icon-size: 48px;
+    --icon-stroke-width: 1.25;
+
+    aspect-ratio: 16 / 9;
+    margin: var(--spacing-8);
+  }
+}

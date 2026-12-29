@@ -15,6 +15,7 @@ git clone git@github.com:chris-at-github/datamints-workspace.git
 cd datamints-workspace
 ddev start
 ddev composer install
+ddev exec -d /var/www/html/frontend npm install
 ```
 
 2. In `backend/.env.local` ergänzen. DDEV legt die Datei beim Start mit eigenen Einträgen an, diese stehen lassen:
@@ -37,7 +38,10 @@ ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate
 ```bash
 ddev exec -d /var/www/html/backend bin/console app:odoo:check
 ddev composer test
+ddev exec -d /var/www/html/frontend npm run test
 ```
+
+   Das Frontend läuft unter <https://datamints-workspace.ddev.site:5173>, siehe [Frontend](frontend.md).
 
 5. Anmelden und den eigenen Odoo-Key hinterlegen, siehe [Odoo](odoo.md), „Anmeldung ausprobieren“.
 
@@ -57,6 +61,7 @@ ddev composer test
 git pull
 ddev start
 ddev composer install
+ddev exec -d /var/www/html/frontend npm install
 ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate
 ```
 

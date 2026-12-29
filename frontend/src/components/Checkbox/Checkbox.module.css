@@ -1,0 +1,25 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Native checkbox in the primary color. */
+  .checkbox {
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0;
+    accent-color: var(--theme-primary);
+  }
+
+  .checkbox:focus-visible {
+    outline: 2px solid var(--theme-primary);
+    outline-offset: 0;
+  }
+
+  /* Checkbox with its label as one click target. */
+  .checkbox-field {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    color: var(--theme-text-important);
+    font-size: var(--font-size-small);
+    cursor: pointer;
+  }
+}

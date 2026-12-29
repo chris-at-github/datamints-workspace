@@ -1,0 +1,10 @@
+/*
+ * Global page layout, written in BEM notation.
+ */
+@layer layout {
+  .page {
+    /* Base UI: new stacking context so portalled popups always render above page content. */
+    isolation: isolate;
+    min-height: 100dvh;
+  }
+}

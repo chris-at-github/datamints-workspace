@@ -1,0 +1,68 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* Root of Base UI Tabs (not in the design): list above its panels. */
+  .tabs-root {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /*
+   * Tabs as wide as their content, aligned left, without scrollbar. The active tab is underlined
+   * in primary; the line across the full width comes from .toolbar around the tabs.
+   */
+  .tabs {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--spacing-24);
+  }
+
+  .tabs__item {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-8);
+    padding: var(--spacing-12) 0;
+    border: 0;
+    background: none;
+    color: var(--theme-text-muted);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tabs__item:hover {
+    color: var(--theme-text-important);
+  }
+
+  /* Base UI marks the active tab with data-active (design: [aria-selected="true"]). */
+  .tabs__item[data-active] {
+    color: var(--theme-text-important);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .tabs__item[data-active]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--theme-primary);
+  }
+
+  .tabs__panel {
+    min-width: 0;
+  }
+
+  /* Line under the tabs of a list page; tabs sit in it. */
+  .toolbar {
+    margin: 0 var(--container-spacing-x);
+    border-bottom: 1px solid var(--theme-ruler);
+  }
+
+  @media (width <= 60rem) {
+    .tabs {
+      column-gap: var(--spacing-16);
+    }
+  }
+}

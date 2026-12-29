@@ -15,6 +15,16 @@ composer_version: "2"
 web_environment: []
 nodejs_version: "24"
 corepack_enable: false
+web_extra_exposed_ports:
+    - name: frontend
+      container_port: 5173
+      http_port: 5172
+      https_port: 5173
+# Waits for the first "npm install", so that a fresh clone starts without errors.
+web_extra_daemons:
+    - name: frontend
+      command: bash -c 'until [ -x node_modules/.bin/react-router ]; do sleep 2; done; exec npm run dev'
+      directory: /var/www/html/frontend
 
 # Key features of DDEV's config.yaml:
 

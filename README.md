@@ -5,14 +5,15 @@ Internes Werkzeug für das Team, unter anderem für Zeiterfassung und Tickets. Z
 ## Stack
 
 - **Backend:** Symfony 8 mit REST API, Doctrine und MariaDB
-- **Frontend:** React Router (folgt nach dem Backend)
+- **Frontend:** React Router mit Vite, Base UI und CSS Modules
 - **Umgebung:** DDEV, PHP und Node.js werden auf dem Host nicht gebraucht
 
 ## Schnellstart
 
 ```bash
 ddev start                                              # Container starten
-ddev composer install                                   # Abhängigkeiten installieren
+ddev composer install                                   # Abhängigkeiten installieren (Backend)
+ddev exec -d /var/www/html/frontend npm install         # Abhängigkeiten installieren (Frontend)
 ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate --allow-no-migration
 ```
 
@@ -20,11 +21,13 @@ Für die Anmeldung fehlen dann noch die Odoo-Einträge in `backend/.env.local`, 
 
 Danach im Browser:
 
+- <https://datamints-workspace.ddev.site:5173>: Frontend, mit Komponentenseite unter `/components` (nur in der Entwicklungsumgebung)
 - <https://datamints-workspace.ddev.site/api/health>: Zustand von Anwendung und Datenbank
 - <https://datamints-workspace.ddev.site/api/doc>: API-Dokumentation (nur in der Entwicklungsumgebung)
 
 ## Dokumentation
 
-- [docs/guides/](docs/guides/): Kurzanleitungen, z. B. zu [Installation](docs/guides/setup.md) und [Odoo](docs/guides/odoo.md)
+- [docs/guides/](docs/guides/): Kurzanleitungen, z. B. zu [Installation](docs/guides/setup.md), [Frontend](docs/guides/frontend.md) und [Odoo](docs/guides/odoo.md)
+- [docs/design/](docs/design/): Gestaltungsregeln und Komponenten der Oberfläche
 - [CLAUDE.md](CLAUDE.md): Arbeitsregeln, Projektstruktur und Befehle
 - [docs/plans/](docs/plans/): Spezifikationen je Feature (englisch)
