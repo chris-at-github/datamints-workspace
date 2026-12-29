@@ -141,7 +141,7 @@ Alle Befehle laufen im Container. `ddev composer` arbeitet in `backend/` (`compo
 - Commite eigenständig einzelne Abschnitte aus Plänen.
 - Führe vor jedem Commit `ddev composer lint` und `ddev composer test` sowie `lint` und `test` im Frontend aus und behebe Befunde (Lint erst per `lint:fix`, dann manuell). Frage mich, bevor ein Befund per Disable-Kommentar oder Konfiguration ausgenommen wird. Das gilt auch für `@phpstan-ignore`, `ignoreErrors`, eine PHPStan-Baseline und `@var`-Angaben, die einen Befund nur verdecken.
 - Commit-Messages auf **Englisch** im Conventional-Commits-Format (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
-- Führe **kein** Push durch.
+- Führe **kein** Push durch, auch nicht auf Anfrage. Nenne mir stattdessen den Befehl.
 - Schreibe die Branch-History nicht um (kein Rebase, kein Squash auf dem Feature-Branch) — die Einzelcommits sind der Arbeitsnachweis.
 - Merge **nicht** automatisch nach `main` — führe den Merge nur auf Anfrage, per Squash (`git merge --squash`) durch, sodass pro Feature ein Commit auf `main` landet.
 - Lösche den Feature-Branch direkt nach dem Squash-Merge (`git branch -D`), nachdem geprüft ist, dass er inhaltlich `main` entspricht (`git diff --quiet main <branch>`).
