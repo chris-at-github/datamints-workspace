@@ -16,6 +16,8 @@ ddev composer install                                   # Abhängigkeiten instal
 ddev exec -d /var/www/html/backend bin/console doctrine:migrations:migrate --allow-no-migration
 ```
 
+Für die Anmeldung fehlen dann noch die Odoo-Einträge in `backend/.env.local`, siehe [Installation](docs/guides/setup.md).
+
 Danach im Browser:
 
 - <https://datamints-workspace.ddev.site/api/health>: Zustand von Anwendung und Datenbank
@@ -23,5 +25,6 @@ Danach im Browser:
 
 ## Dokumentation
 
+- [docs/guides/](docs/guides/): Kurzanleitungen, z. B. zu [Installation](docs/guides/setup.md) und [Odoo](docs/guides/odoo.md)
 - [CLAUDE.md](CLAUDE.md): Arbeitsregeln, Projektstruktur und Befehle
 - [docs/plans/](docs/plans/): Spezifikationen je Feature (englisch)
