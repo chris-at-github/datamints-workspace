@@ -24,7 +24,8 @@ ihm. Pfade beziehen sich auf `frontend/`.
 
 **Vorgehen:**
 
-1. Datei `src/routes/<name>/<name>.tsx` anlegen und in `src/routes.ts` eintragen.
+1. Datei `src/routes/<name>/<name>.tsx` anlegen und in `src/routes.ts` innerhalb von
+   `layout("routes/protected/protected.tsx", …)` eintragen. Nur dort ist sie durch den Login geschützt.
 2. Daten im `clientLoader` laden, die Komponente bekommt sie als `loaderData`:
 
 ```tsx

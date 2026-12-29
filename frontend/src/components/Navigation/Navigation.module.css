@@ -30,6 +30,21 @@
     white-space: nowrap;
   }
 
+  .navigation__item--button {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* Long names, e.g. of the user, end with an ellipsis. */
+  .navigation__label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .navigation__item:hover {
     background: var(--theme-subtle);
     color: var(--theme-text-important);

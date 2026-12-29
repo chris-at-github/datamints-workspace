@@ -1,0 +1,19 @@
+/* Narrow panel in the middle of the page, without the app frame. */
+.login {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--container-spacing-x);
+}
+
+.login__panel {
+  display: grid;
+  gap: var(--spacing-24);
+  width: 100%;
+  max-width: 24rem;
+}
+
+.login__form {
+  display: grid;
+  gap: var(--spacing-16);
+}

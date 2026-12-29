@@ -150,8 +150,7 @@ final class LoginTest extends WebTestCase
     {
         $this->send($method, $path, ['apiKey' => 'key-of-anna']);
 
-        self::assertResponseStatusCodeSame(401);
-        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        $this->assertProblem(401, 'not_authenticated', $this->json());
     }
 
     public function testLogoutInvalidatesSession(): void

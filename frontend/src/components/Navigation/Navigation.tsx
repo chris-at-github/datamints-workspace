@@ -1,4 +1,4 @@
-import { type ReactNode, useId } from "react";
+import { type ComponentProps, type ReactNode, useId } from "react";
 import { NavLink, type NavLinkProps } from "react-router";
 import { Icon, type IconComponent } from "@/components/Icon/Icon";
 import { Indicator } from "@/components/Indicator/Indicator";
@@ -84,5 +84,30 @@ export function NavigationLink({
     >
       <ItemContent icon={icon} label={label} count={count} isCountPrimary={isCountPrimary} countLabel={countLabel} />
     </NavLink>
+  );
+}
+
+export type NavigationButtonProps = Omit<ComponentProps<"button">, "children"> & ItemContentProps;
+
+// Looks like a NavigationLink but opens something, e.g. as trigger of a menu.
+export function NavigationButton({
+  icon,
+  label,
+  count,
+  isCountPrimary,
+  countLabel,
+  className,
+  ...props
+}: NavigationButtonProps) {
+  return (
+    <button
+      type="button"
+      className={mergeClassName(mergeClassName(styles.navigation__item, styles["navigation__item--button"]), className)}
+      data-tooltip={label}
+      data-tooltip-position="right"
+      {...props}
+    >
+      <ItemContent icon={icon} label={label} count={count} isCountPrimary={isCountPrimary} countLabel={countLabel} />
+    </button>
   );
 }

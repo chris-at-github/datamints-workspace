@@ -10,6 +10,7 @@ import {
   RotateCcwIcon,
   SendIcon,
   Trash2Icon,
+  UserIcon,
   WrenchIcon,
   XIcon,
 } from "lucide-react";
@@ -34,7 +35,7 @@ import { ListSection, ListSectionPanel } from "@/components/ListSection/ListSect
 import { Live } from "@/components/Live/Live";
 import { Loading } from "@/components/Loading/Loading";
 import { MetaList, MetaListItem } from "@/components/MetaList/MetaList";
-import { NavigationGroup, NavigationLink } from "@/components/Navigation/Navigation";
+import { NavigationButton, NavigationGroup, NavigationLink } from "@/components/Navigation/Navigation";
 import { Notice } from "@/components/Notice/Notice";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { Panel } from "@/components/Panel/Panel";
@@ -45,6 +46,7 @@ import { Tabs } from "@/components/Tabs";
 import { Tag } from "@/components/Tag/Tag";
 import { Time } from "@/components/Time/Time";
 import { Tooltip } from "@/components/Tooltip";
+import { AppShell } from "@/modules/AppShell/AppShell";
 import styles from "./components.module.css";
 import { DialogDemo } from "./DialogDemo";
 import { STAGES } from "./demo-data";
@@ -88,7 +90,7 @@ function TabEntries({ heading }: { heading: string }) {
 // All components with their variants; the route only exists in development, see src/routes.ts.
 export default function ComponentsPage() {
   return (
-    <>
+    <AppShell>
       <title>Components | Workspace</title>
       <PageHeader
         title="Components"
@@ -225,6 +227,7 @@ export default function ComponentsPage() {
                 isCountPrimary
                 countLabel="4 items need you"
               />
+              <NavigationButton icon={UserIcon} label="Button, e.g. for a menu" />
             </NavigationGroup>
           </Panel>
         </Specimen>
@@ -589,6 +592,6 @@ export default function ComponentsPage() {
           </DataTable>
         </Specimen>
       </Section>
-    </>
+    </AppShell>
   );
 }

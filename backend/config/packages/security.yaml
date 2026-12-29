@@ -12,6 +12,7 @@ security:
             provider: users
             custom_authenticators:
                 - App\Security\OdooLoginAuthenticator
+            entry_point: App\Security\ApiEntryPoint
             # Counted per user name and address, before Odoo is called.
             login_throttling:
                 max_attempts: 5

@@ -30,21 +30,20 @@ export function Layout({ children }: { children: ReactNode }) {
 export default function Root() {
   return (
     <ToastProvider>
-      <AppShell>
-        <Outlet />
-      </AppShell>
+      <Outlet />
     </ToastProvider>
   );
 }
 
 // Part of index.html: visible until the scripts and the data of the first page are loaded.
+// Without the app frame, because the first page can also be the login.
 export function HydrateFallback() {
   return (
-    <AppShell>
+    <main className="page">
       <Section>
         <Loading>Loading …</Loading>
       </Section>
-    </AppShell>
+    </main>
   );
 }
 

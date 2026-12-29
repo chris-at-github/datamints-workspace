@@ -1,0 +1,8 @@
+.settings__panel {
+  max-width: 40rem;
+}
+
+.settings__form {
+  display: grid;
+  gap: var(--spacing-16);
+}

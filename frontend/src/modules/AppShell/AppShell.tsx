@@ -3,11 +3,19 @@ import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon/Icon";
 import { NavigationGroup, NavigationLink } from "@/components/Navigation/Navigation";
 import { mergeClassName } from "@/lib/class-names";
+import type { Profile } from "@/lib/session";
+import { UserMenu } from "@/modules/UserMenu/UserMenu";
 import styles from "./AppShell.module.css";
+
+export type AppShellProps = {
+  // The signed-in user; missing on public pages and if the profile could not be loaded.
+  profile?: Profile;
+  children: ReactNode;
+};
 
 // The frame of every page: brand and navigation in the sidebar, the page in <main>.
 // Carries the global .page class (stacking context for popups in portals).
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ profile, children }: AppShellProps) {
   return (
     <div className={mergeClassName("page", styles.app)}>
       <aside className={styles.app__sidebar} data-theme="muted">
@@ -29,6 +37,11 @@ export function AppShell({ children }: { children: ReactNode }) {
             </NavigationGroup>
           )}
         </nav>
+        {profile && (
+          <div className={styles.app__user}>
+            <UserMenu name={profile.name} />
+          </div>
+        )}
       </aside>
       <main className={styles.app__main} data-theme="default">
         {children}

@@ -77,13 +77,13 @@ fetch("/web/session/get_session_info", { method: "POST", headers: { "Content-Typ
 
 ## Anmeldung ausprobieren
 
-**Problem:** Es gibt noch keine Login-Seite.
+**Problem:** Funktionieren Login und API-Key?
 
-**Vorgehen:** Unter <https://datamints-workspace.ddev.site/api/doc> jeweils **Try it out**:
+**Vorgehen:**
 
-1. `POST /api/login` mit Benutzername und Passwort. Das Session-Cookie behält der Browser.
-2. `PUT /api/me/odoo-key` mit dem eigenen API-Key.
-3. `GET /api/odoo/status` zeigt `connected`.
+1. <https://datamints-workspace.ddev.site:5173> öffnen und mit den Odoo-Zugangsdaten anmelden.
+2. Unter **Settings** (Menü am eigenen Namen) den eigenen API-Key speichern.
+3. **Check connection** zeigt „Connected to Odoo“.
 
 **Hinweise:**
 

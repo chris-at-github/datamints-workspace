@@ -41,7 +41,8 @@ Farben, Schrift und Abstände beschreibt [styleguide.md](styleguide.md).
 
 `src/modules/AppShell/`: Seitenleiste im Theme `muted`, Hauptbereich `default`. Navigation in
 Gruppen mit Label. Unter 60rem wird die Seitenleiste zur schmalen Icon-Leiste: Labels versteckt,
-Name als Tooltip, Zähler als Badge am Icon.
+Name als Tooltip, Zähler als Badge am Icon. Unten steht der angemeldete Benutzer mit seinem Menü.
+Der Login steht ohne App-Rahmen.
 
 ## 3. Seitenmuster
 
@@ -84,7 +85,7 @@ Name als Tooltip, Zähler als Badge am Icon.
 | `Dialog`, `AlertDialog` | Formular oder Details; kurze Rückfrage |
 | `Menu`, `Popover` | Liste von Aktionen; kleines Formular am Auslöser |
 | `Tabs` | Filter innerhalb einer Seite |
-| `Navigation` | Einträge der Seitenleiste, der aktive kommt aus der URL |
+| `Navigation` | Einträge der Seitenleiste, der aktive kommt aus der URL. `NavigationButton` öffnet etwas, z. B. ein Menü |
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.
