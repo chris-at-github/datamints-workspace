@@ -1,5 +1,7 @@
 import { ArchiveIcon, ArchiveRestoreIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { Link } from "react-router";
+import { useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { Alert } from "@/components/Alert/Alert";
 import { BackLink } from "@/components/BackLink/BackLink";
 import { Button } from "@/components/Button";
 import { CardList, CardListItem } from "@/components/CardList/CardList";
@@ -12,8 +14,11 @@ import { Tag } from "@/components/Tag/Tag";
 import { Ticket } from "@/components/Ticket/Ticket";
 import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import { ticketTypeAbbreviation } from "@/components/TicketBadge/TicketBadge";
+import { createDraft, getDraftPath } from "@/lib/ticket-drafts";
+import { ticketErrorMessage } from "@/lib/ticket-errors";
 import { getTicketPath, type RelatedTicket, type TicketDetails } from "@/lib/tickets";
 import { useTicketActions } from "@/lib/use-ticket-actions";
+import { RawText } from "@/modules/TicketDraft/RawText";
 import { TicketConversation } from "./TicketConversation";
 import { TicketDescription } from "./TicketDescription";
 
@@ -23,7 +28,24 @@ const getTaskPath = ({ id }: RelatedTicket) => getTicketPath({ type: "project", 
 // A ticket as Odoo has it, also one that is not in the own list.
 export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
   const { isPending, add, archive, restore, remove } = useTicketActions();
+  const navigate = useNavigate();
+  const [isCreating, setIsCreating] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const name = `${ticketTypeAbbreviation(ticket.type)} ${ticket.number}`;
+
+  // A subtask starts as a draft.
+  async function createSubtask() {
+    setIsCreating(true);
+    setError(null);
+
+    try {
+      await navigate(getDraftPath((await createDraft({ parentId: ticket.id })).id));
+    } catch (reason) {
+      setError(reason);
+    }
+
+    setIsCreating(false);
+  }
 
   return (
     <>
@@ -45,6 +67,11 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
             {!ticket.added && (
               <Button variant="primary" icon={PlusIcon} disabled={isPending} onClick={() => void add(ticket)}>
                 Add
+              </Button>
+            )}
+            {ticket.type === "project" && ticket.added && !ticket.archived && !ticket.parent && (
+              <Button icon={PlusIcon} isLoading={isCreating} onClick={() => void createSubtask()}>
+                New subtask
               </Button>
             )}
             {ticket.added && !ticket.archived && (
@@ -69,7 +96,9 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
             )}
           </>
         }
-      />
+      >
+        {error !== null && <Alert variant="error">{ticketErrorMessage(error)}</Alert>}
+      </DetailHeader>
       <MetaList>
         <MetaListItem term="Stage">{ticket.stage || "None"}</MetaListItem>
         {ticket.parent && (
@@ -83,6 +112,7 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
       <Section aria-label="Descriptions">
         <TicketDescription ticket={ticket} field="public" heading="Description" />
         <TicketDescription ticket={ticket} field="internal" heading="Internal description" />
+        {ticket.rawText && <RawText>{ticket.rawText}</RawText>}
       </Section>
       {ticket.subtasks.length > 0 && (
         <ListSection heading="Subtasks" count={ticket.subtasks.length}>

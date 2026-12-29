@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Service\Ticket;
 
+use App\Dto\Odoo\OdooTicket;
+use App\Dto\Ticket\ListedDraft;
 use App\Dto\Ticket\ListedTicket;
 use App\Dto\Ticket\TicketListView;
 use App\Entity\Ticket;
+use App\Entity\TicketDraft;
 use App\Entity\TicketEntry;
 use App\Entity\User;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
+use App\Repository\TicketDraftRepository;
 use App\Repository\TicketEntryRepository;
 use App\Service\Odoo\OdooAccount;
+use App\Service\Odoo\OdooConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -26,9 +31,11 @@ final readonly class TicketList
 {
     public function __construct(
         private OdooAccount $odooAccount,
+        private OdooConfiguration $configuration,
         private OdooTicketReader $ticketReader,
         private TicketStore $ticketStore,
         private TicketEntryRepository $entryRepository,
+        private TicketDraftRepository $draftRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -53,7 +60,8 @@ final readonly class TicketList
         }
 
         return new TicketListView(
-            array_map(static fn (TicketEntry $entry): ListedTicket => ListedTicket::fromEntry($entry, $available->has($entry->getTicket()->getType(), $entry->getTicket()->getOdooId())), $entries),
+            array_map(fn (TicketEntry $entry): ListedTicket => $this->toListedTicket($entry, $available), $entries),
+            array_map(fn (TicketDraft $draft): ListedDraft => ListedDraft::fromDraft($draft, $this->clock->now()), $this->draftRepository->findOfUser($user, $archived)),
             $refreshError,
         );
     }
@@ -71,11 +79,26 @@ final readonly class TicketList
         if ($entry instanceof TicketEntry) {
             $entry->restore($this->clock->now());
         } else {
-            $ticket = $this->ticketStore->saveTicket($this->ticketReader->get($this->odooAccount->createClient($user), $type, $odooId));
+            $this->addOdooTicket($user, $this->ticketReader->get($this->odooAccount->createClient($user), $type, $odooId));
+        }
+
+        $this->entityManager->flush();
+    }
+
+    /**
+     * Adds a ticket that was just read from Odoo.
+     */
+    public function addOdooTicket(User $user, OdooTicket $odooTicket): Ticket
+    {
+        $ticket = $this->ticketStore->saveTicket($odooTicket);
+
+        if (!$this->entryRepository->findOneOfUser($user, $odooTicket->type, $odooTicket->odooId) instanceof TicketEntry) {
             $this->entityManager->persist(new TicketEntry($user, $ticket, $this->clock->now()));
         }
 
         $this->entityManager->flush();
+
+        return $ticket;
     }
 
     /**
@@ -103,6 +126,14 @@ final readonly class TicketList
             $this->entityManager->remove($entry);
             $this->entityManager->flush();
         }
+    }
+
+    private function toListedTicket(TicketEntry $entry, TicketKeys $available): ListedTicket
+    {
+        $type = $entry->getTicket()->getType();
+        $odooId = $entry->getTicket()->getOdooId();
+
+        return ListedTicket::fromEntry($entry, $this->configuration->getRecordUrl($type->getModel(), $odooId), $available->has($type, $odooId));
     }
 
     /**

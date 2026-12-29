@@ -19,6 +19,7 @@ use App\Enum\TicketDescriptionField;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
+use App\Repository\TicketDraftRepository;
 use App\Repository\TicketEntryRepository;
 use App\Repository\TicketFavoriteRepository;
 use App\Service\Odoo\OdooAccount;
@@ -38,6 +39,7 @@ final readonly class TicketViewer
         private OdooHtmlCleaner $htmlCleaner,
         private TicketEntryRepository $entryRepository,
         private TicketFavoriteRepository $favoriteRepository,
+        private TicketDraftRepository $draftRepository,
     ) {
     }
 
@@ -52,6 +54,8 @@ final readonly class TicketViewer
         $subtasks = TicketType::Project === $type ? $this->ticketReader->findSubtasks($client, $odooId) : [];
         $entry = $this->entryRepository->findOneOfUser($user, $type, $odooId);
 
+        $rawText = $this->draftRepository->findOneByTicket($user, $type, $odooId)?->getRawText();
+
         return new TicketDetails(
             $type,
             $odooId,
@@ -59,12 +63,13 @@ final readonly class TicketViewer
             $ticket->title,
             $ticket->stage,
             $ticket->group->name ?? '',
-            \sprintf('%s/odoo/%s/%d', $this->configuration->getBaseUrl(), $type->getModel(), $odooId),
+            $this->configuration->getRecordUrl($type->getModel(), $odooId),
             $ticket->parent instanceof OdooReference ? RelatedTicket::fromParent($ticket->parent) : null,
             array_map(RelatedTicket::fromSubtask(...), $subtasks),
             $entry instanceof TicketEntry,
             $entry instanceof TicketEntry && $entry->isArchived(),
             $this->favoriteRepository->findOneOfUser($user, $type, $odooId) instanceof TicketFavorite,
+            '' === $rawText ? null : $rawText,
         );
     }
 

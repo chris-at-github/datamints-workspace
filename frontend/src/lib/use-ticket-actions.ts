@@ -1,32 +1,9 @@
-import { useState } from "react";
-import { useRevalidator } from "react-router";
-import { type ShowToastOptions, useToast } from "@/components/Toast/Toast";
-import { isNotAuthenticated } from "./session";
-import { ticketErrorMessage } from "./ticket-errors";
 import { addTicket, removeTicket, setTicketArchived, type TicketKey } from "./tickets";
+import { useListChange } from "./use-list-change";
 
-// Changes the own list. The page loads its data again after every change, the answer is a toast.
+// Changes the tickets in the own list.
 export function useTicketActions() {
-  const { revalidate } = useRevalidator();
-  const { showToast } = useToast();
-  const [isPending, setIsPending] = useState(false);
-
-  async function run(change: () => Promise<void>, toast: ShowToastOptions) {
-    setIsPending(true);
-
-    try {
-      await change();
-      showToast(toast);
-    } catch (error) {
-      // Without a login loading the page again leads to the login.
-      if (!isNotAuthenticated(error)) {
-        showToast({ title: ticketErrorMessage(error), type: "error" });
-      }
-    }
-
-    await revalidate();
-    setIsPending(false);
-  }
+  const { isPending, run } = useListChange();
 
   const restore = (ticket: TicketKey) => run(() => setTicketArchived(ticket, false), { title: "Restored" });
 

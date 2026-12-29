@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use Symfony\Component\Clock\Clock;
+
 /**
  * Records of the fake Odoo and the part of its search the application uses.
  */
@@ -23,7 +25,7 @@ final class FakeOdooRecords
             ['id' => 6, 'name' => 'Support Beta'],
         ],
         'project.project' => [
-            ['id' => 40, 'name' => 'Shop Relaunch', 'partner_id' => [90, 'Kiwi GmbH'], 'partner_id.name' => 'Kiwi GmbH', 'active' => true],
+            ['id' => 40, 'name' => 'Shop Relaunch', 'partner_id' => [90, 'Kiwi GmbH'], 'partner_id.name' => 'Kiwi GmbH', 'active' => true, 'sale_line_id' => [300, 'Development']],
             ['id' => 41, 'name' => 'Old Shop', 'partner_id' => false, 'active' => false],
         ],
         'helpdesk.ticket' => [
@@ -59,6 +61,14 @@ final class FakeOdooRecords
                 'description' => false, 'internal_description' => false,
             ],
         ],
+        'helpdesk.stage' => [
+            ['id' => 1, 'name' => 'New', 'team_ids' => [5, 6], 'template_id' => [20, 'Ticket received']],
+            ['id' => 3, 'name' => 'Neu ohne Mail', 'team_ids' => [5], 'template_id' => false],
+        ],
+        'project.task.type' => [
+            ['id' => 11, 'name' => 'Backlog', 'project_ids' => [40], 'sequence' => 1, 'mail_template_id' => false],
+            ['id' => 10, 'name' => 'In progress', 'project_ids' => [40], 'sequence' => 2, 'mail_template_id' => false],
+        ],
         'mail.message.subtype' => [
             ['id' => 1, 'internal' => false],
             ['id' => 2, 'internal' => true],
@@ -85,6 +95,63 @@ final class FakeOdooRecords
             ['id' => 800, 'res_model' => 'project.task', 'res_id' => 7001, 'name' => 'screenshot.png', 'mimetype' => 'image/png', 'file_size' => 2048],
         ],
     ];
+
+    /** @var list<array{string, list<int>, array<string, mixed>}> model, ids and values */
+    public array $writes = [];
+
+    /**
+     * @param array<string, mixed> $context
+     *
+     * @return array<string, mixed>
+     */
+    public function getDefaults(string $model, array $context): array
+    {
+        return 'project.task' === $model
+            ? ['project_id' => $context['default_project_id'], 'user_ids' => [[4, self::ANNA]], 'priority' => '0', 'company_id' => 1]
+            : ['team_id' => $context['default_team_id'], 'user_id' => self::ANNA, 'priority' => '0', 'company_id' => 1];
+    }
+
+    /**
+     * What follows from the team or project. The sale order line stays empty, as in the real Odoo for helpdesk tickets.
+     *
+     * @param array<string, mixed> $values
+     *
+     * @return array<string, mixed>
+     */
+    public function getFormValues(string $model, array $values): array
+    {
+        return 'project.task' === $model ? ['partner_id' => 90, 'stage_id' => 10] : ['project_id' => 40, 'partner_id' => 90];
+    }
+
+    /**
+     * @param array<string, mixed> $values
+     */
+    public function create(string $model, array $values, int $userId): int
+    {
+        $id = max([0, ...array_column($this->models[$model], 'id')]) + 1;
+        $now = Clock::get()->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+
+        foreach (['project_id' => 'project.project', 'team_id' => 'helpdesk.team', 'stage_id' => 'helpdesk.ticket' === $model ? 'helpdesk.stage' : 'project.task.type', 'parent_id' => 'project.task'] as $field => $target) {
+            if (\is_int($values[$field] ?? null)) {
+                $values[$field] = [$values[$field], array_column($this->models[$target], 'name', 'id')[$values[$field]]];
+            }
+        }
+
+        $this->models[$model][] = [...$values, 'id' => $id, 'ticket_ref' => (string) (9000 + $id), 'create_uid' => $userId, 'create_date' => $now, 'write_date' => $now, 'active' => true];
+
+        return $id;
+    }
+
+    /**
+     * @param list<int>            $ids
+     * @param array<string, mixed> $values
+     */
+    public function write(string $model, array $ids, array $values): bool
+    {
+        $this->writes[] = [$model, $ids, $values];
+
+        return true;
+    }
 
     /**
      * @param array<string, mixed> $parameters
@@ -178,6 +245,7 @@ final class FakeOdooRecords
 
         return match ($operator) {
             '=' => $value === $expected,
+            '>=' => $value >= $expected,
             'in' => [] !== array_intersect((array) $value, $expected),
             'not in' => [] === array_intersect((array) $value, $expected),
             'ilike' => false !== mb_stripos((string) $value, (string) $expected),

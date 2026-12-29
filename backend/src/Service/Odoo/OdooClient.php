@@ -6,6 +6,7 @@ namespace App\Service\Odoo;
 
 use App\Dto\Odoo\OdooUser;
 use App\Exception\Odoo\OdooException;
+use App\Exception\Odoo\OdooRejectedException;
 use App\Exception\Odoo\OdooRequestException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Exception\Odoo\OdooUnreachableException;
@@ -22,6 +23,7 @@ final class OdooClient
 {
     private const int IDLE_TIMEOUT_SECONDS = 10;
     private const int MAX_DURATION_SECONDS = 30;
+    private const array GATEWAY_ERRORS = [Response::HTTP_BAD_GATEWAY, Response::HTTP_SERVICE_UNAVAILABLE, Response::HTTP_GATEWAY_TIMEOUT];
 
     /** @var array<array-key, mixed>|null */
     private ?array $userContext = null;
@@ -129,9 +131,13 @@ final class OdooClient
 
         if (Response::HTTP_OK !== $status) {
             // The "debug" field of the answer holds the server traceback and is left out on purpose.
-            $message = \is_array($body) && \is_string($body['message'] ?? null) ? $body['message'] : 'no error message';
+            $isReported = \is_array($body) && \is_string($body['message'] ?? null);
+            $message = $isReported ? $body['message'] : 'no error message';
 
-            throw new OdooRequestException(\sprintf('Odoo answered %d for %s.%s: %s', $status, $model, $method, $message), $status);
+            $text = \sprintf('Odoo answered %d for %s.%s: %s', $status, $model, $method, $message);
+
+            // A gateway in front of Odoo does not know whether Odoo finished the call.
+            throw $isReported && !\in_array($status, self::GATEWAY_ERRORS, true) ? new OdooRejectedException($text, $status, $message) : new OdooRequestException($text, $status);
         }
 
         if (\JSON_ERROR_NONE !== json_last_error()) {

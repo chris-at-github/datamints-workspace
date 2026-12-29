@@ -6,7 +6,7 @@ The coworker has two areas for the same Odoo ticket: Ticket Forge prepares new t
 This document collects the decisions for the whole area. Each work package gets its own plan and branch:
 
 1. **Finder and list:** search tickets in Odoo, add them to the own list, view them (`archive/ticket-finder-list.md`).
-2. **Drafts:** prepare new tickets locally and create them in Odoo, including subtasks.
+2. **Drafts:** prepare new tickets locally and create them in Odoo, including subtasks (`archive/ticket-drafts.md`).
 3. **Files:** attach files, also to a draft before its ticket exists.
 4. **AI preparation:** structure the raw text and refine it with a prompt.
 5. **Editing and notes:** change tickets by hand or by prompt, write internal notes.
@@ -51,7 +51,7 @@ Given per work package in its own plan. For the whole area:
 
 ## Checklist
 - [x] 1. Finder and list
-- [ ] 2. Drafts
+- [x] 2. Drafts
 - [ ] 3. Files
 - [ ] 4. AI preparation
 - [ ] 5. Editing and notes

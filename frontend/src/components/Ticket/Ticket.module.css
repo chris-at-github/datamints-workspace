@@ -36,6 +36,7 @@
     color: var(--theme-text-important);
     font-weight: var(--font-weight-semibold);
     text-decoration: none;
+    overflow-wrap: anywhere;
     transition: color 0.12s;
   }
 

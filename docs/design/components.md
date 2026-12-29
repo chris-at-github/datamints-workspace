@@ -75,19 +75,20 @@ Der Login steht ohne App-Rahmen.
 | `Loading`, `EmptyState` | Ladezustand und Leerzustand mit einem Satz |
 | `PageHeader`, `DetailHeader`, `BackLink` | Kopf einer Seite; die `<h1>` steht immer hier |
 | `Section`, `Panel`, `Card` | Seitenbereich, graue Fläche, Karte mit großem Icon |
-| `ActionBar`, `InlineBar` | Aktionen eines Panels; Sammelaktion in einem `Collapsible` |
+| `ActionBar`, `InlineBar` | Aktionen eines Panels, haftet beim Scrollen unten; `isStatic`, wenn darüber Meldungen erscheinen; Sammelaktion in einem `Collapsible` |
 | `MetaList` | Wenige Fakten eines Datensatzes in einer Zeile |
 | `ListSection`, `CardList`, `ListRow` | Listen aus weißen Karten auf grauer Fläche |
 | `DataTable` | Nur lesend, Zebra-Zeilen. Jede Zelle braucht `label` für die mobile Ansicht |
 | `Collapsible` | Natives `<details>` für nebensächliche Bereiche |
 | `Field` | Verbindet Label, Hinweis, Fehler und Feld. Gruppen mit `Field.Set`, mehrere kurze Felder mit `Field.Row` |
+| `Composer` | Formular in einem `Panel`: `ComposerHeader` mit Überschrift, `ComposerColumns` für zwei Spalten, `ComposerGroup` beginnt einen Abschnitt mit Linie |
 | `Checkbox`, `Choice`, `Segmented` | Native Eingaben: an/aus, Auswahlkarten, genau eine von wenigen Optionen |
 | `Dialog`, `AlertDialog` | Formular oder Details; kurze Rückfrage |
 | `Menu`, `Popover` | Liste von Aktionen; kleines Formular am Auslöser |
 | `Tabs` | Filter innerhalb einer Seite |
 | `Navigation` | Einträge der Seitenleiste, der aktive kommt aus der URL. `NavigationButton` öffnet etwas, z. B. ein Menü. Mit `variant="picker"` schaltet er die Liste in einem `Picker` um |
 | `Ticket`, `TicketBadge` | Ticket mit Kürzel, Titel, Nummer und Gruppe: `large` auf der Detailseite, `default` in Listen, `small` mit `isInline` in Optionen |
-| `Picker`, `OptionList` | Auswahl in einem Dialog: links die Bereiche, rechts die Optionen. Den fertigen Ticketfinder gibt es als Modul `TicketFinder` |
+| `Picker`, `OptionList` | Auswahl in einem Dialog: links die Bereiche, rechts die Optionen. Den fertigen Ticketfinder gibt es als Modul `TicketFinder`, die Auswahl von Team oder Projekt als `GroupFinder` |
 | `RichText` | Formatierter Text aus Odoo, nur mit HTML, das die API bereinigt hat |
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
@@ -97,7 +98,7 @@ Bei der Planung eines Features prüfen, welche davon dazugehören:
 | Komponente | Feature |
 | --- | --- |
 | `TicketSelect` | Timesheet |
-| `Composer`, `EmailPreview`, `RecipientList`, `FileList` | Nachrichten an Kunden |
+| `EmailPreview`, `RecipientList`, `FileList` | Nachrichten an Kunden |
 
 ## 5. Texte und Formate
 

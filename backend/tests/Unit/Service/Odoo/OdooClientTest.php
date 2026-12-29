@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Odoo;
 
 use App\Exception\Odoo\OdooException;
+use App\Exception\Odoo\OdooRejectedException;
 use App\Exception\Odoo\OdooRequestException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Exception\Odoo\OdooUnreachableException;
@@ -95,8 +96,9 @@ final class OdooClientTest extends TestCase
     {
         yield 'invalid key' => [new MockResponse('{"message":"Invalid apikey"}', ['http_code' => 401]), OdooUnauthorizedException::class, 'wrong or expired'];
         yield 'network error' => [new MockResponse('', ['error' => 'Could not resolve host']), OdooUnreachableException::class, 'not reachable'];
-        yield 'Odoo error' => [new MockResponse('{"message":"Access denied","debug":"server-internals"}', ['http_code' => 403]), OdooRequestException::class, '403 for res.users.context_get: Access denied'];
+        yield 'Odoo error' => [new MockResponse('{"message":"Access denied","debug":"server-internals"}', ['http_code' => 403]), OdooRejectedException::class, '403 for res.users.context_get: Access denied'];
         yield 'server error without JSON' => [new MockResponse('<html>', ['http_code' => 502]), OdooRequestException::class, '502 for res.users.context_get: no error message'];
+        yield 'gateway error with JSON' => [new MockResponse('{"message":"Timeout"}', ['http_code' => 504]), OdooRequestException::class, '504'];
         yield 'redirect' => [new MockResponse('', ['http_code' => 302, 'response_headers' => ['Location' => 'https://other.test']]), OdooRequestException::class, '302'];
         yield 'answer without JSON' => [new MockResponse('<html>'), OdooRequestException::class, 'did not answer with JSON'];
         yield 'answer without user' => [new MockResponse('{}'), OdooRequestException::class, 'did not return the user'];

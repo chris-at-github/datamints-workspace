@@ -25,6 +25,7 @@ import { CheckboxField } from "@/components/Checkbox/Checkbox";
 import { Choice, ChoiceGroup } from "@/components/Choice/Choice";
 import { Collapsible } from "@/components/Collapsible/Collapsible";
 import { DataTable, DataTableApp, DataTableCell, DataTableHead, Result } from "@/components/DataTable/DataTable";
+import { Composer, ComposerColumns, ComposerGroup, ComposerHeader, ComposerToolbar } from "@/components/Composer/Composer";
 import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { Field, fieldLabelTagClassName, fieldToggleClassName } from "@/components/Field";
@@ -382,6 +383,38 @@ export default function ComponentsPage() {
         </Specimen>
 
         <Specimen
+          name="Composer"
+          classes=".composer"
+          note="Form in a panel. ComposerHeader above, ComposerColumns for two columns, ComposerGroup starts a part with a ruler."
+        >
+          <Panel>
+            <ComposerHeader>
+              <h3>Ticket</h3>
+            </ComposerHeader>
+            <Composer>
+              <ComposerColumns>
+                <Field>
+                  <Field.Label>Title</Field.Label>
+                  <Field.Control defaultValue="Testeintrag CP" />
+                </Field>
+                <Field>
+                  <Field.Label>Ticket number</Field.Label>
+                  <Field.Control placeholder="O-8797" />
+                </Field>
+              </ComposerColumns>
+              <ComposerGroup>
+                <ComposerToolbar>
+                  <Button size="small">Reload</Button>
+                </ComposerToolbar>
+                <Field.Set legend="Options">
+                  <CheckboxField defaultChecked>Attach testprotokoll.pdf</CheckboxField>
+                </Field.Set>
+              </ComposerGroup>
+            </Composer>
+          </Panel>
+        </Specimen>
+
+        <Specimen
           name="Meta list"
           classes=".meta-list"
           note="Key facts of one record in a row. Labels in small caps, values below. Separated by rulers, two columns on small screens."
@@ -522,6 +555,10 @@ export default function ComponentsPage() {
               <Button variant="ghost" icon={Trash2Icon}>
                 Discard
               </Button>
+            </ActionBar>
+            <ActionBar isStatic>
+              <Button variant="primary">Create</Button>
+              <ActionBarNote>isStatic</ActionBarNote>
             </ActionBar>
           </Panel>
         </Specimen>

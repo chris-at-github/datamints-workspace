@@ -11,6 +11,7 @@ export default [
     index("routes/home/home.tsx"),
     route("tickets", "routes/tickets/tickets.tsx"),
     route("tickets/archive", "routes/tickets/archive.tsx"),
+    route("tickets/drafts/:id", "routes/tickets/draft.tsx"),
     route("tickets/:type/:id", "routes/tickets/ticket.tsx"),
     route("settings", "routes/settings/settings.tsx"),
   ]),

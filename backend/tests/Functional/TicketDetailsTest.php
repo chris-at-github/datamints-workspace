@@ -26,6 +26,7 @@ final class TicketDetailsTest extends ApiTestCase
             'added' => false,
             'archived' => false,
             'favorite' => false,
+            'rawText' => null,
         ], $this->get('/api/tickets/project/7001'));
         self::assertSame([], $this->get('/api/tickets')['tickets']);
     }

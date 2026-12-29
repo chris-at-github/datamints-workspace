@@ -25,6 +25,8 @@ final readonly class TicketDetails
         public bool $added,
         public bool $archived,
         public bool $favorite,
+        // The text the user created the ticket from, null for all other tickets.
+        public ?string $rawText,
     ) {
     }
 }

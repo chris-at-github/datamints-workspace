@@ -6,6 +6,7 @@ import { Dialog } from "@/components/Dialog";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { defer } from "@/lib/defer";
 import { getTicketPath, loadTicketList } from "@/lib/tickets";
+import { NewDraftDialog } from "@/modules/TicketDraft/NewDraftDialog";
 import { TicketFinder } from "@/modules/TicketFinder/TicketFinder";
 import { TicketList } from "@/modules/TicketList/TicketList";
 import type { Route } from "./+types/tickets";
@@ -34,6 +35,7 @@ export default function Tickets({ loaderData: { list } }: Route.ComponentProps) 
                 onAdded={() => void revalidate()}
               />
             </Dialog>
+            <NewDraftDialog />
             <Button.Link to="/tickets/archive" icon={ArchiveIcon}>
               Archive
             </Button.Link>

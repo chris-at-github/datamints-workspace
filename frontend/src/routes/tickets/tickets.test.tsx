@@ -18,6 +18,7 @@ const listed: ListedTicket = {
   stage: "In progress",
   group: "Support",
   lastActivityAt: "2026-12-01T09:00:00+01:00",
+  odooUrl: "https://odoo.example.com/odoo/helpdesk.ticket/7001",
   available: true,
 };
 
@@ -34,6 +35,7 @@ const task: TicketDetails = {
   added: true,
   archived: false,
   favorite: false,
+  rawText: null,
 };
 
 const subtask: TicketDetails = {
@@ -52,8 +54,8 @@ beforeEach(() => {
   window.localStorage.clear();
   api = createFakeApi();
   api.answer("GET /me", profile);
-  api.answer("GET /tickets", { tickets: [listed], refreshError: null });
-  api.answer("GET /tickets?archived=1", { tickets: [], refreshError: null });
+  api.answer("GET /tickets", { tickets: [listed], drafts: [], refreshError: null });
+  api.answer("GET /tickets?archived=1", { tickets: [], drafts: [], refreshError: null });
   api.answer("GET /tickets/project/8797", task);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [] });
   api.answer("GET /tickets/project/8801", subtask);
@@ -90,20 +92,22 @@ it("lists the own tickets", async () => {
   const item = within(await screen.findByRole("listitem"));
 
   expect(item.getByRole("link", { name: "Excel export fails" })).toHaveAttribute("href", "/tickets/helpdesk/7001");
+  expect(item.getByRole("link", { name: "Open HD 5218 in Odoo (new tab)" })).toHaveAttribute("href", listed.odooUrl);
   expect(item.getByText("In progress")).toBeInTheDocument();
   expect(item.queryByText("Not available in Odoo")).not.toBeInTheDocument();
 });
 
 it("shows the last known values when Odoo does not respond", async () => {
-  api.answer("GET /tickets", { tickets: [{ ...listed, available: false }], refreshError: "odoo_unreachable" });
+  api.answer("GET /tickets", { tickets: [{ ...listed, available: false }], drafts: [], refreshError: "odoo_unreachable" });
   renderPage("/tickets");
 
   expect(await screen.findByText(/Odoo does not respond.*last known values/)).toBeInTheDocument();
   expect(screen.getByText("Not available in Odoo")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: /in Odoo/ })).not.toBeInTheDocument();
 });
 
 it("shows empty lists", async () => {
-  api.answer("GET /tickets", { tickets: [], refreshError: null });
+  api.answer("GET /tickets", { tickets: [], drafts: [], refreshError: null });
   renderPage("/tickets");
   expect(await screen.findByText("No tickets in your list.")).toBeInTheDocument();
 
@@ -116,19 +120,19 @@ it("archives a ticket and takes it back", async () => {
   renderPage("/tickets");
   const archive = await screen.findByRole("button", { name: "Archive HD 5218" });
 
-  api.answer("GET /tickets", { tickets: [], refreshError: null });
+  api.answer("GET /tickets", { tickets: [], drafts: [], refreshError: null });
   await userEvent.click(archive);
   expect(await screen.findByText("No tickets in your list.")).toBeInTheDocument();
   expect(api.requests).toContainEqual({ name: "PATCH /tickets/helpdesk/7001/entry", body: { archived: true } });
 
-  api.answer("GET /tickets", { tickets: [listed], refreshError: null });
+  api.answer("GET /tickets", { tickets: [listed], drafts: [], refreshError: null });
   await userEvent.click(await screen.findByText("Undo"));
   expect(await screen.findByRole("link", { name: "Excel export fails" })).toBeInTheDocument();
   expect(api.requests).toContainEqual({ name: "PATCH /tickets/helpdesk/7001/entry", body: { archived: false } });
 });
 
 it("takes the removal of an archived ticket back into the archive", async () => {
-  api.answer("GET /tickets?archived=1", { tickets: [listed], refreshError: null });
+  api.answer("GET /tickets?archived=1", { tickets: [listed], drafts: [], refreshError: null });
   api.answer("DELETE /tickets/helpdesk/7001/entry", undefined, 204);
   api.answer("PUT /tickets/helpdesk/7001/entry", undefined, 204);
   api.answer("PATCH /tickets/helpdesk/7001/entry", undefined, 204);
@@ -155,13 +159,13 @@ it("tells when a change fails", async () => {
 });
 
 it("adds a ticket with the finder", async () => {
-  api.answer("GET /tickets", { tickets: [], refreshError: null });
+  api.answer("GET /tickets", { tickets: [], drafts: [], refreshError: null });
   api.answer("GET /ticket-finder/favorites", [{ ...listed, favorite: true, added: false }]);
   api.answer("PUT /tickets/helpdesk/7001/entry", undefined, 204);
   renderPage("/tickets");
   await userEvent.click(await screen.findByRole("button", { name: "Add ticket …" }));
 
-  api.answer("GET /tickets", { tickets: [listed], refreshError: null });
+  api.answer("GET /tickets", { tickets: [listed], drafts: [], refreshError: null });
   await userEvent.click(await screen.findByRole("button", { name: "Add HD 5218" }));
   await userEvent.click(screen.getByRole("button", { name: "Close" }));
 

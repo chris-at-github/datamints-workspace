@@ -1,0 +1,310 @@
+import { ArchiveIcon, ArchiveRestoreIcon, RefreshCwIcon, Trash2Icon, UploadIcon } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
+import { Navigate, useNavigate, useRevalidator } from "react-router";
+import { ActionBar, ActionBarNote } from "@/components/ActionBar/ActionBar";
+import { Alert } from "@/components/Alert/Alert";
+import { BackLink } from "@/components/BackLink/BackLink";
+import { Button } from "@/components/Button";
+import { CheckboxField } from "@/components/Checkbox/Checkbox";
+import { Composer, ComposerGroup, ComposerHeader } from "@/components/Composer/Composer";
+import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
+import { Field } from "@/components/Field";
+import { Panel } from "@/components/Panel/Panel";
+import { Section, SectionHeading } from "@/components/Section/Section";
+import { Tag } from "@/components/Tag/Tag";
+import { Ticket } from "@/components/Ticket/Ticket";
+import { useToast } from "@/components/Toast/Toast";
+import { ApiError } from "@/lib/api";
+import {
+  type CreatedTicket,
+  createTicketFromDraft,
+  deleteDraft,
+  linkDraft,
+  loadDraft,
+  MAX_TITLE_LENGTH,
+  reopenDraft,
+  type TicketDraft,
+  UNTITLED,
+} from "@/lib/ticket-drafts";
+import { ticketErrorMessage } from "@/lib/ticket-errors";
+import { getTicketPath } from "@/lib/tickets";
+import { DeleteDraft } from "./DeleteDraft";
+import { DraftTarget } from "./DraftTarget";
+import { MarkdownField } from "./MarkdownField";
+import { RawText } from "./RawText";
+import { UnclearDraft } from "./UnclearDraft";
+import { useDraft } from "./use-draft";
+
+const WARNINGS: Record<CreatedTicket["warnings"][number], string> = {
+  sale_line_missing: "Check the sale order line in Odoo.",
+  not_in_project_views: "The subtask does not show in the views of the project.",
+};
+
+const ERRORS_SHOWN_AS_STATE = ["creation_unclear", "ticket_not_read"];
+
+// Prepares a ticket and creates it in Odoo. Every field saves itself when it is left.
+export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft }) {
+  const navigate = useNavigate();
+  const { revalidate } = useRevalidator();
+  const { showToast } = useToast();
+  const { draft, error: saveError, edit, save, saveTexts, replaceDraft, discard } = useDraft(initialDraft);
+  const [isPending, setIsPending] = useState(false);
+  const [actionError, setActionError] = useState<unknown>(null);
+  const headingId = useId();
+  const resultRef = useRef<HTMLDivElement>(null);
+  const [failures, setFailures] = useState(0);
+
+  // The button that had the focus was disabled or is gone. After rendering, so the message scrolls into view.
+  useEffect(() => {
+    if (failures > 0) {
+      resultRef.current?.focus();
+    }
+  }, [failures]);
+
+  const isOpen = draft.state === "open";
+  const isLocked = !isOpen || isPending;
+
+  // E.g. an old link: the draft has become a ticket.
+  if (draft.ticket) {
+    return <Navigate to={getTicketPath(draft.ticket)} replace />;
+  }
+
+  // The page shows the error, see saveError.
+  const ignoreError = () => undefined;
+  const leaveField = () => void saveTexts().catch(ignoreError);
+
+  async function setArchived(archived: boolean) {
+    await save({ archived });
+    showToast(
+      archived
+        ? { title: "Archived", action: { children: "Undo", onClick: () => void undoArchive().catch(ignoreError) } }
+        : { title: "Restored" },
+    );
+  }
+
+  // The user may be on the list by now, which has to load again.
+  async function undoArchive() {
+    await setArchived(false);
+    await revalidate();
+  }
+
+  async function run(action: () => Promise<void>) {
+    setIsPending(true);
+    setActionError(null);
+
+    try {
+      await action();
+    } catch (reason) {
+      // The draft may have another state now, e.g. "unclear".
+      const isReloaded = await loadDraft(draft.id).then(
+        (reloaded) => {
+          replaceDraft(reloaded);
+
+          return true;
+        },
+        () => false,
+      );
+
+      // The new state already tells what happened.
+      if (!isReloaded || !(reason instanceof ApiError) || !ERRORS_SHOWN_AS_STATE.includes(reason.code ?? "")) {
+        setActionError(reason);
+      }
+
+      setFailures((count) => count + 1);
+    }
+
+    setIsPending(false);
+  }
+
+  async function openTicket(ticket: CreatedTicket) {
+    discard();
+    showToast({
+      title: "Ticket created in Odoo",
+      description: ticket.warnings.length > 0 ? ticket.warnings.map((warning) => WARNINGS[warning]).join(" ") : undefined,
+    });
+    await navigate(getTicketPath(ticket), { replace: true });
+  }
+
+  async function handleCreate() {
+    setIsPending(true);
+
+    try {
+      await saveTexts();
+    } catch {
+      // Never create a ticket from an older text; the page shows the error.
+      setIsPending(false);
+
+      return;
+    }
+
+    await run(async () => openTicket(await createTicketFromDraft(draft.id)));
+  }
+
+  const handleDelete = () =>
+    run(async () => {
+      await deleteDraft(draft.id);
+      discard();
+      showToast({ title: "Draft deleted" });
+      await navigate(draft.archived ? "/tickets/archive" : "/tickets", { replace: true });
+    });
+
+  const missing = !draft.title.trim() ? "Title missing" : !draft.parent && !draft.target ? "Team or project missing" : "";
+  const group = draft.parent?.group ?? draft.target?.name;
+
+  return (
+    <>
+      <DetailHeader
+        back={<BackLink to={draft.archived ? "/tickets/archive" : "/tickets"}>{draft.archived ? "Archive" : "Tickets"}</BackLink>}
+        ticket={
+          <Ticket
+            type={draft.parent?.type ?? draft.target?.type}
+            size="large"
+            title={draft.title.trim() || UNTITLED}
+            titleAs="h1"
+            titleLang={draft.title.trim() ? "de" : undefined}
+            project={group}
+            meta={[<Tag key="draft">Draft</Tag>]}
+          />
+        }
+        actions={
+          isOpen && (
+            <>
+              <Button
+                icon={draft.archived ? ArchiveRestoreIcon : ArchiveIcon}
+                disabled={isPending}
+                onClick={() => void setArchived(!draft.archived).catch(ignoreError)}
+              >
+                {draft.archived ? "Restore" : "Archive"}
+              </Button>
+              <DeleteDraft
+                trigger={
+                  <Button variant="ghost" icon={Trash2Icon} disabled={isPending}>
+                    Delete
+                  </Button>
+                }
+                onDelete={() => void handleDelete()}
+              />
+            </>
+          )
+        }
+      >
+        {saveError !== null && <Alert variant="error">Not saved. {ticketErrorMessage(saveError)}</Alert>}
+      </DetailHeader>
+      <Section aria-label="Texts">
+        <Panel>
+          <Composer>
+            <Field>
+              <Field.Label>Title</Field.Label>
+              <Field.Control
+                lang="de"
+                autoComplete="off"
+                maxLength={MAX_TITLE_LENGTH}
+                readOnly={isLocked}
+                value={draft.title}
+                onValueChange={(value) => edit("title", value)}
+                onBlur={leaveField}
+              />
+            </Field>
+            <MarkdownField
+              label="Description"
+              hint="Markdown. Visible to the customer."
+              value={draft.description}
+              isReadOnly={isLocked}
+              onChange={(value) => edit("description", value)}
+              onLeave={leaveField}
+            />
+            <MarkdownField
+              label="Internal description"
+              isCompact
+              value={draft.internalDescription}
+              isReadOnly={isLocked}
+              onChange={(value) => edit("internalDescription", value)}
+              onLeave={leaveField}
+            />
+          </Composer>
+        </Panel>
+        {draft.rawText && <RawText>{draft.rawText}</RawText>}
+      </Section>
+      <Section aria-labelledby={headingId}>
+        <Panel>
+          <ComposerHeader>
+            <SectionHeading id={headingId}>Create in Odoo</SectionHeading>
+          </ComposerHeader>
+          <Composer>
+            <DraftTarget
+              draft={draft}
+              isDisabled={isLocked}
+              onChoose={(target) => void save({ target }).catch(ignoreError)}
+            />
+            {draft.rawText && (
+              <Field.Set legend="Options">
+                <CheckboxField
+                  checked={draft.includeRawText}
+                  disabled={isLocked}
+                  onCheckedChange={(includeRawText) => void save({ includeRawText }).catch(ignoreError)}
+                >
+                  Append the raw text, visible to the customer
+                </CheckboxField>
+              </Field.Set>
+            )}
+            <ComposerGroup ref={resultRef} role="group" aria-labelledby={headingId} tabIndex={-1}>
+              {actionError !== null && <Alert variant="error">{ticketErrorMessage(actionError)}</Alert>}
+              {draft.state === "unclear" && (
+                <UnclearDraft
+                  draft={draft}
+                  isPending={isPending}
+                  onLink={(ticketId) => void run(async () => openTicket(await linkDraft(draft.id, ticketId)))}
+                  onReopen={() =>
+                    void run(async () => {
+                      await reopenDraft(draft.id);
+                      replaceDraft(await loadDraft(draft.id));
+                    })
+                  }
+                />
+              )}
+              {draft.state === "creating" && (
+                <>
+                  <Alert>The ticket is being created.</Alert>
+                  <ActionBar isStatic>
+                    <Button
+                      icon={RefreshCwIcon}
+                      isLoading={isPending}
+                      onClick={() => void run(async () => replaceDraft(await loadDraft(draft.id)))}
+                    >
+                      Check again
+                    </Button>
+                  </ActionBar>
+                </>
+              )}
+              {draft.state === "created" && (
+                <>
+                  <Alert variant="warning">The ticket exists in Odoo, but is not in your list yet.</Alert>
+                  <ActionBar isStatic>
+                    <Button variant="primary" icon={RefreshCwIcon} isLoading={isPending} onClick={() => void handleCreate()}>
+                      Open ticket
+                    </Button>
+                  </ActionBar>
+                </>
+              )}
+              {isOpen && (
+                <ActionBar isStatic>
+                  <Button
+                    variant="primary"
+                    icon={UploadIcon}
+                    isLoading={isPending}
+                    disabled={missing !== ""}
+                    aria-describedby={`${headingId}-note`}
+                    onClick={() => void handleCreate()}
+                  >
+                    Create in Odoo
+                  </Button>
+                  <ActionBarNote id={`${headingId}-note`}>{missing}</ActionBarNote>
+                </ActionBar>
+              )}
+            </ComposerGroup>
+          </Composer>
+        </Panel>
+      </Section>
+    </>
+  );
+}

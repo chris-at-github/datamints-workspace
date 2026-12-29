@@ -5,12 +5,19 @@ import styles from "./ActionBar.module.css";
 export type ActionBarProps = ComponentProps<"div"> & {
   // panel: inside the narrow panel of a ListSection, whose padding is smaller.
   placement?: "default" | "panel";
+  // Does not stick to the bottom, so it never covers a message above it.
+  isStatic?: boolean;
 };
 
-export function ActionBar({ placement = "default", className, ...props }: ActionBarProps) {
+export function ActionBar({ placement = "default", isStatic, className, ...props }: ActionBarProps) {
   return (
     <div
-      className={mergeClassName(styles["action-bar"], placement === "panel" ? styles["action-bar--panel"] : undefined, className)}
+      className={mergeClassName(
+        styles["action-bar"],
+        placement === "panel" ? styles["action-bar--panel"] : undefined,
+        isStatic ? styles["action-bar--static"] : undefined,
+        className,
+      )}
       {...props}
     />
   );

@@ -1,4 +1,5 @@
 import { apiRequest } from "./api";
+import type { ListedDraft } from "./ticket-drafts";
 
 export type TicketType = "helpdesk" | "project";
 
@@ -26,6 +27,7 @@ export type ListedTicket = TicketKey & {
   title: string;
   stage: string;
   group: string;
+  odooUrl: string;
   lastActivityAt: string;
   // False if Odoo no longer returns the ticket.
   available: boolean;
@@ -33,6 +35,7 @@ export type ListedTicket = TicketKey & {
 
 export type TicketList = {
   tickets: ListedTicket[];
+  drafts: ListedDraft[];
   // Code of the error if the list shows the last known values.
   refreshError: string | null;
 };
@@ -56,6 +59,8 @@ export type TicketDetails = TicketKey & {
   added: boolean;
   archived: boolean;
   favorite: boolean;
+  // The text the user created the ticket from.
+  rawText: string | null;
 };
 
 export type TicketMessage = {

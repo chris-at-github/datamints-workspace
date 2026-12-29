@@ -32,6 +32,15 @@ final class FakeOdoo
     /** @var list<string> */
     public array $endedSessions = [];
 
+    // Odoo creates the ticket, but its answer does not arrive.
+    public bool $losesCreateAnswer = false;
+
+    /** @var array<string, array{int, string}> status and body by path */
+    public array $errors = [];
+
+    // Called with the path before a request is answered.
+    public ?\Closure $onRequest = null;
+
     public function __construct()
     {
         $this->records = new FakeOdooRecords();
@@ -54,6 +63,26 @@ final class FakeOdoo
         $path = (string) parse_url($url, \PHP_URL_PATH);
         $this->requestedPaths[] = $path;
         $body = json_decode((string) $options['body'], true, flags: \JSON_THROW_ON_ERROR);
+        $this->onRequest?->__invoke($path);
+
+        if (isset($this->errors[$path])) {
+            return new MockResponse($this->errors[$path][1], ['http_code' => $this->errors[$path][0]]);
+        }
+
+        if (1 === preg_match('~^/json/2/(helpdesk\.ticket|project\.task)/(default_get|onchange|create|write)$~', $path, $matches)) {
+            $response = $this->answerWithKey($options['headers'], fn (array $user): array|bool => match ($matches[2]) {
+                'default_get' => $this->records->getDefaults($matches[1], $body['context']),
+                'onchange' => ['value' => $this->records->getFormValues($matches[1], $body['values'])],
+                'create' => array_map(fn (array $values): int => $this->records->create($matches[1], $values, $user['id']), $body['vals_list']),
+                'write' => $this->records->write($matches[1], $body['ids'], $body['vals']),
+            });
+
+            if ('create' === $matches[2] && $this->losesCreateAnswer) {
+                throw new TransportException('Idle timeout reached');
+            }
+
+            return $response;
+        }
 
         if (1 === preg_match('~^/json/2/([a-z.]+)/(search_read|search_count)$~', $path, $matches) && isset($this->records->models[$matches[1]])) {
             return $this->answerWithKey($options['headers'], function (array $user) use ($matches, $body): array|int {
@@ -110,8 +139,8 @@ final class FakeOdoo
     }
 
     /**
-     * @param list<string>                                             $headers
-     * @param \Closure(array{id: int}): (array<int|string, mixed>|int) $answer
+     * @param list<string>                                                  $headers
+     * @param \Closure(array{id: int}): (array<int|string, mixed>|int|bool) $answer
      */
     private function answerWithKey(array $headers, \Closure $answer): MockResponse
     {

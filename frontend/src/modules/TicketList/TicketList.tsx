@@ -16,6 +16,7 @@ import { Time } from "@/components/Time/Time";
 import { ticketCodeMessage } from "@/lib/ticket-errors";
 import { getTicketKey, getTicketPath, type ListedTicket, type TicketList as TicketListData } from "@/lib/tickets";
 import { useTicketActions } from "@/lib/use-ticket-actions";
+import { DraftListRow } from "./DraftListRow";
 import styles from "./TicketList.module.css";
 
 export type TicketListProps = {
@@ -27,29 +28,40 @@ export type TicketListProps = {
   emptyText: string;
 };
 
-// The own tickets or the archive, the latest activity first.
+// The own tickets and drafts or their archive, the latest activity first.
 export function TicketList({ list, label, isArchive = false, emptyText }: TicketListProps) {
   return (
     <ListSection aria-label={label}>
       <Suspense fallback={<Loading>Loading …</Loading>}>
         <Await resolve={list}>
-          {({ tickets, refreshError }) => (
+          {({ tickets, drafts, refreshError }) => (
             <>
               {refreshError && (
                 <Alert variant="warning" role="status" className={styles.notice}>
                   {ticketCodeMessage(refreshError)} The list shows the last known values.
                 </Alert>
               )}
-              {tickets.length === 0 ? (
+              {tickets.length + drafts.length === 0 ? (
                 <EmptyState>{emptyText}</EmptyState>
               ) : (
                 <ListSectionPanel>
                   <CardList>
-                    {tickets.map((ticket) => (
-                      <CardListItem key={getTicketKey(ticket)}>
-                        <TicketListRow ticket={ticket} isArchive={isArchive} />
-                      </CardListItem>
-                    ))}
+                    {[
+                      ...tickets.map((ticket) => ({
+                        key: getTicketKey(ticket),
+                        lastActivityAt: ticket.lastActivityAt,
+                        row: <TicketListRow ticket={ticket} isArchive={isArchive} />,
+                      })),
+                      ...drafts.map((draft) => ({
+                        key: `draft-${draft.id}`,
+                        lastActivityAt: draft.lastActivityAt,
+                        row: <DraftListRow draft={draft} isArchive={isArchive} />,
+                      })),
+                    ]
+                      .sort((first, second) => Date.parse(second.lastActivityAt) - Date.parse(first.lastActivityAt))
+                      .map(({ key, row }) => (
+                        <CardListItem key={key}>{row}</CardListItem>
+                      ))}
                   </CardList>
                 </ListSectionPanel>
               )}
@@ -75,7 +87,14 @@ function TicketListRow({ ticket, isArchive }: { ticket: ListedTicket; isArchive:
           title={ticket.title}
           titleLang="de"
           to={getTicketPath(ticket)}
-          number={<TicketNumber number={ticket.number} />}
+          number={
+            <TicketNumber
+              number={ticket.number}
+              // Odoo no longer shows an unavailable ticket.
+              href={ticket.available ? ticket.odooUrl : undefined}
+              label={`Open ${name} in Odoo (new tab)`}
+            />
+          }
           project={ticket.group}
           activity={<Time isoString={ticket.lastActivityAt} format="relative" />}
           meta={[

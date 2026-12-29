@@ -45,4 +45,14 @@ final readonly class OdooConfiguration
 
         return $this->database;
     }
+
+    /**
+     * The address of a record for the browser.
+     *
+     * @throws OdooConfigurationException
+     */
+    public function getRecordUrl(string $model, int $id): string
+    {
+        return \sprintf('%s/odoo/%s/%d', $this->getBaseUrl(), $model, $id);
+    }
 }

@@ -15,6 +15,7 @@ use App\Entity\GroupUsage;
 use App\Entity\Ticket;
 use App\Entity\TicketEntry;
 use App\Entity\TicketFavorite;
+use App\Entity\TicketGroup;
 use App\Entity\User;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
@@ -159,6 +160,21 @@ final readonly class TicketFinder
     {
         $this->saveUsage($user, $this->groupReader->get($this->odooAccount->createClient($user), $type, $groupId))->setPinned(true);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Remembers a group as recently used, e.g. because it was chosen for a draft.
+     *
+     * @throws ApiProblemException if the group does not exist or the user may not read it
+     * @throws OdooException
+     */
+    public function useGroup(User $user, TicketType $type, int $groupId): TicketGroup
+    {
+        $usage = $this->saveUsage($user, $this->groupReader->get($this->odooAccount->createClient($user), $type, $groupId));
+        $usage->markUsed($this->clock->now());
+        $this->entityManager->flush();
+
+        return $usage->getTicketGroup();
     }
 
     public function unpinGroup(User $user, TicketType $type, int $groupId): void

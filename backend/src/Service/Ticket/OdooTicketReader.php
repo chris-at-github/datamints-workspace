@@ -19,6 +19,8 @@ final readonly class OdooTicketReader
 {
     private const int RECENT_LIMIT = 20;
     private const int GROUP_LIMIT = 100;
+    // The clocks of the two servers can differ.
+    private const string CLOCK_TOLERANCE = '-2 minutes';
 
     /**
      * Includes archived tickets. Odoo leaves out tickets that do not exist or that the user may not read.
@@ -106,6 +108,25 @@ final readonly class OdooTicketReader
     public function findSubtasks(OdooClient $client, int $taskId): array
     {
         return $this->search($client, TicketType::Project, [['parent_id', '=', $taskId]], order: 'id asc');
+    }
+
+    /**
+     * Tickets a user created since a time, with a certain title and place.
+     *
+     * @param int|null $groupId only used without a parent
+     *
+     * @return list<OdooTicket>
+     *
+     * @throws OdooException
+     */
+    public function findCreatedBy(OdooClient $client, TicketType $type, int $odooUserId, string $title, ?int $parentId, ?int $groupId, \DateTimeImmutable $since): array
+    {
+        return $this->search($client, $type, [
+            ['create_uid', '=', $odooUserId],
+            ['create_date', '>=', $since->modify(self::CLOCK_TOLERANCE)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s')],
+            ['name', '=', $title],
+            null === $parentId ? [$type->getGroupField(), '=', $groupId] : ['parent_id', '=', $parentId],
+        ], includeArchived: true);
     }
 
     /**

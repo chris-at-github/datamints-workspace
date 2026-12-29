@@ -1,3 +1,4 @@
+import { ApiError } from "./api";
 import { errorMessage } from "./error-message";
 
 const MESSAGES: Record<string, string> = {
@@ -7,6 +8,20 @@ const MESSAGES: Record<string, string> = {
   ticket_not_found: "Odoo has no such ticket, or you may not read it.",
   group_not_found: "Odoo has no such team or project, or you may not read it.",
   ticket_not_in_list: "The ticket is not in your list anymore.",
+  draft_not_found: "The draft does not exist anymore.",
+  draft_empty: "Enter a title or a raw text.",
+  draft_locked: "The draft cannot be changed, its ticket is being created or exists already.",
+  draft_without_title: "The draft needs a title.",
+  draft_without_target: "Choose a team or a project first.",
+  draft_not_unclear: "The state of the draft has changed. Reload the page.",
+  creation_unclear: "Odoo did not confirm whether the ticket was created.",
+  creation_may_be_running: "Odoo may still be creating the ticket. Try again in a moment.",
+  ticket_not_read: "The ticket was created, but could not be read from Odoo.",
+  ticket_does_not_match: "The ticket does not belong to this draft.",
+  parent_not_in_list: "The parent task is not in your list anymore.",
+  parent_not_found: "Odoo has no such parent task, or you may not read it.",
+  parent_is_subtask: "A subtask cannot have subtasks.",
+  parent_without_project: "The parent task belongs to no project.",
 };
 
 const FALLBACK = "Odoo answered with an error.";
@@ -14,5 +29,16 @@ const FALLBACK = "Odoo answered with an error.";
 // The text for a stable error code, e.g. of a list that could not be refreshed.
 export const ticketCodeMessage = (code: string) => MESSAGES[code] ?? FALLBACK;
 
+// Errors whose reason only the API knows, e.g. the name of a stage or the message of Odoo.
+const PREFIXES: Record<string, string> = {
+  ticket_rejected: "Odoo did not create the ticket: ",
+  stage_missing: "",
+  stage_sends_mail: "",
+};
+
 // The text for a failed request; throws what the page cannot explain, e.g. a missing login.
-export const ticketErrorMessage = (error: unknown) => errorMessage(error, MESSAGES, FALLBACK);
+export function ticketErrorMessage(error: unknown): string {
+  const prefix = error instanceof ApiError ? PREFIXES[error.code ?? ""] : undefined;
+
+  return prefix === undefined ? errorMessage(error, MESSAGES, FALLBACK) : prefix + (error as ApiError).message;
+}
