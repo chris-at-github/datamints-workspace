@@ -1,4 +1,4 @@
-import { HouseIcon, LayoutGridIcon, SproutIcon } from "lucide-react";
+import { HouseIcon, LayoutGridIcon, SproutIcon, TicketIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Icon } from "@/components/Icon/Icon";
 import { NavigationGroup, NavigationLink } from "@/components/Navigation/Navigation";
@@ -30,6 +30,7 @@ export function AppShell({ profile, children }: AppShellProps) {
         <nav className={styles.app__navigation} aria-label="Main">
           <NavigationGroup label="General">
             <NavigationLink to="/" icon={HouseIcon} label="Start" />
+            <NavigationLink to="/tickets" icon={TicketIcon} label="Tickets" />
           </NavigationGroup>
           {import.meta.env.DEV && (
             <NavigationGroup label="Development">

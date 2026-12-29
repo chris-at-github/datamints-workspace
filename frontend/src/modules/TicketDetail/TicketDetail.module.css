@@ -1,0 +1,29 @@
+/* In line with the heading of the collapsible. */
+.description {
+  padding: var(--spacing-4) var(--spacing-12) var(--spacing-12);
+}
+
+.messages {
+  display: grid;
+  gap: var(--spacing-12);
+}
+
+.message__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-12);
+  margin-bottom: var(--spacing-8);
+  color: var(--theme-text-muted);
+  font-size: var(--font-size-small);
+}
+
+.message__author {
+  color: var(--theme-text-important);
+}
+
+.message__files {
+  margin-top: var(--spacing-8);
+  color: var(--theme-text-muted);
+  font-size: var(--font-size-small);
+}

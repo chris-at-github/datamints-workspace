@@ -1,0 +1,85 @@
+/* Component styles lose against unlayered module CSS, see docs/guides/css.md. */
+@layer components {
+  /* The elements come from Odoo without classes of their own, so they are styled by name. */
+  .rich-text {
+    display: flow-root;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-wrap: anywhere;
+  }
+
+  .rich-text > * + *,
+  .rich-text div > * + * {
+    margin-top: var(--spacing-8);
+  }
+
+  .rich-text :is(h1, h2, h3, h4, h5, h6) {
+    font-size: var(--display-4-font-size);
+  }
+
+  .rich-text > * + :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: var(--spacing-20);
+  }
+
+  .rich-text :is(ul, ol) {
+    margin-bottom: 0;
+    padding-left: var(--spacing-24);
+  }
+
+  .rich-text li + li {
+    margin-top: var(--spacing-4);
+  }
+
+  .rich-text a {
+    color: var(--theme-text-important);
+    text-underline-offset: 0.2em;
+  }
+
+  .rich-text a:hover {
+    color: var(--theme-primary);
+  }
+
+  .rich-text blockquote {
+    margin-left: 0;
+    padding-left: var(--spacing-16);
+    border-left: 2px solid var(--theme-ruler);
+    color: var(--theme-text-muted);
+  }
+
+  .rich-text pre {
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  .rich-text table {
+    border-collapse: collapse;
+  }
+
+  .rich-text :is(td, th) {
+    padding: var(--spacing-4) var(--spacing-8);
+    border: 1px solid var(--theme-ruler);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  /* Odoo marks checklists and their done items only by class. */
+  .rich-text [class~="o_checklist"] {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  .rich-text [class~="o_checklist"] > li {
+    position: relative;
+    padding-left: var(--spacing-24);
+  }
+
+  .rich-text [class~="o_checklist"] > li::before {
+    content: "☐" / "Open:";
+    position: absolute;
+    left: 0;
+  }
+
+  .rich-text [class~="o_checklist"] > li[class~="o_checked"]::before {
+    content: "☑" / "Done:";
+  }
+}

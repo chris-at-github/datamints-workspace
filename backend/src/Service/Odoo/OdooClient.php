@@ -31,6 +31,8 @@ final class OdooClient
         private readonly string $baseUrl,
         #[\SensitiveParameter]
         private readonly string $apiKey,
+        /** @var (\Closure(): void)|null */
+        private readonly ?\Closure $onRejectedKey = null,
     ) {
     }
 
@@ -118,6 +120,8 @@ final class OdooClient
         }
 
         if (Response::HTTP_UNAUTHORIZED === $status) {
+            $this->onRejectedKey?->__invoke();
+
             throw new OdooUnauthorizedException('Odoo rejected the API key, it is wrong or expired.', $status);
         }
 

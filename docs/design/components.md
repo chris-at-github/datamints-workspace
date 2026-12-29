@@ -85,7 +85,10 @@ Der Login steht ohne App-Rahmen.
 | `Dialog`, `AlertDialog` | Formular oder Details; kurze Rückfrage |
 | `Menu`, `Popover` | Liste von Aktionen; kleines Formular am Auslöser |
 | `Tabs` | Filter innerhalb einer Seite |
-| `Navigation` | Einträge der Seitenleiste, der aktive kommt aus der URL. `NavigationButton` öffnet etwas, z. B. ein Menü |
+| `Navigation` | Einträge der Seitenleiste, der aktive kommt aus der URL. `NavigationButton` öffnet etwas, z. B. ein Menü. Mit `variant="picker"` schaltet er die Liste in einem `Picker` um |
+| `Ticket`, `TicketBadge` | Ticket mit Kürzel, Titel, Nummer und Gruppe: `large` auf der Detailseite, `default` in Listen, `small` mit `isInline` in Optionen |
+| `Picker`, `OptionList` | Auswahl in einem Dialog: links die Bereiche, rechts die Optionen. Den fertigen Ticketfinder gibt es als Modul `TicketFinder` |
+| `RichText` | Formatierter Text aus Odoo, nur mit HTML, das die API bereinigt hat |
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.
@@ -93,8 +96,7 @@ Bei der Planung eines Features prüfen, welche davon dazugehören:
 
 | Komponente | Feature |
 | --- | --- |
-| `Ticket`, `TicketBadge`, `TicketSelect` | Ticketbearbeitung, Timesheet |
-| `Picker`, `OptionList` | Ticketauswahl, dazu die Varianten von `Navigation` und die senkrechten `Tabs` |
+| `TicketSelect` | Timesheet |
 | `Composer`, `EmailPreview`, `RecipientList`, `FileList` | Nachrichten an Kunden |
 
 ## 5. Texte und Formate

@@ -70,6 +70,29 @@
     display: none;
   }
 
+  /* Entries of the ticket finder: the current one by aria-current, a bar with labels on mobile. */
+  .navigation__section--picker .navigation__item {
+    font-size: var(--font-size-small);
+  }
+
+  .navigation__section--picker .navigation__item:hover {
+    background: var(--theme-subtle);
+  }
+
+  .navigation__section--picker .navigation__item[aria-current="true"] {
+    background: var(--theme-surface);
+    color: var(--theme-text-important);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  .navigation__section--picker .navigation__count {
+    font-weight: var(--font-weight-normal);
+  }
+
+  .navigation__section--picker .navigation__item::after {
+    content: none;
+  }
+
   @media (width <= 60rem) {
     .navigation__group {
       display: none;
@@ -104,6 +127,32 @@
 
     .navigation__item[data-tooltip]::after {
       content: attr(data-tooltip);
+    }
+
+    .navigation__section--picker .navigation__group {
+      display: none;
+    }
+
+    .navigation__section--picker .navigation {
+      display: flex;
+    }
+
+    .navigation__section--picker .navigation__item {
+      width: auto;
+    }
+
+    .navigation__section--picker .navigation__count {
+      position: static;
+      margin-left: var(--spacing-4);
+    }
+
+    .navigation__section--picker .navigation__label {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0;
+      overflow: visible;
+      clip-path: none;
     }
   }
 }

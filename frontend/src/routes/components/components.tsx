@@ -39,18 +39,23 @@ import { NavigationButton, NavigationGroup, NavigationLink } from "@/components/
 import { Notice } from "@/components/Notice/Notice";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { Panel } from "@/components/Panel/Panel";
+import { RichText } from "@/components/RichText/RichText";
 import { Section, SectionHeading } from "@/components/Section/Section";
 import { Segmented } from "@/components/Segmented/Segmented";
 import { Status } from "@/components/Status/Status";
 import { Tabs } from "@/components/Tabs";
 import { Tag } from "@/components/Tag/Tag";
+import { Ticket } from "@/components/Ticket/Ticket";
+import { TicketNumber } from "@/components/Ticket/TicketNumber";
+import { TicketBadge } from "@/components/TicketBadge/TicketBadge";
 import { Time } from "@/components/Time/Time";
 import { Tooltip } from "@/components/Tooltip";
 import { AppShell } from "@/modules/AppShell/AppShell";
 import styles from "./components.module.css";
 import { DialogDemo } from "./DialogDemo";
-import { STAGES } from "./demo-data";
+import { RICH_TEXT, STAGES } from "./demo-data";
 import { MenuPopoverDemo } from "./MenuPopoverDemo";
+import { PickerDemo } from "./PickerDemo";
 import { Specimen } from "./Specimen";
 import { ToastDemo } from "./ToastDemo";
 
@@ -527,6 +532,55 @@ export default function ComponentsPage() {
           note="Header white with Close top right (no Cancel), body and footer muted, only the body scrolls. Movable by the header on desktop. Mobile: full screen, small dialogs at the bottom."
         >
           <DialogDemo />
+        </Specimen>
+
+        <Specimen
+          name="Ticket"
+          classes=".ticket, .ticket-badge"
+          note="Badge, title, number and group. Large on a detail page, default in a list, small in options. The number links to Odoo, the title to the detail page."
+        >
+          <div className={styles.specimen__row}>
+            <TicketBadge type="helpdesk" />
+            <TicketBadge type="project" />
+          </div>
+          <Ticket
+            type="helpdesk"
+            size="large"
+            title="Excel export fails"
+            number={<TicketNumber number="5218" href="https://example.com" label="Open HD 5218 in Odoo (new tab)" />}
+            project="Support"
+          />
+          <Ticket
+            type="project"
+            size="default"
+            title="Relaunch of the start page"
+            to="/components"
+            number={<TicketNumber number="8797" />}
+            project="Website"
+            activity={<Time isoString="2026-12-04T09:00:00+01:00" format="relative" />}
+            meta={[<Tag key="stage">In Bearbeitung</Tag>]}
+          />
+          <Ticket
+            type="project"
+            size="default"
+            isMuted
+            title="Archived ticket"
+            number={<TicketNumber number="8611" />}
+            project="Website"
+          />
+          <Ticket type="helpdesk" size="small" isInline title="Login page is blank" number={<TicketNumber number="5190" />} project="Support" />
+        </Specimen>
+
+        <Specimen
+          name="Picker"
+          classes=".picker, .option-list"
+          note="Choice inside a dialog: entries on the left, options on the right. On mobile the entries become a bar on top."
+        >
+          <PickerDemo />
+        </Specimen>
+
+        <Specimen name="Rich text" classes=".rich-text" note="Formatted text from Odoo, only with HTML the API has cleaned.">
+          <RichText html={RICH_TEXT} />
         </Specimen>
 
         <Specimen name="Menu and popover" classes=".menu, .popover" note="Floating area in the muted theme, without shadow and border.">

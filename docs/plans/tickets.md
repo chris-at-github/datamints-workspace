@@ -1,0 +1,59 @@
+# Tickets (Overview)
+
+## Context & Goal
+The coworker has two areas for the same Odoo ticket: Ticket Forge prepares new tickets, Ticket Access releases existing ones for Claude Code. The workspace combines them in one ticket area with one ticket object, usable in the UI and through MCP.
+
+This document collects the decisions for the whole area. Each work package gets its own plan and branch:
+
+1. **Finder and list:** search tickets in Odoo, add them to the own list, view them (`archive/ticket-finder-list.md`).
+2. **Drafts:** prepare new tickets locally and create them in Odoo, including subtasks.
+3. **Files:** attach files, also to a draft before its ticket exists.
+4. **AI preparation:** structure the raw text and refine it with a prompt.
+5. **Editing and notes:** change tickets by hand or by prompt, write internal notes.
+6. **Tokens, MCP and releases:** personal tokens, MCP server, release for Claude.
+7. **Customer messages and stages.**
+
+## Non-Goals
+- Changes to `datamints-coworker` or taking over its data, the workspace starts empty.
+- A full copy of the Odoo tickets with synchronization in both directions.
+- Subtasks below subtasks.
+- Subtasks of helpdesk tickets, Odoo does not have them.
+
+## Acceptance Criteria
+Given per work package in its own plan. For the whole area:
+- Ticket Forge and Ticket Access are one area.
+- A project task and its subtask do not differ in the UI and in what can be done with them.
+- Tickets can be created in the UI and through MCP.
+- Files can be linked while a ticket is being created.
+- Notes and changes, by hand and by AI prompt, are possible in the UI.
+
+## Open Decisions
+
+### Decided
+- **One ticket object:** it starts as a local draft. Once it is created in Odoo, Odoo leads and the workspace only keeps what Odoo does not have: raw text, release, log, waiting files, previous versions. Rejected: working in Odoo only (no place for raw text and waiting files) and a full local copy (constant conflicts).
+- **Personal list:** everybody has their own list with the tickets they created, released or added with the finder. Drafts are only visible to their author.
+- **Subtasks:** normal tickets with a parent, one level deep. A click on a subtask only opens it for viewing. Editing, notes and the release need "Add" first. Subtasks created in the workspace by the user or their Claude are in the list at once.
+- **Helpdesk tickets** are equal to project tasks, apart from the missing subtasks.
+- **Creating through MCP:** Claude creates new tickets as drafts, the user creates them in Odoo in the UI. Below a released ticket Claude may create subtasks directly. A permission prompt in Claude Code can be switched off for good and would no longer be a consent.
+- **Release:** a checkbox "Release for Claude", on by default, when a ticket or subtask is added, and a switch on the ticket. It is only for the Claude of the user who released the ticket. Tickets added before package 6 stay unreleased until the switch is used.
+- **Archive:** a ticket moves to the archive after 10 days without activity in the workspace; changes in Odoo do not count. Reading by Claude counts as activity, otherwise a release could end in the middle of the work. Archiving ends the release, restoring does not bring it back. Drafts and tickets with an open customer message are never archived automatically. Automatic archiving starts with package 5, because before that nothing counts as activity. Archiving by hand is possible from package 1 on.
+- **List:** no groups and filters for now, latest activity first. It shows which tickets are released for Claude (package 6).
+- **Taken over from the coworker:** prompt rules, Odoo defaults for new tickets, protection against customer mails when creating, conflict check, restoring previous versions, stage logic, customer messages as drafts.
+- **Formatting loss (package 5):** Odoo stores HTML, editing uses Markdown. Before a change is written, the UI names the formatting that would be lost, e.g. colors, image sizes or lists in table cells, and only writes after a confirmation. Only fields that were really changed are written. The previous HTML is kept for a day and can be restored unchanged.
+- **Order:** MCP stays at package 6, it then only calls services that already exist.
+
+### Decided when the package starts
+- **Files:** where a file is attached in Odoo, who sees it in the customer portal, size limit and file types.
+- **AI:** one API key for the team or one per user; comparing the change before it is written to Odoo (recommended).
+- **Notes:** changing and deleting own notes.
+- **Markdown editor:** possibly later, an editor with toolbar and preview instead of a plain text field. Not assigned to a package yet; packages 2 and 5 start with a plain field.
+- **Paste from the clipboard:** HTML and images, a package of its own after package 3.
+
+## Checklist
+- [x] 1. Finder and list
+- [ ] 2. Drafts
+- [ ] 3. Files
+- [ ] 4. AI preparation
+- [ ] 5. Editing and notes
+- [ ] 6. Tokens, MCP and releases
+- [ ] 7. Customer messages and stages

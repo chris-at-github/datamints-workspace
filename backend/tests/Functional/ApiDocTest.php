@@ -8,6 +8,22 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class ApiDocTest extends WebTestCase
 {
+    private const array TICKET_PATHS = [
+        '/api/tickets',
+        '/api/tickets/{type}/{id}',
+        '/api/tickets/{type}/{id}/entry',
+        '/api/tickets/{type}/{id}/descriptions/{field}',
+        '/api/tickets/{type}/{id}/conversation',
+        '/api/ticket-finder/favorites',
+        '/api/ticket-finder/favorites/{type}/{id}',
+        '/api/ticket-finder/recently-worked',
+        '/api/ticket-finder/number/{number}',
+        '/api/ticket-finder/groups/{type}',
+        '/api/ticket-finder/groups/{type}/search',
+        '/api/ticket-finder/groups/{type}/{id}/tickets',
+        '/api/ticket-finder/groups/{type}/{id}/pin',
+    ];
+
     public function testDocumentationDescribesTheEndpoints(): void
     {
         $client = self::createClient();
@@ -19,7 +35,7 @@ final class ApiDocTest extends WebTestCase
         self::assertIsArray($documentation);
         self::assertIsArray($documentation['paths']);
         self::assertEqualsCanonicalizing(
-            ['/api/health', '/api/login', '/api/logout', '/api/me', '/api/me/odoo-key', '/api/odoo/status'],
+            ['/api/health', '/api/login', '/api/logout', '/api/me', '/api/me/odoo-key', '/api/odoo/status', ...self::TICKET_PATHS],
             array_keys($documentation['paths']),
         );
     }

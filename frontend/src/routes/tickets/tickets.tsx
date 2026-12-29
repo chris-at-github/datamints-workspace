@@ -1,0 +1,46 @@
+import { ArchiveIcon, PlusIcon } from "lucide-react";
+import { useState } from "react";
+import { useNavigate, useRevalidator } from "react-router";
+import { Button } from "@/components/Button";
+import { Dialog } from "@/components/Dialog";
+import { PageHeader } from "@/components/PageHeader/PageHeader";
+import { defer } from "@/lib/defer";
+import { getTicketPath, loadTicketList } from "@/lib/tickets";
+import { TicketFinder } from "@/modules/TicketFinder/TicketFinder";
+import { TicketList } from "@/modules/TicketList/TicketList";
+import type { Route } from "./+types/tickets";
+
+export function clientLoader() {
+  return { list: defer(loadTicketList(false)) };
+}
+
+export default function Tickets({ loaderData: { list } }: Route.ComponentProps) {
+  const navigate = useNavigate();
+  const { revalidate } = useRevalidator();
+  const [isFinderOpen, setIsFinderOpen] = useState(false);
+
+  return (
+    <>
+      <title>Tickets | Workspace</title>
+      <PageHeader
+        title="Tickets"
+        actions={
+          <>
+            <Dialog open={isFinderOpen} onOpenChange={setIsFinderOpen}>
+              <Dialog.Trigger render={<Button variant="primary" icon={PlusIcon} />}>Add ticket …</Dialog.Trigger>
+              <TicketFinder
+                title="Add ticket"
+                onPick={(ticket) => void navigate(getTicketPath(ticket))}
+                onAdded={() => void revalidate()}
+              />
+            </Dialog>
+            <Button.Link to="/tickets/archive" icon={ArchiveIcon}>
+              Archive
+            </Button.Link>
+          </>
+        }
+      />
+      <TicketList list={list} label="Your tickets" emptyText="No tickets in your list." />
+    </>
+  );
+}

@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Support;
+
+use Doctrine\DBAL\Connection;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+
+/**
+ * Functional tests of endpoints that need a signed-in user and the fake Odoo.
+ */
+abstract class ApiTestCase extends WebTestCase
+{
+    protected KernelBrowser $client;
+    protected FakeOdoo $odoo;
+
+    protected function setUp(): void
+    {
+        // The session cookie is only sent over HTTPS.
+        $this->client = self::createClient(server: ['HTTPS' => 'on']);
+        // Keeps the fake Odoo between the requests of a test.
+        $this->client->disableReboot();
+        $this->odoo = new FakeOdoo();
+
+        $container = self::getContainer();
+        $container->set(HttpClientInterface::class, $this->odoo->createHttpClient());
+        $connection = $container->get(Connection::class);
+
+        foreach (['app_user', 'odoo_ticket', 'odoo_group'] as $table) {
+            $connection->executeStatement('DELETE FROM '.$table);
+        }
+
+        $container->get('cache.rate_limiter')->clear();
+    }
+
+    protected function signIn(string $username, bool $withKey = true): void
+    {
+        $this->client->getCookieJar()->clear();
+        $this->send('POST', '/api/login', ['username' => $username, 'password' => FakeOdoo::PASSWORD]);
+        self::assertResponseIsSuccessful();
+
+        if ($withKey) {
+            $this->send('PUT', '/api/me/odoo-key', ['apiKey' => 'key-of-'.$username]);
+            self::assertResponseIsSuccessful();
+        }
+    }
+
+    /**
+     * @param array<string, mixed>|null $data
+     */
+    protected function send(string $method, string $path, ?array $data = null): void
+    {
+        $this->client->request($method, $path, server: ['CONTENT_TYPE' => 'application/json'], content: null === $data ? null : json_encode($data, \JSON_THROW_ON_ERROR));
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function get(string $path): array
+    {
+        $this->send('GET', $path);
+        self::assertResponseIsSuccessful();
+
+        return $this->json();
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    protected function json(): array
+    {
+        $data = json_decode((string) $this->client->getResponse()->getContent(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertIsArray($data);
+
+        return $data;
+    }
+
+    protected function assertProblem(int $status, string $code): void
+    {
+        self::assertResponseStatusCodeSame($status);
+        self::assertResponseHeaderSame('Content-Type', 'application/problem+json');
+        self::assertSame($code, $this->json()['code']);
+    }
+}

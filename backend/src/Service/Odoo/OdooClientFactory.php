@@ -19,10 +19,12 @@ final readonly class OdooClientFactory
     /**
      * Creates a client that acts as the owner of the API key.
      *
+     * @param (\Closure(): void)|null $onRejectedKey called when Odoo does not accept the key
+     *
      * @throws OdooConfigurationException
      * @throws OdooMalformedKeyException
      */
-    public function create(#[\SensitiveParameter] string $apiKey): OdooClient
+    public function create(#[\SensitiveParameter] string $apiKey, ?\Closure $onRejectedKey = null): OdooClient
     {
         $baseUrl = $this->configuration->getBaseUrl();
 
@@ -34,6 +36,6 @@ final readonly class OdooClientFactory
             throw new OdooMalformedKeyException('The Odoo API key contains invalid characters, e.g. a space or a line break.');
         }
 
-        return new OdooClient($this->httpClient, $baseUrl, $apiKey);
+        return new OdooClient($this->httpClient, $baseUrl, $apiKey, $onRejectedKey);
     }
 }

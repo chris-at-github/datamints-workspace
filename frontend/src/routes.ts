@@ -9,6 +9,9 @@ export default [
   // Every page that needs a login belongs in here.
   layout("routes/protected/protected.tsx", [
     index("routes/home/home.tsx"),
+    route("tickets", "routes/tickets/tickets.tsx"),
+    route("tickets/archive", "routes/tickets/archive.tsx"),
+    route("tickets/:type/:id", "routes/tickets/ticket.tsx"),
     route("settings", "routes/settings/settings.tsx"),
   ]),
   ...developmentRoutes,

@@ -8,15 +8,17 @@ import styles from "./Navigation.module.css";
 export type NavigationGroupProps = {
   // Label above the entries; hidden in the icon bar.
   label: string;
+  // "picker": entries are buttons that switch a list, shown as a bar with labels on mobile.
+  variant?: "default" | "picker";
   children: ReactNode;
 };
 
 // A group of entries, labelled for screen readers by its visible label.
-export function NavigationGroup({ label, children }: NavigationGroupProps) {
+export function NavigationGroup({ label, variant = "default", children }: NavigationGroupProps) {
   const labelId = useId();
 
   return (
-    <div>
+    <div className={variant === "picker" ? styles["navigation__section--picker"] : undefined}>
       <div className={styles.navigation__group} id={labelId}>
         {label}
       </div>
@@ -87,15 +89,20 @@ export function NavigationLink({
   );
 }
 
-export type NavigationButtonProps = Omit<ComponentProps<"button">, "children"> & ItemContentProps;
+export type NavigationButtonProps = Omit<ComponentProps<"button">, "children"> &
+  ItemContentProps & {
+    // The entry whose list is shown, in a group with variant="picker".
+    isCurrent?: boolean;
+  };
 
-// Looks like a NavigationLink but opens something, e.g. as trigger of a menu.
+// Looks like a NavigationLink but opens something, e.g. as trigger of a menu, or switches a list.
 export function NavigationButton({
   icon,
   label,
   count,
   isCountPrimary,
   countLabel,
+  isCurrent,
   className,
   ...props
 }: NavigationButtonProps) {
@@ -103,6 +110,7 @@ export function NavigationButton({
     <button
       type="button"
       className={mergeClassName(mergeClassName(styles.navigation__item, styles["navigation__item--button"]), className)}
+      aria-current={isCurrent ? "true" : undefined}
       data-tooltip={label}
       data-tooltip-position="right"
       {...props}

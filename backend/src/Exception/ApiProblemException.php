@@ -10,6 +10,7 @@ use App\Exception\Odoo\OdooExternalUserException;
 use App\Exception\Odoo\OdooForeignKeyException;
 use App\Exception\Odoo\OdooInvalidCredentialsException;
 use App\Exception\Odoo\OdooMalformedKeyException;
+use App\Exception\Odoo\OdooMissingKeyException;
 use App\Exception\Odoo\OdooTwoFactorException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Exception\Odoo\OdooUnreachableException;
@@ -34,6 +35,7 @@ final class ApiProblemException extends HttpException
             $exception instanceof OdooExternalUserException => [Response::HTTP_FORBIDDEN, 'external_user'],
             $exception instanceof OdooTwoFactorException => [Response::HTTP_FORBIDDEN, 'two_factor_not_supported'],
             $exception instanceof OdooMalformedKeyException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_malformed'],
+            $exception instanceof OdooMissingKeyException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_missing'],
             $exception instanceof OdooUnauthorizedException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_rejected'],
             $exception instanceof OdooForeignKeyException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_of_other_user'],
             $exception instanceof OdooUnreachableException => [Response::HTTP_SERVICE_UNAVAILABLE, 'odoo_unreachable'],

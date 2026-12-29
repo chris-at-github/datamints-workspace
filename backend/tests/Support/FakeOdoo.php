@@ -22,6 +22,7 @@ final class FakeOdoo
         'portal' => ['id' => 13, 'name' => 'Portal Example', 'key' => 'key-of-portal'],
     ];
 
+    public readonly FakeOdooRecords $records;
     public bool $reachable = true;
     public bool $acceptsKeys = true;
 
@@ -30,6 +31,11 @@ final class FakeOdoo
 
     /** @var list<string> */
     public array $endedSessions = [];
+
+    public function __construct()
+    {
+        $this->records = new FakeOdooRecords();
+    }
 
     public function createHttpClient(): MockHttpClient
     {
@@ -48,6 +54,14 @@ final class FakeOdoo
         $path = (string) parse_url($url, \PHP_URL_PATH);
         $this->requestedPaths[] = $path;
         $body = json_decode((string) $options['body'], true, flags: \JSON_THROW_ON_ERROR);
+
+        if (1 === preg_match('~^/json/2/([a-z.]+)/(search_read|search_count)$~', $path, $matches) && isset($this->records->models[$matches[1]])) {
+            return $this->answerWithKey($options['headers'], function (array $user) use ($matches, $body): array|int {
+                $records = $this->records->search($matches[1], $body, $user['id']);
+
+                return 'search_count' === $matches[2] ? \count($records) : $records;
+            });
+        }
 
         return match ($path) {
             '/web/session/authenticate' => $this->authenticate($body['params']),
@@ -96,8 +110,8 @@ final class FakeOdoo
     }
 
     /**
-     * @param list<string>                                       $headers
-     * @param \Closure(array{id: int}): array<int|string, mixed> $answer
+     * @param list<string>                                             $headers
+     * @param \Closure(array{id: int}): (array<int|string, mixed>|int) $answer
      */
     private function answerWithKey(array $headers, \Closure $answer): MockResponse
     {
