@@ -91,6 +91,7 @@ Der Login steht ohne App-Rahmen.
 | `Ticket`, `TicketBadge` | Ticket mit Kürzel, Titel, Nummer und Gruppe: `large` auf der Detailseite, `default` in Listen, `small` mit `isInline` in Optionen |
 | `Picker`, `OptionList` | Auswahl in einem Dialog: links die Bereiche, rechts die Optionen. Den fertigen Ticketfinder gibt es als Modul `TicketFinder`, die Auswahl von Team oder Projekt als `GroupFinder` |
 | `RichText` | Formatierter Text aus Odoo, nur mit HTML, das die API bereinigt hat |
+| `Diff` | Vergleicht zwei reine Texte, z. B. Markdown. In einem Text zum Prüfen einer eigenen Änderung, mit `headings` nebeneinander für zwei gültige Versionen, Unterschiede sind dort nur hinterlegt |
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.

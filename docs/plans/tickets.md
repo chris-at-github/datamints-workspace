@@ -9,7 +9,9 @@ This document collects the decisions for the whole area. Each work package gets 
 2. **Drafts:** prepare new tickets locally and create them in Odoo, including subtasks (`archive/ticket-drafts.md`).
 3. **Files:** attach files, also to a draft before its ticket exists (`archive/ticket-files.md`).
 4. **AI preparation:** structure the raw text and refine it with a prompt (`archive/ticket-ai-preparation.md`).
-5. **Editing and notes:** change tickets by hand or by prompt, write internal notes.
+5. **Editing and notes**, in two parts:
+    - **5a Editing:** change tickets by hand or by prompt, restore previous versions (`archive/ticket-editing.md`).
+    - **5b Notes:** write and change internal notes, by hand or by prompt; automatic archiving.
 6. **Tokens, MCP and releases:** personal tokens, MCP server, release for Claude.
 7. **Customer messages and stages.**
 
@@ -36,18 +38,19 @@ Given per work package in its own plan. For the whole area:
 - **Helpdesk tickets** are equal to project tasks, apart from the missing subtasks.
 - **Creating through MCP:** Claude creates new tickets as drafts, the user creates them in Odoo in the UI. Below a released ticket Claude may create subtasks directly. A permission prompt in Claude Code can be switched off for good and would no longer be a consent.
 - **Release:** a checkbox "Release for Claude", on by default, when a ticket or subtask is added, and a switch on the ticket. It is only for the Claude of the user who released the ticket. Tickets added before package 6 stay unreleased until the switch is used.
-- **Archive:** a ticket moves to the archive after 10 days without activity in the workspace; changes in Odoo do not count. Reading by Claude counts as activity, otherwise a release could end in the middle of the work. Archiving ends the release, restoring does not bring it back. Drafts and tickets with an open customer message are never archived automatically. Automatic archiving starts with package 5, because before that nothing counts as activity. Archiving by hand is possible from package 1 on.
+- **Archive:** a ticket moves to the archive after 10 days without activity in the workspace; changes in Odoo do not count. Reading by Claude counts as activity, otherwise a release could end in the middle of the work. Archiving ends the release, restoring does not bring it back. Drafts and tickets with an open customer message are never archived automatically. Automatic archiving starts with package 5b, because before that nothing counts as activity. Archiving by hand is possible from package 1 on. Automatic archiving happens when the list is opened, without a cron job: it is about a clear list, so a release may last longer than 10 days.
 - **List:** no groups and filters for now, latest activity first. It shows which tickets are released for Claude (package 6).
 - **Taken over from the coworker:** prompt rules, Odoo defaults for new tickets, protection against customer mails when creating, conflict check, restoring previous versions, stage logic, customer messages as drafts.
-- **Formatting loss (package 5):** Odoo stores HTML, editing uses Markdown. Before a change is written, the UI names the formatting that would be lost, e.g. colors, image sizes or lists in table cells, and only writes after a confirmation. Only fields that were really changed are written. The previous HTML is kept for a day and can be restored unchanged.
+- **Formatting loss (package 5a):** Odoo stores HTML, editing uses Markdown. Before a change is written, the UI names the formatting that would be lost, e.g. colors, image sizes or lists in table cells, and only writes after a confirmation. Only fields that were really changed are written. The previous HTML is kept for a day and can be restored unchanged.
+- **Notes (package 5b):** the user writes keywords, the AI words them by the note rules of the coworker, the user checks and sends. Files can be attached to a written note, the upload with the note "Files added" stays. After a lost answer no note may be posted twice.
+- **Changing own notes (package 5b):** changing is possible, deleting stays in Odoo. First only notes from the workspace. If that works on a test ticket, also own notes written in Odoo, except those with mentions or images. Whether Odoo allows it through the API with the rights of a normal user is not verified yet.
+- **Changes through MCP (package 6):** Claude may change released tickets directly, without asking. The server only refuses if an affected field changed in Odoo since the last read or if formatting would be lost. Claude then asks in the prompt and may overwrite after the user agreed.
 - **Files:** they go to Odoo in an internal note, not visible to the customer. 10 MB per file and a fixed list of types, see `archive/ticket-files.md`.
 - **Order:** MCP stays at package 6, it then only calls services that already exist.
 - **MCP in production and development (package 6):** both instances have their own database, tokens and releases, but write to the same live Odoo. In Claude Code production is registered as `workspace` (scope `user`), development as `workspace-dev` (scope `local`, only switched on for work on the MCP server itself), each with its own token. Server name and instructions come from the environment, so Claude recognizes the development instance. Writing to Odoo is off by default in development, in the UI as well, and is switched on with an environment variable. Rejected: the same name for both, because Claude Code then only uses one of them and it is not visible which.
 - **AI:** one API key for the team. The provider sits behind an interface and can be replaced, see `archive/ticket-ai-preparation.md`.
 
 ### Decided when the package starts
-- **AI:** comparing the change before it is written to Odoo (recommended), with package 5.
-- **Notes:** changing and deleting own notes.
 - **Markdown editor:** possibly later, an editor with toolbar and preview instead of a plain text field. Not assigned to a package yet; packages 2 and 5 start with a plain field.
 - **Paste from the clipboard:** HTML and images, a package of its own after package 3.
 
@@ -56,6 +59,7 @@ Given per work package in its own plan. For the whole area:
 - [x] 2. Drafts
 - [x] 3. Files
 - [x] 4. AI preparation
-- [ ] 5. Editing and notes
+- [x] 5a. Editing
+- [ ] 5b. Notes and automatic archiving
 - [ ] 6. Tokens, MCP and releases
 - [ ] 7. Customer messages and stages

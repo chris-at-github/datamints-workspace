@@ -1,6 +1,6 @@
-import { ArchiveIcon, ArchiveRestoreIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useNavigate, useRevalidator } from "react-router";
 import { Alert } from "@/components/Alert/Alert";
 import { BackLink } from "@/components/BackLink/BackLink";
 import { Button } from "@/components/Button";
@@ -14,12 +14,15 @@ import { Tag } from "@/components/Tag/Tag";
 import { Ticket } from "@/components/Ticket/Ticket";
 import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import { ticketTypeAbbreviation } from "@/components/TicketBadge/TicketBadge";
+import { useToast } from "@/components/Toast/Toast";
 import { createDraft, getDraftPath } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
+import { getEditPath } from "@/lib/ticket-texts";
 import { getTicketPath, loadConversation, type RelatedTicket, type TicketDetails } from "@/lib/tickets";
 import { useLoad } from "@/lib/use-load";
 import { useTicketActions } from "@/lib/use-ticket-actions";
 import { RawText } from "@/modules/TicketDraft/RawText";
+import { RecentChanges } from "./RecentChanges";
 import { TicketAttachments } from "./TicketAttachments";
 import { TicketConversation } from "./TicketConversation";
 import { TicketDescription } from "./TicketDescription";
@@ -31,9 +34,14 @@ const getTaskPath = ({ id }: RelatedTicket) => getTicketPath({ type: "project", 
 export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
   const { isPending, add, archive, restore, remove } = useTicketActions();
   const navigate = useNavigate();
+  const { revalidate } = useRevalidator();
+  const { showToast } = useToast();
   const conversation = useLoad("conversation", () => loadConversation(ticket));
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  // Opened descriptions close after a restoration, they would show the old texts.
+  const [restorations, setRestorations] = useState(0);
+  const canChange = ticket.added && !ticket.archived;
   const name = `${ticketTypeAbbreviation(ticket.type)} ${ticket.number}`;
 
   // A subtask starts as a draft.
@@ -72,12 +80,17 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
                 Add
               </Button>
             )}
-            {ticket.type === "project" && ticket.added && !ticket.archived && !ticket.parent && (
+            {canChange && (
+              <Button.Link icon={PencilIcon} to={getEditPath(ticket)}>
+                Edit
+              </Button.Link>
+            )}
+            {ticket.type === "project" && canChange && !ticket.parent && (
               <Button icon={PlusIcon} isLoading={isCreating} onClick={() => void createSubtask()}>
                 New subtask
               </Button>
             )}
-            {ticket.added && !ticket.archived && (
+            {canChange && (
               <Button icon={ArchiveIcon} disabled={isPending} onClick={() => void archive(ticket)}>
                 Archive
               </Button>
@@ -112,11 +125,21 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
           </MetaListItem>
         )}
       </MetaList>
-      <Section aria-label="Descriptions">
+      <Section key={restorations} aria-label="Descriptions">
         <TicketDescription ticket={ticket} field="public" heading="Description" />
         <TicketDescription ticket={ticket} field="internal" heading="Internal description" />
         {ticket.rawText && <RawText>{ticket.rawText}</RawText>}
       </Section>
+      {canChange && (
+        <RecentChanges
+          ticket={ticket}
+          onRestore={() => {
+            showToast({ title: "Restored" });
+            setRestorations((count) => count + 1);
+            void revalidate();
+          }}
+        />
+      )}
       {ticket.subtasks.length > 0 && (
         <ListSection heading="Subtasks" count={ticket.subtasks.length}>
           <ListSectionPanel>
@@ -144,7 +167,7 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
       <TicketAttachments
         ticket={ticket}
         attachments={conversation.data?.attachments ?? []}
-        canAdd={ticket.added && !ticket.archived}
+        canAdd={canChange}
         onTransfer={conversation.reload}
       />
       <TicketConversation data={conversation.data} error={conversation.error} />

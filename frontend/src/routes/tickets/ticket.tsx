@@ -1,20 +1,13 @@
 import { Suspense } from "react";
-import { Await, data } from "react-router";
+import { Await } from "react-router";
 import { Loading } from "@/components/Loading/Loading";
 import { Section } from "@/components/Section/Section";
 import { defer } from "@/lib/defer";
-import { getTicketKey, loadTicket, type TicketKey } from "@/lib/tickets";
+import { getTicketKey, loadTicket } from "@/lib/tickets";
 import { TicketDetail } from "@/modules/TicketDetail/TicketDetail";
 import { LoadError } from "./LoadError";
+import { parseTicket } from "./parse-ticket";
 import type { Route } from "./+types/ticket";
-
-function parseTicket({ type, id }: Route.ClientLoaderArgs["params"]): TicketKey {
-  if ((type !== "helpdesk" && type !== "project") || !/^[1-9]\d{0,8}$/.test(id)) {
-    throw data(null, 404);
-  }
-
-  return { type, id: Number(id) };
-}
 
 export function clientLoader({ params }: Route.ClientLoaderArgs) {
   const ticket = parseTicket(params);

@@ -1,20 +1,5 @@
-/* In the place of the text field, so switching to the preview does not change the look. */
-.preview {
-  /* Long words break instead of widening the field. */
-  min-width: 0;
-  overflow-wrap: anywhere;
-  padding: var(--spacing-12) var(--spacing-16);
-  border-radius: var(--border-radius-default);
-  background: var(--theme-surface);
-}
-
 .raw-text {
   padding: var(--spacing-4) var(--spacing-12) var(--spacing-12);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
-}
-
-.feedback {
-  overflow-wrap: anywhere;
-  white-space: pre-line;
 }

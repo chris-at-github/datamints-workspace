@@ -6,6 +6,7 @@ namespace App\Service\Ticket;
 
 use App\Dto\Odoo\OdooRecord;
 use App\Dto\Odoo\OdooReference;
+use App\Enum\TicketField;
 use App\Enum\TicketType;
 use App\Exception\Odoo\OdooException;
 use App\Exception\Odoo\OdooRequestException;
@@ -64,6 +65,22 @@ final readonly class OdooTicketWriter
     public function showInProject(OdooClient $client, int $taskId): void
     {
         $client->call(TicketType::Project->getModel(), 'write', ['ids' => [$taskId], 'vals' => ['display_in_project' => true]]);
+    }
+
+    /**
+     * @param array<string, string> $values as Odoo stores them, by the values of TicketField; fields left out stay as they are
+     *
+     * @throws OdooException
+     */
+    public function writeTexts(OdooClient $client, TicketType $type, int $odooId, array $values): void
+    {
+        $odooValues = [];
+
+        foreach ($values as $field => $value) {
+            $odooValues[TicketField::from($field)->getOdooField()] = '' === $value ? false : $value;
+        }
+
+        $client->call($type->getModel(), 'write', ['ids' => [$odooId], 'vals' => $odooValues]);
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Entity\TicketDraft;
 use App\Entity\User;
 use App\Exception\Ai\AiAnswerException;
 use App\Service\Ticket\TicketDraftPrompt;
+use App\Service\Ticket\TicketTextFormat;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -31,7 +32,7 @@ final class TicketDraftPromptTest extends TestCase
             self::assertStringContainsString('<'.$part.'>', $instructions);
         }
 
-        foreach (TicketDraftPrompt::SCHEMA['required'] as $field) {
+        foreach (TicketTextFormat::SCHEMA['required'] as $field) {
             self::assertStringContainsString('`'.$field.'`', $instructions);
         }
     }

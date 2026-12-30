@@ -58,6 +58,11 @@ class Ticket
         $this->ticketGroup = $group;
     }
 
+    public function rename(string $title): void
+    {
+        $this->title = $title;
+    }
+
     public function getId(): ?int
     {
         return $this->id;

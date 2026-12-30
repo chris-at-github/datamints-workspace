@@ -6,6 +6,8 @@ namespace App\Service\Ticket;
 
 use App\Dto\Odoo\OdooRecord;
 use App\Dto\Odoo\OdooTicket;
+use App\Dto\Odoo\OdooTicketTexts;
+use App\Enum\TicketField;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
@@ -43,7 +45,22 @@ final readonly class OdooTicketReader
     public function get(OdooClient $client, TicketType $type, int $odooId): OdooTicket
     {
         return $this->findByIds($client, $type, [$odooId])[0]
-            ?? throw new ApiProblemException(Response::HTTP_NOT_FOUND, 'ticket_not_found', 'Odoo has no such ticket, or you may not read it.');
+            ?? throw $this->createNotFoundException();
+    }
+
+    /**
+     * @throws ApiProblemException if the ticket does not exist or the user may not read it
+     * @throws OdooException
+     */
+    public function getTexts(OdooClient $client, TicketType $type, int $odooId): OdooTicketTexts
+    {
+        $records = OdooRecord::fromAnswer($client->call($type->getModel(), 'search_read', [
+            'domain' => [['id', '=', $odooId]],
+            'fields' => array_map(static fn (TicketField $field): string => $field->getOdooField(), TicketField::cases()),
+            'context' => ['active_test' => false],
+        ]));
+
+        return OdooTicketTexts::fromRecord($records[0] ?? throw $this->createNotFoundException());
     }
 
     /**
@@ -127,6 +144,11 @@ final readonly class OdooTicketReader
             ['name', '=', $title],
             null === $parentId ? [$type->getGroupField(), '=', $groupId] : ['parent_id', '=', $parentId],
         ], includeArchived: true);
+    }
+
+    private function createNotFoundException(): ApiProblemException
+    {
+        return new ApiProblemException(Response::HTTP_NOT_FOUND, 'ticket_not_found', 'Odoo has no such ticket, or you may not read it.');
     }
 
     /**

@@ -86,6 +86,7 @@ beforeEach(() => {
   api.answer("GET /tickets/helpdesk/103", ticket);
   api.answer("GET /tickets/helpdesk/103/files", []);
   api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/helpdesk/103/revisions", []);
 });
 
 afterEach(() => {
@@ -272,6 +273,7 @@ it("shows the preview the API creates", async () => {
 it("starts a subtask only below an own main task", async () => {
   const task = { ...ticket, type: "project", id: 8797, number: "8797", title: "Relaunch", rawText: null };
   const parent = { type: "project", id: 8797, number: "8797", title: "Relaunch", group: "Website" };
+  api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797", { ...task, added: false });
   api.answer("GET /tickets/project/8797/files", []);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [] });

@@ -7,6 +7,7 @@ namespace App\Controller;
 use App\Dto\Odoo\OdooRecord;
 use App\Dto\Ticket\PreparationRequest;
 use App\Entity\User;
+use App\Security\SessionReleaser;
 use App\Service\Ticket\TicketDraftPreparer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -21,13 +22,15 @@ final class TicketDraftPreparationController extends AbstractController
 {
     public function __construct(
         private readonly TicketDraftPreparer $preparer,
+        private readonly SessionReleaser $sessionReleaser,
     ) {
     }
 
     #[Route('', name: 'create', methods: ['POST'])]
     public function create(#[CurrentUser] User $user, int $id, #[MapRequestPayload] PreparationRequest $preparation, Request $request): JsonResponse
     {
-        $this->releaseSession($request);
+        // The AI needs several seconds.
+        $this->sessionReleaser->release($request);
 
         return $this->json($this->preparer->prepare($user, $id, $preparation->instruction));
     }
@@ -36,15 +39,5 @@ final class TicketDraftPreparationController extends AbstractController
     public function undo(#[CurrentUser] User $user, int $id, #[MapQueryParameter] bool $discardChanges = false): JsonResponse
     {
         return $this->json($this->preparer->undo($user, $id, $discardChanges));
-    }
-
-    /**
-     * PHP locks the session for the whole request, so every other request of the user would wait for the AI.
-     */
-    private function releaseSession(Request $request): void
-    {
-        $request->getSession()->save();
-        // Otherwise the firewall writes the login into the session again at the end, even if the user signed out meanwhile.
-        $request->attributes->remove('_security_firewall_run');
     }
 }

@@ -13,6 +13,7 @@ export default [
     route("tickets/archive", "routes/tickets/archive.tsx"),
     route("tickets/drafts/:id", "routes/tickets/draft.tsx"),
     route("tickets/:type/:id", "routes/tickets/ticket.tsx"),
+    route("tickets/:type/:id/edit", "routes/tickets/edit.tsx"),
     route("settings", "routes/settings/settings.tsx"),
   ]),
   ...developmentRoutes,

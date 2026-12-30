@@ -40,3 +40,13 @@
   color: var(--theme-text-muted);
   font-size: var(--font-size-small);
 }
+
+.change {
+  color: var(--theme-text-important);
+}
+
+.change time {
+  margin-left: var(--spacing-8);
+  color: var(--theme-text-muted);
+  font-size: var(--font-size-small);
+}

@@ -35,6 +35,9 @@ final class FakeOdoo
     // Odoo creates the ticket, but its answer does not arrive.
     public bool $losesCreateAnswer = false;
 
+    // The same for a changed ticket.
+    public bool $losesWriteAnswer = false;
+
     // The same for the note with files.
     public bool $losesNoteAnswer = false;
 
@@ -80,7 +83,7 @@ final class FakeOdoo
                 'write' => $this->records->write($matches[1], $body['ids'], $body['vals']),
             });
 
-            if ('create' === $matches[2] && $this->losesCreateAnswer) {
+            if ('create' === $matches[2] && $this->losesCreateAnswer || 'write' === $matches[2] && $this->losesWriteAnswer) {
                 throw new TransportException('Idle timeout reached');
             }
 

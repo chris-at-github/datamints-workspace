@@ -29,12 +29,12 @@ import {
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import { transferFiles, uploadDraftFile } from "@/lib/ticket-files";
 import { getTicketPath } from "@/lib/tickets";
+import { MarkdownField } from "@/modules/MarkdownField/MarkdownField";
 import { useFileUpload } from "@/modules/TicketFiles/use-file-upload";
 import { DeleteDraft } from "./DeleteDraft";
 import { DraftFiles } from "./DraftFiles";
 import { DraftPreparation } from "./DraftPreparation";
 import { DraftTarget } from "./DraftTarget";
-import { MarkdownField } from "./MarkdownField";
 import { RawText } from "./RawText";
 import { UnclearDraft } from "./UnclearDraft";
 import { useDraft } from "./use-draft";

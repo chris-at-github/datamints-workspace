@@ -58,6 +58,7 @@ beforeEach(() => {
   api.answer("GET /tickets?archived=1", { tickets: [], drafts: [], refreshError: null });
   api.answer("GET /tickets/project/8797", task);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797/files", []);
   api.answer("GET /tickets/project/8801/files", []);
   api.answer("GET /tickets/project/8801", subtask);

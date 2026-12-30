@@ -187,6 +187,13 @@ final class FakeOdooRecords
     {
         $this->writes[] = [$model, $ids, $values];
 
+        foreach ($this->models[$model] as &$record) {
+            if (\in_array($record['id'], $ids, true)) {
+                // Like the real Odoo it cleans the HTML it stores, here only the line breaks.
+                $record = [...$record, ...array_map(static fn (mixed $value): mixed => \is_string($value) ? str_replace("\n", '', $value) : $value, $values)];
+            }
+        }
+
         return true;
     }
 

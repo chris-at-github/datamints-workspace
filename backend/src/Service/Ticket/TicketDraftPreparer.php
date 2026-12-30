@@ -106,7 +106,7 @@ final readonly class TicketDraftPreparer
     private function ask(User $user, TicketDraft $draft, string $instruction): PreparedTexts
     {
         $startedAt = hrtime(true);
-        $answer = $this->aiClient->ask($this->prompt->getInstructions(), $this->prompt->createInput($draft, $instruction), TicketDraftPrompt::SCHEMA);
+        $answer = $this->aiClient->ask($this->prompt->getInstructions(), $this->prompt->createInput($draft, $instruction), TicketTextFormat::SCHEMA);
         $this->usageLog->record($user, 'draft '.$draft->getId(), $answer, (hrtime(true) - $startedAt) / 1e9);
 
         return $this->prompt->readAnswer($answer->data);

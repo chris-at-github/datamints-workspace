@@ -62,6 +62,7 @@ beforeEach(() => {
   api.answer("POST /tickets/helpdesk/103/files", waiting, 201);
   api.answer(TRANSFER, { files: [], refusal: null });
   api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/helpdesk/103/revisions", []);
 });
 
 function renderPage(path: string) {
@@ -132,7 +133,8 @@ it("opens the ticket when its files did not arrive and transfers them again", as
   await userEvent.click(await screen.findByRole("button", { name: "Create in Odoo" }));
 
   expect(await screen.findByText("Not all files were transferred.")).toBeInTheDocument();
-  expect(within(await findFileList()).getByText("Not transferred")).toBeInTheDocument();
+  // The draft has a list with the same name, and it stays until the ticket is loaded.
+  expect(await screen.findByText("Not transferred")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("Odoo does not respond.");
 

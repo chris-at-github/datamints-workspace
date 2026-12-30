@@ -8,7 +8,7 @@ import { Segmented } from "@/components/Segmented/Segmented";
 import { MAX_TEXT_LENGTH, previewMarkdown } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import { useLoad } from "@/lib/use-load";
-import styles from "./TicketDraft.module.css";
+import styles from "./MarkdownField.module.css";
 
 type View = "edit" | "preview";
 
@@ -25,7 +25,7 @@ export type MarkdownFieldProps = {
   isCompact?: boolean;
   onChange: (value: string) => void;
   // The field was left.
-  onLeave: () => void;
+  onLeave?: () => void;
 };
 
 // A Markdown text with a preview of how it will look in Odoo.

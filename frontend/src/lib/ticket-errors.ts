@@ -23,6 +23,10 @@ const MESSAGES: Record<string, string> = {
   parent_is_subtask: "A subtask cannot have subtasks.",
   parent_without_project: "The parent task belongs to no project.",
   ticket_archived: "The ticket is in the archive.",
+  ticket_changed: "The ticket was changed in Odoo meanwhile.",
+  formatting_loss: "The change would lose formatting. Close the dialog and try again.",
+  change_unclear: "Odoo did not confirm the change. Try again, nothing is saved twice.",
+  revision_not_found: "The previous texts are no longer available.",
   file_too_large: "The file is larger than 10 MB.",
   file_empty: "The file is empty.",
   file_incomplete: "The file did not arrive completely. Try again.",
@@ -52,6 +56,7 @@ export const ticketCodeMessage = (code: string) => MESSAGES[code] ?? FALLBACK;
 // Errors whose reason only the API knows, e.g. the name of a stage or the message of Odoo.
 const PREFIXES: Record<string, string> = {
   ticket_rejected: "Odoo did not create the ticket: ",
+  change_rejected: "Odoo did not accept the change: ",
   files_rejected: "Odoo did not accept the files: ",
   stage_missing: "",
   stage_sends_mail: "",

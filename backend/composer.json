@@ -12,6 +12,7 @@
         "doctrine/doctrine-migrations-bundle": "^4.0",
         "doctrine/orm": "^3.8",
         "league/commonmark": "^2.12",
+        "league/html-to-markdown": "^5.2",
         "nelmio/api-doc-bundle": "^5.14",
         "nyholm/psr7": "^1.8",
         "phpdocumentor/reflection-docblock": "^6.0",

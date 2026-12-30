@@ -30,6 +30,7 @@ import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { Field, fieldLabelTagClassName, fieldToggleClassName } from "@/components/Field";
 import { FileList, FileListItem } from "@/components/FileList/FileList";
+import { Diff } from "@/components/Diff/Diff";
 import { FileUpload } from "@/components/FileUpload/FileUpload";
 import { Indicator } from "@/components/Indicator/Indicator";
 import { InlineBar } from "@/components/InlineBar/InlineBar";
@@ -94,6 +95,9 @@ function TabEntries({ heading }: { heading: string }) {
     </ListSection>
   );
 }
+
+const DIFF_BEFORE = "## Goal\nThe export should run faster.\n\n- [ ] Excel\n- [ ] CSV\n- [ ] PDF\n- [ ] Word\n- [ ] Mail";
+const DIFF_AFTER = "## Goal\nThe export should run faster and at night.\n\n- [ ] Excel\n- [ ] CSV\n- [ ] PDF\n- [ ] Word";
 
 // All components with their variants; the route only exists in development, see src/routes.ts.
 export default function ComponentsPage() {
@@ -382,6 +386,15 @@ export default function ComponentsPage() {
               <option value="month">This month</option>
             </Field.Select>
           </div>
+        </Specimen>
+
+        <Specimen
+          name="Diff"
+          classes=".diff, .diff-columns"
+          note="Compares two plain texts. In one text to check an own change, side by side for two versions."
+        >
+          <Diff before={DIFF_BEFORE} after={DIFF_AFTER} />
+          <Diff before={DIFF_BEFORE} after={DIFF_AFTER} headings={{ before: "In Odoo", after: "Your text" }} />
         </Specimen>
 
         <Specimen
