@@ -42,6 +42,7 @@ Given per work package in its own plan. For the whole area:
 - **Formatting loss (package 5):** Odoo stores HTML, editing uses Markdown. Before a change is written, the UI names the formatting that would be lost, e.g. colors, image sizes or lists in table cells, and only writes after a confirmation. Only fields that were really changed are written. The previous HTML is kept for a day and can be restored unchanged.
 - **Files:** they go to Odoo in an internal note, not visible to the customer. 10 MB per file and a fixed list of types, see `archive/ticket-files.md`.
 - **Order:** MCP stays at package 6, it then only calls services that already exist.
+- **MCP in production and development (package 6):** both instances have their own database, tokens and releases, but write to the same live Odoo. In Claude Code production is registered as `workspace` (scope `user`), development as `workspace-dev` (scope `local`, only switched on for work on the MCP server itself), each with its own token. Server name and instructions come from the environment, so Claude recognizes the development instance. Writing to Odoo is off by default in development, in the UI as well, and is switched on with an environment variable. Rejected: the same name for both, because Claude Code then only uses one of them and it is not visible which.
 - **AI:** one API key for the team. The provider sits behind an interface and can be replaced, see `archive/ticket-ai-preparation.md`.
 
 ### Decided when the package starts
