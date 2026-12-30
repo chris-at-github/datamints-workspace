@@ -35,10 +35,10 @@ final class FakeOdoo
     // Odoo creates the ticket, but its answer does not arrive.
     public bool $losesCreateAnswer = false;
 
-    // The same for a changed ticket.
+    // The same for a changed ticket or note.
     public bool $losesWriteAnswer = false;
 
-    // The same for the note with files.
+    // The same for a posted note.
     public bool $losesNoteAnswer = false;
 
     /** @var array<string, array{int, string}> status and body by path */
@@ -102,6 +102,12 @@ final class FakeOdoo
             }
 
             return $response;
+        }
+
+        if ('/json/2/mail.message/write' === $path) {
+            $response = $this->answerWithKey($options['headers'], fn (): bool => $this->records->write('mail.message', $body['ids'], $body['vals']));
+
+            return $this->losesWriteAnswer ? throw new TransportException('Idle timeout reached') : $response;
         }
 
         if (1 === preg_match('~^/json/2/([a-z.]+)/(search_read|search_count)$~', $path, $matches) && isset($this->records->models[$matches[1]])) {

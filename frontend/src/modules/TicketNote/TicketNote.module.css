@@ -1,0 +1,28 @@
+.files {
+  display: grid;
+  gap: var(--spacing-12);
+}
+
+.note {
+  min-width: 0;
+  color: var(--theme-text-important);
+}
+
+/* The beginning is enough to recognize it. */
+.note__text {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.note__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-12);
+  margin-top: var(--spacing-4);
+  color: var(--theme-text-muted);
+  font-size: var(--font-size-small);
+}

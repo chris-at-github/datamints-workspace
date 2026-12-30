@@ -100,6 +100,8 @@ function TicketListRow({ ticket, isArchive }: { ticket: ListedTicket; isArchive:
           meta={[
             ticket.stage && <Tag key="stage">{ticket.stage}</Tag>,
             !ticket.available && <Tag key="available">Not available in Odoo</Tag>,
+            ticket.hasUnpostedNotes && <Tag key="notes">Note not posted</Tag>,
+            ticket.hasWaitingFiles && <Tag key="files">Files not transferred</Tag>,
           ].filter(Boolean)}
         />
       }

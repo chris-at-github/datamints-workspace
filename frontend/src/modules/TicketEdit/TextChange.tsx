@@ -2,24 +2,25 @@ import { useId } from "react";
 import { Alert } from "@/components/Alert/Alert";
 import { Diff, type DiffProps } from "@/components/Diff/Diff";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
-import { describeLosses, type FormattingLoss, TEXT_LABELS, type TextField } from "@/lib/ticket-texts";
+import { describeLosses, type FormattingLoss } from "@/lib/ticket-texts";
 import styles from "./TicketEdit.module.css";
 
 export type TextChangeProps = Pick<DiffProps, "headings"> & {
-  field: TextField;
+  // Name of the text.
+  label: string;
   // null if the text is too long to be shown.
   before: string | null;
   after: string | null;
   losses?: FormattingLoss[];
 };
 
-// What a change does to one text of a ticket.
-export function TextChange({ field, before, after, losses = [], headings }: TextChangeProps) {
+// What a change does to one text.
+export function TextChange({ label, before, after, losses = [], headings }: TextChangeProps) {
   const headingId = useId();
 
   return (
     <section className={styles.change} aria-labelledby={headingId}>
-      <h3 id={headingId}>{TEXT_LABELS[field]}</h3>
+      <h3 id={headingId}>{label}</h3>
       {losses.length > 0 && <Alert variant="warning">Lost formatting: {describeLosses(losses)}.</Alert>}
       <Comparison before={before} after={after} headings={headings} />
     </section>

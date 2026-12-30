@@ -34,7 +34,7 @@ final class TicketPreparationTest extends ApiTestCase
 
         self::assertResponseIsSuccessful();
         $draft = $this->json();
-        self::assertSame(array_values($this->ai->answer), $this->getTexts($draft));
+        self::assertSame(['Prepared title', "## Ziel\nPrepared description", 'Prepared internal description', 'The deadline is missing.'], $this->getTexts($draft));
         self::assertSame('Kim called.', $draft['rawText']);
         self::assertTrue($draft['canUndoAi']);
         self::assertStringContainsString('Kim called.', $this->ai->inputs[0]);

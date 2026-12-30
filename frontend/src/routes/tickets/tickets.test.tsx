@@ -20,6 +20,8 @@ const listed: ListedTicket = {
   lastActivityAt: "2026-12-01T09:00:00+01:00",
   odooUrl: "https://odoo.example.com/odoo/helpdesk.ticket/7001",
   available: true,
+  hasWaitingFiles: false,
+  hasUnpostedNotes: false,
 };
 
 const task: TicketDetails = {
@@ -57,12 +59,14 @@ beforeEach(() => {
   api.answer("GET /tickets", { tickets: [listed], drafts: [], refreshError: null });
   api.answer("GET /tickets?archived=1", { tickets: [], drafts: [], refreshError: null });
   api.answer("GET /tickets/project/8797", task);
-  api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [], isTooLongForAi: false });
+  api.answer("GET /tickets/project/8797/notes", []);
   api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797/files", []);
   api.answer("GET /tickets/project/8801/files", []);
   api.answer("GET /tickets/project/8801", subtask);
-  api.answer("GET /tickets/project/8801/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/project/8801/conversation", { messages: [], attachments: [], isTooLongForAi: false });
+  api.answer("GET /tickets/project/8801/notes", []);
 });
 
 function renderPage(path: string) {
@@ -107,6 +111,23 @@ it("shows the last known values when Odoo does not respond", async () => {
   expect(await screen.findByText(/Odoo does not respond.*last known values/)).toBeInTheDocument();
   expect(screen.getByText("Not available in Odoo")).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: /in Odoo/ })).not.toBeInTheDocument();
+});
+
+it("marks tickets with something that is not in Odoo", async () => {
+  api.answer("GET /tickets", {
+    tickets: [
+      { ...listed, hasUnpostedNotes: true, hasWaitingFiles: true },
+      { ...listed, id: 7002, number: "5219" },
+    ],
+    drafts: [],
+    refreshError: null,
+  });
+  renderPage("/tickets");
+  const [marked, other] = await screen.findAllByRole("listitem");
+
+  expect(within(marked).getByText("Note not posted")).toBeInTheDocument();
+  expect(within(marked).getByText("Files not transferred")).toBeInTheDocument();
+  expect(within(other).queryByText(/not (posted|transferred)/)).not.toBeInTheDocument();
 });
 
 it("shows empty lists", async () => {

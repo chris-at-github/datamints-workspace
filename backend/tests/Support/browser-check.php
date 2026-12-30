@@ -94,6 +94,9 @@ $ai->meanwhile = static function (): void {
 };
 // Create the file to see an error of the AI. Other answers: $ai->answer = [...].
 $ai->exception = is_file($temporary.'/ai-down') ? new AiUnavailableException('Down.') : null;
+// Write a text into the file to see a contradiction.
+$contradiction = $temporary.'/ai-contradiction';
+$ai->answer['contradiction'] = is_file($contradiction) ? (string) file_get_contents($contradiction) : '';
 $services->set(AiClient::class, $ai);
 
 $request = Request::createFromGlobals();

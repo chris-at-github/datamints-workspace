@@ -28,7 +28,7 @@ export const FILE_EXTENSIONS = [
   ".json", ".md", ".xlsx", ".docx", ".pptx", ".zip", ".eml", ".msg",
 ] as const;
 
-async function uploadFile(path: `/${string}`, file: File): Promise<WaitingFile> {
+export async function uploadFile(path: `/${string}`, file: File): Promise<WaitingFile> {
   // Without sending it first.
   if (file.size > MAX_FILE_BYTES) {
     throw new ApiError(413, "file_too_large", "The file is too large.");

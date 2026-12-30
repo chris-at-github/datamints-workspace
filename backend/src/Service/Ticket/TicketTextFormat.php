@@ -10,7 +10,7 @@ use App\Dto\Ticket\TicketDraftTexts;
 use App\Exception\Ai\AiAnswerException;
 
 /**
- * How the texts of a ticket are sent to the AI and come back, the same for drafts and existing tickets.
+ * How texts are sent to the AI and come back. The schema is the one for the texts of drafts.
  */
 final readonly class TicketTextFormat
 {
@@ -66,8 +66,10 @@ final readonly class TicketTextFormat
 
     /**
      * @param array<array-key, mixed> $answer
+     *
+     * @throws AiAnswerException if the text is missing or too long
      */
-    private static function readText(array $answer, string $name, int $maxLength): string
+    public static function readText(array $answer, string $name, int $maxLength): string
     {
         $text = $answer[$name] ?? null;
 

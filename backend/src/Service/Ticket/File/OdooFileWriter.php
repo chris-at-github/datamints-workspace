@@ -39,30 +39,6 @@ final readonly class OdooFileWriter
     }
 
     /**
-     * Moves the attachments to the ticket with an internal note. Only after an OdooRejectedException or a rejected key it
-     * is certain that there is no note.
-     *
-     * @param list<int> $attachmentIds
-     *
-     * @throws OdooException
-     */
-    public function postNote(OdooClient $client, TicketType $type, int $odooId, array $attachmentIds): void
-    {
-        $answer = $client->call($type->getModel(), 'message_post', [
-            'ids' => [$odooId],
-            'body' => 'Files added',
-            'message_type' => 'comment',
-            'subtype_xmlid' => 'mail.mt_note',
-            'attachment_ids' => $attachmentIds,
-        ]);
-
-        // Odoo returns the message as its id or as a list with one id.
-        if (!\is_int(\is_array($answer) ? $answer[0] ?? null : $answer)) {
-            throw new OdooRequestException('Odoo did not return the id of the note.');
-        }
-    }
-
-    /**
      * @param list<int> $attachmentIds
      *
      * @return array<int, bool> whether the attachment belongs to the ticket by its id, without the attachments Odoo no longer has

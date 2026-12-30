@@ -1,0 +1,21 @@
+.fields {
+  display: grid;
+  gap: var(--spacing-24);
+  min-width: 0;
+}
+
+/* Texts of the AI can have several lines. */
+.message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* The notice brings the spacing at the sides. */
+.hint {
+  padding-top: var(--container-spacing-y-large);
+}
+
+/* Grows with a longer text. */
+.text {
+  min-height: 8rem;
+}

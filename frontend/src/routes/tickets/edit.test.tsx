@@ -3,11 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
 import { beforeEach, expect, it } from "vitest";
 import { ToastProvider } from "@/components/Toast/Toast";
-import type { TicketTexts } from "@/lib/ticket-texts";
+import type { Suggestion, TicketTexts } from "@/lib/ticket-texts";
 import type { TicketDetails } from "@/lib/tickets";
 import { createFakeApi, profile } from "@/test/fake-api";
 import Protected, { clientLoader as loadProtected, ErrorBoundary } from "../protected/protected";
-import EditTicketPage, { clientLoader as loadEditPage } from "./edit";
 import TicketPage, { clientLoader as loadTicketPage } from "./ticket";
 
 const PATH = "/tickets/helpdesk/103";
@@ -31,7 +30,15 @@ const ticket: TicketDetails = {
 const texts: TicketTexts = {
   title: { text: "Login fails", hash: "title-1", losses: [] },
   description: { text: "The login fails since Monday", hash: "description-1", losses: [] },
-  internalDescription: { text: "", hash: "internal-1", losses: [] },
+  internalDescription: { text: "Low margin", hash: "internal-1", losses: [] },
+};
+
+const suggestion: Suggestion = {
+  title: "Login fails",
+  text: "The login fails since Sunday",
+  base: texts,
+  contradiction: "",
+  feedback: "",
 };
 
 // Ben changed both descriptions meanwhile.
@@ -48,13 +55,15 @@ beforeEach(() => {
   api.answer("GET /me", profile);
   api.answer(`GET ${PATH}`, ticket);
   api.answer(`GET ${PATH}/files`, []);
-  api.answer(`GET ${PATH}/conversation`, { messages: [], attachments: [] });
+  api.answer(`GET ${PATH}/conversation`, { messages: [], attachments: [], isTooLongForAi: false });
+  api.answer(`GET ${PATH}/notes`, []);
   api.answer(`GET ${PATH}/revisions`, []);
   api.answer(`GET ${PATH}/texts`, texts);
   api.answer(`PATCH ${PATH}/texts`, undefined, 204);
+  api.answer(`POST ${PATH}/suggestion`, suggestion);
 });
 
-function renderPage(path = `${PATH}/edit`) {
+function renderPage() {
   const Stub = createRoutesStub([
     {
       Component: Protected as never,
@@ -63,255 +72,232 @@ function renderPage(path = `${PATH}/edit`) {
       HydrateFallback: () => null,
       children: [
         { path: "/tickets/:type/:id", Component: TicketPage as never, loader: loadTicketPage as never },
-        { path: "/tickets/:type/:id/edit", Component: EditTicketPage as never, loader: loadEditPage as never },
       ],
     },
   ]);
 
   render(
     <ToastProvider>
-      <Stub initialEntries={[path]} />
+      <Stub initialEntries={[PATH]} />
     </ToastProvider>,
   );
 }
 
 const changes = () => api.requests.filter(({ name }) => !name.startsWith("GET "));
-const findDescription = () => screen.findByRole("textbox", { name: "Description" });
 const findDialog = async (name: string) => within(await screen.findByRole("dialog", { name }));
+const click = (dialog: Awaited<ReturnType<typeof findDialog>>, name: string) => userEvent.click(dialog.getByRole("button", { name }));
 
-async function changeDescription(text: string) {
-  const description = await findDescription();
-  await userEvent.clear(description);
-  await userEvent.type(description, text);
+async function openEdit({ text = "since sunday", internal = false, ai = true } = {}) {
+  renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "Edit …" }));
+  const dialog = await findDialog("Edit");
+
+  if (internal) {
+    await userEvent.click(dialog.getByRole("radio", { name: "Internal description" }));
+  }
+
+  if (!ai) {
+    await userEvent.click(dialog.getByRole("checkbox", { name: "Improve with AI" }));
+  }
+
+  if (text) {
+    await userEvent.type(dialog.getByRole("textbox", { name: "Text" }), text);
+  }
+
+  return dialog;
 }
 
-// Saves a change of the description that Ben has changed, too.
-async function runIntoConflict() {
-  renderPage();
-  await changeDescription("The login fails since Sunday");
-  await userEvent.click(screen.getByRole("button", { name: "Save …" }));
-  api.fail(`PATCH ${PATH}/texts`, 409, "ticket_changed");
-  api.answer(`GET ${PATH}/texts`, changedTexts);
-  await userEvent.click((await findDialog("Save changes?")).getByRole("button", { name: "Save" }));
+it("shows what the customer will see before it is written", async () => {
+  const dialog = await openEdit();
+  await click(dialog, "Apply");
 
-  return findDialog("Changed in Odoo");
-}
+  const comparison = await findDialog("Save changes?");
+  expect(comparison.getAllByRole("heading", { level: 3 }).map(({ textContent }) => textContent)).toEqual(["Description"]);
+  expect(comparison.getByRole("insertion")).toHaveTextContent("Sunday");
+  expect(changes()).toEqual([
+    { name: `POST ${PATH}/suggestion`, body: { field: "description", text: "since sunday", instruction: "" } },
+  ]);
 
-it("saves only the changed texts after a comparison", async () => {
-  renderPage();
-  await changeDescription("The login fails since Sunday");
-  await userEvent.click(screen.getByRole("button", { name: "Save …" }));
-
-  const dialog = await findDialog("Save changes?");
-  expect(dialog.getAllByRole("heading", { level: 3 }).map(({ textContent }) => textContent)).toEqual(["Description"]);
-  expect(dialog.getByRole("deletion")).toHaveTextContent("Monday");
-  expect(dialog.getByRole("insertion")).toHaveTextContent("Sunday");
-  expect(changes()).toEqual([]);
-
-  await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+  await click(comparison, "Save");
 
   expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
-  expect(await screen.findByRole("link", { name: "Edit" })).toBeInTheDocument();
+  expect(changes()[1]).toEqual({
+    name: `PATCH ${PATH}/texts`,
+    body: { description: { text: "The login fails since Sunday", hash: "description-1" }, acceptFormattingLoss: false },
+  });
+  await waitFor(() => expect(screen.getByRole("button", { name: "Edit …" })).toHaveFocus());
+});
+
+it("writes the internal description with one click and shows the hints of the AI", async () => {
+  api.answer(`POST ${PATH}/suggestion`, { ...suggestion, text: "Low margin, 5 %", feedback: "Of what?" });
+  const dialog = await openEdit({ internal: true });
+  await click(dialog, "Apply");
+
+  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
+  expect(changes()[1].body).toEqual({ internalDescription: { text: "Low margin, 5 %", hash: "internal-1" }, acceptFormattingLoss: false });
+
+  expect(screen.getByText("Of what?")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Close the hint of the AI" }));
+  expect(screen.queryByText("Of what?")).not.toBeInTheDocument();
+});
+
+it("compares a changed title even with the internal description", async () => {
+  api.answer(`POST ${PATH}/suggestion`, { ...suggestion, title: "Login broken", text: "Low margin" });
+  const dialog = await openEdit({ text: "", internal: true });
+  expect(dialog.getByRole("button", { name: "Apply" })).toBeDisabled();
+  await userEvent.type(dialog.getByRole("textbox", { name: "Instruction optional" }), "Rename it");
+  await click(dialog, "Apply");
+
+  const comparison = await findDialog("Save changes?");
+  expect(comparison.getAllByRole("heading", { level: 3 }).map(({ textContent }) => textContent)).toEqual(["Title"]);
+  await click(comparison, "Save");
+  await screen.findByText("Saved in Odoo");
+  expect(changes()[1].body).toEqual({ title: { text: "Login broken", hash: "title-1" }, acceptFormattingLoss: false });
+});
+
+it("appends the text without the AI, also to a newer version", async () => {
+  const dialog = await openEdit({ text: "Since Sunday", ai: false });
+  expect(dialog.getByRole("textbox", { name: /Instruction/ })).toBeDisabled();
+  await click(dialog, "Apply");
+
+  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
   expect(changes()).toEqual([
     {
       name: `PATCH ${PATH}/texts`,
-      body: { description: { text: "The login fails since Sunday", hash: "description-1" }, acceptFormattingLoss: false },
+      body: { description: { text: "The login fails since Monday\n\nSince Sunday", hash: "description-1" }, acceptFormattingLoss: false },
     },
   ]);
 });
 
-it("saves nothing without a change or a title", async () => {
-  renderPage();
-  const description = await findDescription();
-  const save = screen.getByRole("button", { name: "Save …" });
-  expect(save).toBeDisabled();
+it("keeps the text if Odoo changes while it is appended again and again", async () => {
+  api.fail(`PATCH ${PATH}/texts`, 409, "ticket_changed");
+  const dialog = await openEdit({ text: "Since Sunday", ai: false });
+  await click(dialog, "Apply");
 
-  await userEvent.type(description, " ");
-  expect(save).toBeDisabled();
-
-  await userEvent.clear(screen.getByRole("textbox", { name: "Title" }));
-  expect(save).toBeDisabled();
-  expect(screen.getByText("Title missing")).toBeInTheDocument();
+  expect(await dialog.findByText("The ticket was changed in Odoo meanwhile.")).toBeInTheDocument();
+  expect(changes()).toHaveLength(3);
+  expect(dialog.getByRole("textbox", { name: "Text" })).toHaveValue("Since Sunday");
 });
 
 it("names formatting that gets lost and sends the consent", async () => {
-  api.answer(`GET ${PATH}/texts`, { ...texts, description: { ...texts.description, losses: ["color", "underline"] } });
-  renderPage();
-  await changeDescription("New");
-  await userEvent.click(screen.getByRole("button", { name: "Save …" }));
+  api.answer(`GET ${PATH}/texts`, { ...texts, internalDescription: { ...texts.internalDescription, losses: ["color", "underline"] } });
+  const dialog = await openEdit({ internal: true, ai: false });
+  await click(dialog, "Apply");
 
-  const dialog = await findDialog("Save changes?");
-  expect(dialog.getByText("Lost formatting: colors, underlined text.")).toBeInTheDocument();
-
-  await userEvent.click(dialog.getByRole("button", { name: "Save" }));
-  await waitFor(() => expect(changes()).toHaveLength(1));
+  const comparison = await findDialog("Save changes?");
+  expect(comparison.getByText("Lost formatting: colors, underlined text.")).toBeInTheDocument();
+  await click(comparison, "Save");
+  await screen.findByText("Saved in Odoo");
   expect(changes()[0].body).toMatchObject({ acceptFormattingLoss: true });
 });
 
-it("keeps the texts if saving fails", async () => {
-  api.fail(`PATCH ${PATH}/texts`, 503, "odoo_unavailable");
-  renderPage();
-  await changeDescription("New");
-  await userEvent.click(screen.getByRole("button", { name: "Save …" }));
-  const dialog = await findDialog("Save changes?");
-  await userEvent.click(dialog.getByRole("button", { name: "Save" }));
+it("writes nothing with a contradiction until the author decides", async () => {
+  api.answer(`POST ${PATH}/suggestion`, { ...suggestion, contradiction: "The customer says Tuesday." });
+  const dialog = await openEdit();
+  await click(dialog, "Apply");
 
-  expect(await dialog.findByRole("alert")).toBeInTheDocument();
-  await userEvent.click(dialog.getByRole("button", { name: "Close" }));
-  expect(await findDescription()).toHaveValue("New");
+  expect(await dialog.findByText("The customer says Tuesday.")).toBeInTheDocument();
+  expect(dialog.getByRole("insertion")).toHaveTextContent("Sunday");
+  await click(dialog, "Back");
+  expect(dialog.getByRole("textbox", { name: "Text" })).toHaveValue("since sunday");
+
+  // The same answer again, without another run.
+  await click(dialog, "Apply");
+  await click(dialog, "Apply anyway");
+
+  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
+  expect(changes().map(({ name }) => name)).toEqual([`POST ${PATH}/suggestion`, `PATCH ${PATH}/texts`]);
 });
 
-it("overwrites a change made in Odoo, and asks again after another one", async () => {
-  const dialog = await runIntoConflict();
-  expect(dialog.getAllByRole("heading", { level: 3 }).map(({ textContent }) => textContent)).toEqual(["Description"]);
-  expect(dialog.getAllByRole("mark").map(({ textContent }) => textContent)).toEqual(["Tuesday", "Sunday"]);
-  expect(dialog.queryByText(/changed again/)).not.toBeInTheDocument();
+it("keeps the text if the AI fails, and does not ask it again if only Odoo fails", async () => {
+  api.fail(`POST ${PATH}/suggestion`, 503, "ai_unavailable");
+  const dialog = await openEdit({ internal: true });
+  await click(dialog, "Apply");
+  expect(await dialog.findByText("The AI does not respond. Try again in a moment.")).toBeInTheDocument();
+  expect(dialog.getByRole("textbox", { name: "Text" })).toHaveValue("since sunday");
 
-  api.answer(`GET ${PATH}/texts`, {
-    ...changedTexts,
-    description: { text: "The login fails since Friday", hash: "description-3", losses: [] },
-  });
-  await userEvent.click(dialog.getByRole("button", { name: "Overwrite" }));
-  expect(await dialog.findByText(/changed again/)).toBeInTheDocument();
-  expect(dialog.getAllByRole("mark")[0]).toHaveTextContent("Friday");
+  api.answer(`POST ${PATH}/suggestion`, suggestion);
+  api.fail(`PATCH ${PATH}/texts`, 503, "odoo_unavailable");
+  await click(dialog, "Apply");
+  await waitFor(() => expect(changes()).toHaveLength(3));
+  await waitFor(() => expect(dialog.queryByText(/The AI does not respond/)).not.toBeInTheDocument());
+  await dialog.findByRole("alert");
 
   api.answer(`PATCH ${PATH}/texts`, undefined, 204);
-  await userEvent.click(dialog.getByRole("button", { name: "Overwrite" }));
-  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
-
-  // The internal description was only changed by Ben, so it is never sent.
-  expect(changes().map(({ body }) => body)).toEqual(
-    ["description-1", "description-2", "description-3"].map((hash) => ({
-      description: { text: "The login fails since Sunday", hash },
-      acceptFormattingLoss: false,
-    })),
-  );
+  await click(dialog, "Apply");
+  await screen.findByText("Saved in Odoo");
+  expect(changes().filter(({ name }) => name.endsWith("/suggestion"))).toHaveLength(2);
 });
 
-it("reloads only the fields of the conflict", async () => {
-  renderPage();
-  const title = await screen.findByRole("textbox", { name: "Title" });
-  await userEvent.type(title, " again");
-  await changeDescription("Mine");
+it("overwrites a change made in Odoo only after showing it", async () => {
+  const dialog = await openEdit();
+  await click(dialog, "Apply");
   api.fail(`PATCH ${PATH}/texts`, 409, "ticket_changed");
   api.answer(`GET ${PATH}/texts`, changedTexts);
-  await userEvent.click(screen.getByRole("button", { name: "Save …" }));
-  await userEvent.click((await findDialog("Save changes?")).getByRole("button", { name: "Save" }));
-  await userEvent.click((await findDialog("Changed in Odoo")).getByRole("button", { name: "Reload" }));
+  await click(await findDialog("Save changes?"), "Save");
 
-  expect(await findDescription()).toHaveValue("The login fails since Tuesday");
-  expect(screen.getByRole("textbox", { name: "Title" })).toHaveValue("Login fails again");
-  expect(screen.getByRole("textbox", { name: "Internal description" })).toHaveValue("Ben is on it");
+  const conflict = await findDialog("Changed in Odoo");
+  expect(conflict.getAllByRole("mark").map(({ textContent }) => textContent)).toEqual(["Tuesday", "Sunday"]);
+  api.answer(`PATCH ${PATH}/texts`, undefined, 204);
+  await click(conflict, "Overwrite");
+
+  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
+  expect(changes().at(-1)?.body).toMatchObject({ description: { hash: "description-2" } });
 });
 
-it("keeps the own texts if a conflict is cancelled", async () => {
-  const dialog = await runIntoConflict();
-  await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+it("works the text into the newer version", async () => {
+  const dialog = await openEdit();
+  await click(dialog, "Apply");
+  api.fail(`PATCH ${PATH}/texts`, 409, "ticket_changed");
+  api.answer(`GET ${PATH}/texts`, changedTexts);
+  await click(await findDialog("Save changes?"), "Save");
 
-  expect(await findDescription()).toHaveValue("The login fails since Sunday");
+  api.answer(`POST ${PATH}/suggestion`, { ...suggestion, text: "Since Tuesday and Sunday", base: changedTexts });
+  api.answer(`PATCH ${PATH}/texts`, undefined, 204);
+  await click(await findDialog("Changed in Odoo"), "Start again");
+  await click(await findDialog("Save changes?"), "Save");
+
+  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
+  expect(changes().at(-1)?.body).toMatchObject({ description: { text: "Since Tuesday and Sunday", hash: "description-2" } });
+});
+
+it("undoes a change with the version it left in Odoo", async () => {
+  const dialog = await openEdit({ internal: true });
+  api.answer(`GET ${PATH}/revisions`, [
+    { id: 7, createdAt: "2026-12-01T09:00:00+01:00", texts: [{ field: "internalDescription", text: "Low margin", writtenHash: "internal-9" }] },
+  ]);
+  api.answer(`POST ${PATH}/revisions/7/restoration`, undefined, 204);
+  await click(dialog, "Apply");
+  await userEvent.click(await screen.findByRole("button", { name: "Undo" }));
+
+  expect(await screen.findByText("Change undone")).toBeInTheDocument();
+  expect(changes().at(-1)).toEqual({ name: `POST ${PATH}/revisions/7/restoration`, body: { internalDescription: "internal-9" } });
+});
+
+it("says if there is nothing to change", async () => {
+  api.answer(`POST ${PATH}/suggestion`, { ...suggestion, text: "The login fails since Monday", feedback: "Already there." });
+  const dialog = await openEdit();
+  await click(dialog, "Apply");
+
+  expect(await dialog.findByText("Nothing to change. Already there.")).toBeInTheDocument();
   expect(changes()).toHaveLength(1);
 });
 
-it("is done if Odoo already has the own texts", async () => {
-  renderPage();
-  await changeDescription("The login fails since Tuesday");
-  await userEvent.click(screen.getByRole("button", { name: "Save …" }));
-  api.fail(`PATCH ${PATH}/texts`, 409, "ticket_changed");
-  api.answer(`GET ${PATH}/texts`, changedTexts);
-  await userEvent.click((await findDialog("Save changes?")).getByRole("button", { name: "Save" }));
+it("says if the AI does not get the whole conversation", async () => {
+  api.answer(`GET ${PATH}/conversation`, { messages: [], attachments: [], isTooLongForAi: true });
+  const dialog = await openEdit({ text: "" });
 
-  expect(await screen.findByText("Saved in Odoo")).toBeInTheDocument();
+  expect(await dialog.findByText(/does not get the oldest messages/)).toBeInTheDocument();
 });
 
-it("lets the AI change the texts and undoes it", async () => {
-  api.answer(`POST ${PATH}/suggestion`, {
-    texts: { title: "Login fails", description: "From the AI", internalDescription: "Internal from the AI" },
-    feedback: "Since when?",
-  });
-  renderPage();
-  const description = await findDescription();
-  expect(screen.getByRole("button", { name: "Refine" })).toBeDisabled();
-  expect(screen.getByRole("checkbox", { name: "Include conversation" })).not.toBeChecked();
-
-  await userEvent.type(screen.getByRole("textbox", { name: "Instruction" }), "Shorter");
-  await userEvent.click(screen.getByRole("button", { name: "Refine" }));
-  expect(await screen.findByText("Since when?")).toBeInTheDocument();
-  expect(description).toHaveValue("From the AI");
-  expect(changes()).toEqual([
-    {
-      name: `POST ${PATH}/suggestion`,
-      body: {
-        title: "Login fails",
-        description: "The login fails since Monday",
-        internalDescription: "",
-        instruction: "Shorter",
-        includeConversation: false,
-      },
-    },
-  ]);
-
-  // Asks, because the undo would discard the change made by hand.
-  await userEvent.type(description, "!");
-  await userEvent.click(screen.getByRole("button", { name: "Undo AI change" }));
-  const question = within(await screen.findByRole("alertdialog", { name: "Undo the AI change?" }));
-  await userEvent.click(question.getByRole("button", { name: "Undo" }));
-
-  expect(description).toHaveValue("The login fails since Monday");
-  expect(screen.queryByText("Since when?")).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Undo AI change" })).not.toBeInTheDocument();
-  await waitFor(() => expect(screen.getByRole("textbox", { name: "Instruction" })).toHaveFocus());
-});
-
-it("undoes an AI change without a question if nothing was changed since", async () => {
-  api.answer(`POST ${PATH}/suggestion`, {
-    texts: { title: "Login fails", description: "From the AI", internalDescription: "" },
-    feedback: "",
-  });
-  renderPage();
-  await userEvent.type(await screen.findByRole("textbox", { name: "Instruction" }), "Shorter");
-  await userEvent.click(screen.getByRole("button", { name: "Refine" }));
-  await userEvent.click(await screen.findByRole("button", { name: "Undo AI change" }));
-
-  expect(await findDescription()).toHaveValue("The login fails since Monday");
-  // The button is gone, so the focus moves to its group.
-  expect(screen.getByRole("group", { name: "AI" })).toHaveFocus();
-});
-
-it("keeps texts and instruction if the AI fails", async () => {
-  api.fail(`POST ${PATH}/suggestion`, 502, "ai_unavailable");
-  renderPage();
-  await userEvent.type(await screen.findByRole("textbox", { name: "Instruction" }), "Shorter");
-  await userEvent.click(screen.getByRole("button", { name: "Refine" }));
-
-  expect(await screen.findByRole("alert")).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Instruction" })).toHaveValue("Shorter");
-  expect(await findDescription()).toHaveValue("The login fails since Monday");
-});
-
-it("asks before unsaved changes are discarded", async () => {
-  renderPage();
-  await changeDescription("New");
-  const leaving = new Event("beforeunload", { cancelable: true });
-  window.dispatchEvent(leaving);
-  expect(leaving.defaultPrevented).toBe(true);
-
-  await userEvent.click(screen.getByRole("link", { name: "Cancel" }));
+it("asks before a started text is discarded", async () => {
+  await openEdit();
+  await userEvent.keyboard("{Escape}");
   const question = within(await screen.findByRole("alertdialog", { name: "Discard your changes?" }));
   await userEvent.click(question.getByRole("button", { name: "Discard" }));
 
-  expect(await screen.findByRole("link", { name: "Edit" })).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit" })).not.toBeInTheDocument());
   expect(changes()).toEqual([]);
-});
-
-it("edits a text that is too long only in Odoo", async () => {
-  api.answer(`GET ${PATH}/texts`, { ...texts, description: { text: null, hash: "description-1", losses: [] } });
-  renderPage();
-
-  expect(await screen.findByText(/Too long to be edited here: Description\./)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Edit in Odoo" })).toHaveAttribute("href", ticket.odooUrl);
-  expect(screen.queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Refine" })).not.toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Title" })).toBeEnabled();
 });
 
 it.each([{ added: false }, { archived: true }])("offers no editing for a ticket with %o", async (state) => {
@@ -319,8 +305,7 @@ it.each([{ added: false }, { archived: true }])("offers no editing for a ticket 
   renderPage();
 
   expect(await screen.findByRole("heading", { level: 1, name: "Login fails" })).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("textbox", { name: "Title" })).not.toBeInTheDocument());
-  expect(screen.queryByRole("link", { name: "Edit" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Edit …" })).not.toBeInTheDocument();
 });
 
 it("restores the texts from before a change", async () => {
@@ -332,7 +317,7 @@ it("restores the texts from before a change", async () => {
     },
   ]);
   api.fail(`POST ${PATH}/revisions/7/restoration`, 409, "ticket_changed");
-  renderPage(PATH);
+  renderPage();
 
   await userEvent.click(await screen.findByRole("button", { name: /^Restore Description, .*09:00 …$/ }));
   const dialog = await findDialog("Restore the previous texts?");

@@ -61,7 +61,8 @@ beforeEach(() => {
   api.answer("GET /tickets/helpdesk/103/files", []);
   api.answer("POST /tickets/helpdesk/103/files", waiting, 201);
   api.answer(TRANSFER, { files: [], refusal: null });
-  api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [], isTooLongForAi: false });
+  api.answer("GET /tickets/helpdesk/103/notes", []);
   api.answer("GET /tickets/helpdesk/103/revisions", []);
 });
 

@@ -16,6 +16,19 @@
   margin-top: var(--spacing-12);
 }
 
+.conversation__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-8) var(--spacing-12);
+  margin-bottom: var(--spacing-heading);
+}
+
+.conversation__heading {
+  margin-bottom: 0;
+}
+
 .messages {
   display: grid;
   gap: var(--spacing-12);
@@ -33,6 +46,10 @@
 
 .message__author {
   color: var(--theme-text-important);
+}
+
+.message__edit {
+  margin-left: auto;
 }
 
 .message__files {

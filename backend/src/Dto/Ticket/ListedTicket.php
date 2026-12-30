@@ -23,13 +23,17 @@ final readonly class ListedTicket
         public \DateTimeImmutable $lastActivityAt,
         // False if Odoo no longer returns the ticket to the user.
         public bool $available,
+        // Files without a note that are not in Odoo yet.
+        public bool $hasWaitingFiles,
+        // Own notes that are not confirmed in Odoo.
+        public bool $hasUnpostedNotes,
     ) {
     }
 
-    public static function fromEntry(TicketEntry $entry, string $odooUrl, bool $available): self
+    public static function fromEntry(TicketEntry $entry, string $odooUrl, bool $available, bool $hasWaitingFiles, bool $hasUnpostedNotes): self
     {
         $ticket = $entry->getTicket();
 
-        return new self($ticket->getType(), $ticket->getOdooId(), $ticket->getNumber(), $ticket->getTitle(), $ticket->getStage(), $ticket->getTicketGroup()?->getName() ?? '', $odooUrl, $entry->getLastActivityAt(), $available);
+        return new self($ticket->getType(), $ticket->getOdooId(), $ticket->getNumber(), $ticket->getTitle(), $ticket->getStage(), $ticket->getTicketGroup()?->getName() ?? '', $odooUrl, $entry->getLastActivityAt(), $available, $hasWaitingFiles, $hasUnpostedNotes);
     }
 }

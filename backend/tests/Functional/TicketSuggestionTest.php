@@ -19,31 +19,67 @@ final class TicketSuggestionTest extends ApiTestCase
         $this->send('PUT', self::TASK.'/entry');
     }
 
-    public function testRevisesTheTextsOfTheEditorWithoutStoringThem(): void
+    public function testWorksTheTextIntoTheDescriptionWithoutStoringIt(): void
     {
-        $this->suggest(['title' => 'Unsaved title']);
+        $current = $this->get(self::TASK.'/texts');
+
+        $this->suggest();
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            'texts' => ['title' => 'Prepared title', 'description' => "## Ziel\nPrepared description", 'internalDescription' => 'Prepared internal description'],
-            'feedback' => 'The deadline is missing.',
+            // Without an instruction the title stays, whatever the AI answers.
+            'title' => 'Build the checkout', 'text' => 'Revised text', 'base' => $current, 'contradiction' => '', 'feedback' => 'The deadline is missing.',
         ], $this->json());
-        self::assertStringContainsString("<titel>\nUnsaved title\n</titel>", $this->ai->inputs[0]);
-        self::assertStringContainsString("<anweisung>\nAdd the payment\n</anweisung>", $this->ai->inputs[0]);
+        self::assertStringContainsString("<ziel>\nbeschreibung\n</ziel>", $this->ai->inputs[0]);
+        self::assertStringContainsString("<neuer_text>\nAdd the payment\n</neuer_text>", $this->ai->inputs[0]);
+        self::assertStringContainsString("<interne_beschreibung>\nSecret margin\n", $this->ai->inputs[0]);
         self::assertSame([], $this->odoo->records->writes);
         self::assertSame([], $this->get(self::TASK.'/revisions'));
     }
 
-    public function testSendsTheConversationOnlyOnRequest(): void
+    public function testInstructionAloneIsEnoughAndMayChangeTheTitle(): void
+    {
+        $this->suggest(['field' => 'internalDescription', 'text' => '', 'instruction' => 'Rename it']);
+
+        self::assertResponseIsSuccessful();
+        self::assertSame('Prepared title', $this->json()['title']);
+        self::assertStringContainsString("<ziel>\ninterne_beschreibung\n</ziel>", $this->ai->inputs[0]);
+    }
+
+    public function testNamesAContradiction(): void
+    {
+        $this->ai->answer['contradiction'] = 'The customer wants no payment.';
+
+        $this->suggest();
+
+        self::assertSame('The customer wants no payment.', $this->json()['contradiction']);
+        self::assertSame('Revised text', $this->json()['text']);
+    }
+
+    public function testSendsTheConversationWithMarkedInternalNotes(): void
     {
         $this->suggest();
-        self::assertStringNotContainsString('<konversation>', $this->ai->inputs[0]);
-        self::assertStringNotContainsString('Waiting for the bank.', $this->ai->inputs[0]);
 
-        $this->suggest(['includeConversation' => true]);
         self::assertResponseIsSuccessful();
-        self::assertStringContainsString("Interne Notiz, für den Kunden nicht sichtbar, Ben Example, 22.12.2026 10:00\n\nWaiting for the bank.", $this->ai->inputs[1]);
-        self::assertStringContainsString("Nachricht, Kim Customer, 22.12.2026 09:00\n\nAny news?", $this->ai->inputs[1]);
+        self::assertStringContainsString("Interne Notiz, für den Kunden nicht sichtbar, Ben Example, 22.12.2026 10:00\n\nWaiting for the bank.", $this->ai->inputs[0]);
+        self::assertStringContainsString("Nachricht, Kim Customer, 22.12.2026 09:00\n\nAny news?", $this->ai->inputs[0]);
+    }
+
+    public function testTooLongDescriptionIsNotSent(): void
+    {
+        foreach ($this->odoo->records->models['project.task'] as $index => $record) {
+            if (7001 === $record['id']) {
+                $this->odoo->records->models['project.task'][$index]['description'] = '<p>'.str_repeat('a', 200_001).'</p>';
+            }
+        }
+
+        $this->suggest();
+        $this->assertProblem(422, 'text_too_long');
+        self::assertSame([], $this->ai->inputs);
+
+        $this->suggest(['field' => 'internalDescription']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('(zu lang, nicht enthalten)', $this->ai->inputs[0]);
     }
 
     public function testSubtaskSendsTheTitleOfItsParent(): void
@@ -55,14 +91,16 @@ final class TicketSuggestionTest extends ApiTestCase
         self::assertStringContainsString("<hauptaufgabe>\nBuild the checkout\n", $this->ai->inputs[0]);
     }
 
-    public function testDescriptionMayStayEmpty(): void
+    public function testOnlyAnInstructionMayEmptyTheDescription(): void
     {
-        $this->ai->answer = ['title' => 'Title', 'description' => '(leer)', 'internalDescription' => '', 'feedback' => ''];
+        $this->ai->answer['text'] = '(leer)';
 
         $this->suggest();
+        $this->assertProblem(502, 'ai_answer_invalid');
 
+        $this->suggest(['instruction' => 'Remove everything']);
         self::assertResponseIsSuccessful();
-        self::assertSame('', $this->json()['texts']['description']);
+        self::assertSame('', $this->json()['text']);
     }
 
     /**
@@ -82,8 +120,10 @@ final class TicketSuggestionTest extends ApiTestCase
      */
     public static function provideInvalidRequests(): iterable
     {
-        yield 'no instruction' => [['instruction' => ' ']];
-        yield 'text too long' => [['description' => str_repeat('a', 200_001)]];
+        yield 'neither text nor instruction' => [['text' => ' ']];
+        yield 'text too long' => [['text' => str_repeat('a', 200_001)]];
+        yield 'title' => [['field' => 'title']];
+        yield 'unknown field' => [['field' => 'stage']];
     }
 
     public function testErrorsOfTheAi(): void
@@ -114,8 +154,6 @@ final class TicketSuggestionTest extends ApiTestCase
      */
     private function suggest(array $values = [], string $path = self::TASK): void
     {
-        $this->send('POST', $path.'/suggestion', [
-            'instruction' => 'Add the payment', 'title' => 'Build the checkout', 'description' => 'Checkout', 'internalDescription' => '', ...$values,
-        ]);
+        $this->send('POST', $path.'/suggestion', ['field' => 'description', 'text' => 'Add the payment', ...$values]);
     }
 }

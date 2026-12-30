@@ -9,7 +9,8 @@ use App\Repository\TicketFileRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * A file a user attached that is not in Odoo yet. It belongs to a draft or, once that exists, to a ticket.
+ * A file a user attached that is not in Odoo yet. It belongs to a draft or, once that exists, to a ticket,
+ * or to a note that is not posted yet. The state is only used for files of a ticket, a note has its own.
  */
 #[ORM\Entity(repositoryClass: TicketFileRepository::class)]
 class TicketFile
@@ -56,6 +57,9 @@ class TicketFile
         private string $storageName,
         #[ORM\Column]
         private \DateTimeImmutable $createdAt,
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(onDelete: 'CASCADE')]
+        private ?TicketNote $note = null,
     ) {
     }
 
@@ -140,6 +144,11 @@ class TicketFile
     public function getTicket(): ?Ticket
     {
         return $this->ticket;
+    }
+
+    public function getNote(): ?TicketNote
+    {
+        return $this->note;
     }
 
     public function getName(): string

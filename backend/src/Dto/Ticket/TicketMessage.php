@@ -18,6 +18,8 @@ final readonly class TicketMessage
         // Safe for the browser.
         public string $html,
         public array $attachments,
+        // An own note the user can change here.
+        public bool $editable = false,
     ) {
     }
 }

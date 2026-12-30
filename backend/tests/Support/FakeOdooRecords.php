@@ -171,9 +171,10 @@ final class FakeOdooRecords
         unset($attachment);
         $id = max([0, ...array_column($this->models['mail.message'], 'id')]) + 1;
         $this->models['mail.message'][] = [
-            'id' => $id, 'model' => $model, 'res_id' => $values['ids'][0], 'message_type' => $values['message_type'], 'date' => Clock::get()->now()->format('Y-m-d H:i:s'),
-            'author_id' => [$user['id'], $user['name']], 'email_from' => false, 'body' => '<p>'.$values['body'].'</p>', 'is_internal' => false,
+            'id' => $id, 'model' => $model, 'res_id' => $values['ids'][0], 'message_type' => $values['message_type'], 'date' => Clock::get()->now()->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+            'author_id' => [$user['id'], $user['name']], 'email_from' => false, 'body' => true === ($values['body_is_html'] ?? false) ? $values['body'] : htmlspecialchars((string) $values['body']), 'is_internal' => false,
             'subtype_id' => 'mail.mt_note' === $values['subtype_xmlid'] ? [2, 'Note'] : [1, 'Discussions'], 'attachment_ids' => $values['attachment_ids'],
+            'create_uid' => [$user['id'], $user['name']], 'partner_ids' => [], 'message_id' => $values['message_id'] ?? '<generated-'.$id.'@odoo.test>',
         ];
 
         return $id;

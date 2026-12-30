@@ -23,18 +23,19 @@ export function DialogTrigger(props: DialogTriggerProps) {
 
 export type DialogPopupProps = BaseDialog.Popup.Props & {
   // small: short question without content.
-  size?: "default" | "small";
+  size?: "default" | "medium" | "small";
 };
 
 // Portal and backdrop are always needed, so they are part of the popup.
+// Base UI leaves the backdrop out for a dialog above another one, the two would look like one.
 // The popup carries its own theme, the body and footer switch to muted.
 export function DialogPopup({ size = "default", className, ...props }: DialogPopupProps) {
   return (
     <BaseDialog.Portal>
-      <BaseDialog.Backdrop className={styles["dialog__backdrop"]} />
+      <BaseDialog.Backdrop forceRender className={styles["dialog__backdrop"]} />
       <BaseDialog.Popup
         className={mergeStateClassName(
-          mergeClassName(styles.dialog, size === "small" ? styles["dialog--small"] : undefined),
+          mergeClassName(styles.dialog, size === "default" ? undefined : styles[`dialog--${size}`]),
           className,
         )}
         data-theme="default"

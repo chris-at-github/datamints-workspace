@@ -12,7 +12,6 @@ import { ApiError } from "@/lib/api";
 import { formatDayDateTime } from "@/lib/date";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import {
-  loadRevisions,
   loadTicketTexts,
   restoreRevision,
   TEXT_LABELS,
@@ -20,19 +19,19 @@ import {
   type TicketTexts,
 } from "@/lib/ticket-texts";
 import type { TicketKey } from "@/lib/tickets";
-import { useLoad } from "@/lib/use-load";
+import { type LoadState, useLoad } from "@/lib/use-load";
 import { TextChange } from "@/modules/TicketEdit/TextChange";
 import styles from "./TicketDetail.module.css";
 
 export type RecentChangesProps = {
   ticket: TicketKey;
+  revisions: LoadState<TicketRevision[]>;
   // Odoo has other texts now.
   onRestore: () => void;
 };
 
 // Own changes of the last day, which can be taken back.
-export function RecentChanges({ ticket, onRestore }: RecentChangesProps) {
-  const { data: revisions = [], error, reload } = useLoad("revisions", () => loadRevisions(ticket));
+export function RecentChanges({ ticket, revisions: { data: revisions = [], error }, onRestore }: RecentChangesProps) {
   const [selected, setSelected] = useState<TicketRevision | null>(null);
 
   if (error) {
@@ -82,7 +81,6 @@ export function RecentChanges({ ticket, onRestore }: RecentChangesProps) {
               revision={selected}
               onDone={() => {
                 setSelected(null);
-                reload();
                 onRestore();
               }}
             />
@@ -138,7 +136,7 @@ function Restoration({ ticket, revision, onDone }: RestorationProps) {
         {!current && !loadError && <Loading>Loading …</Loading>}
         {isChangedSince && <Alert variant="warning">Changed in Odoo since your change. Restoring overwrites that, too.</Alert>}
         {current &&
-          revision.texts.map(({ field, text }) => <TextChange key={field} field={field} before={current[field].text} after={text} />)}
+          revision.texts.map(({ field, text }) => <TextChange key={field} label={TEXT_LABELS[field]} before={current[field].text} after={text} />)}
       </Dialog.Body>
       {Boolean(shownError) && (
         <Dialog.Error>

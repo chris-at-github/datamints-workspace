@@ -6,9 +6,18 @@ namespace App\Tests\Functional;
 
 use App\Tests\Support\ApiTestCase;
 use Doctrine\DBAL\Connection;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class TicketListTest extends ApiTestCase
 {
+    use ClockSensitiveTrait;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        self::mockTime('2026-12-03 10:00:00');
+    }
+
     public function testListHasOwnTicketsWithTheLatestActivityFirst(): void
     {
         $this->signIn('anna');
@@ -23,7 +32,7 @@ final class TicketListTest extends ApiTestCase
         $ticket = $list['tickets'][1];
         self::assertStringStartsWith('2026-12-01T10:00:00', $ticket['lastActivityAt']);
         unset($ticket['lastActivityAt']);
-        self::assertSame(['type' => 'helpdesk', 'id' => 100, 'number' => '7001', 'title' => 'Printer is offline', 'stage' => 'New', 'group' => 'Support Alpha', 'odooUrl' => 'https://odoo.test/odoo/helpdesk.ticket/100', 'available' => true], $ticket);
+        self::assertSame(['type' => 'helpdesk', 'id' => 100, 'number' => '7001', 'title' => 'Printer is offline', 'stage' => 'New', 'group' => 'Support Alpha', 'odooUrl' => 'https://odoo.test/odoo/helpdesk.ticket/100', 'available' => true, 'hasWaitingFiles' => false, 'hasUnpostedNotes' => false], $ticket);
 
         $this->signIn('ben');
         self::assertSame([], $this->get('/api/tickets')['tickets']);

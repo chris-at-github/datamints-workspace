@@ -19,6 +19,7 @@ use App\Repository\TicketFileRepository;
 use App\Repository\TicketRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
+use App\Service\Ticket\Note\OdooNoteWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,9 +32,13 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class TicketFileTransfer
 {
+    private const string NOTE = '<p>Files added</p>';
+
     public function __construct(
         private OdooAccount $odooAccount,
         private OdooFileWriter $writer,
+        private OdooNoteWriter $noteWriter,
+        private TicketFileUploader $uploader,
         private TicketFileStorage $storage,
         private TicketFileRepository $fileRepository,
         private TicketRepository $ticketRepository,
@@ -149,22 +154,13 @@ final readonly class TicketFileTransfer
                 continue;
             }
 
-            $content = $this->storage->read($file->getStorageName());
-
-            if (null === $content) {
-                $refusal ??= \sprintf('%s: The local copy is missing, add the file again.', $file->getName());
-                $this->whileTransfer($user, $ticket, $startedAt, static fn (TicketFile $file) => $file->stopTransfer(), $file);
-
-                continue;
-            }
-
             $startedAt = $this->restartTime($user, $ticket, $startedAt);
 
             try {
-                $attachmentId = $this->writer->create($client, $file->getName(), $file->getMimeType(), $content);
+                $attachmentId = $this->uploader->upload($client, $file);
                 $this->whileTransfer($user, $ticket, $startedAt, static fn (TicketFile $file) => $file->setOdooAttachmentId($attachmentId), $file);
-            } catch (OdooRejectedException $exception) {
-                $refusal ??= \sprintf('%s: %s', $file->getName(), $exception->reason);
+            } catch (ApiProblemException $exception) {
+                $refusal ??= $exception->getMessage();
                 $this->whileTransfer($user, $ticket, $startedAt, static fn (TicketFile $file) => $file->stopTransfer(), $file);
             }
         }
@@ -184,7 +180,7 @@ final readonly class TicketFileTransfer
         }
 
         try {
-            $this->writer->postNote($client, $ticket->getType(), $ticket->getOdooId(), $this->getAttachmentIds($files));
+            $this->noteWriter->post($client, $ticket->getType(), $ticket->getOdooId(), self::NOTE, $this->getAttachmentIds($files));
         } catch (OdooRejectedException $exception) {
             $this->stop($user, $ticket, $startedAt);
 

@@ -1,5 +1,5 @@
 import { ArchiveIcon, ArchiveRestoreIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useRevalidator } from "react-router";
 import { Alert } from "@/components/Alert/Alert";
 import { BackLink } from "@/components/BackLink/BackLink";
@@ -17,14 +17,16 @@ import { ticketTypeAbbreviation } from "@/components/TicketBadge/TicketBadge";
 import { useToast } from "@/components/Toast/Toast";
 import { createDraft, getDraftPath } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
-import { getEditPath } from "@/lib/ticket-texts";
+import { loadRevisions } from "@/lib/ticket-texts";
 import { getTicketPath, loadConversation, type RelatedTicket, type TicketDetails } from "@/lib/tickets";
 import { useLoad } from "@/lib/use-load";
 import { useTicketActions } from "@/lib/use-ticket-actions";
 import { RawText } from "@/modules/TicketDraft/RawText";
+import { EditTicketDialog } from "@/modules/TicketEdit/EditTicketDialog";
+import { AiHint } from "@/modules/TicketInput/AiHint";
 import { RecentChanges } from "./RecentChanges";
 import { TicketAttachments } from "./TicketAttachments";
-import { TicketConversation } from "./TicketConversation";
+import { TicketCommunication } from "./TicketCommunication";
 import { TicketDescription } from "./TicketDescription";
 
 // Only project tasks have a parent and subtasks.
@@ -39,10 +41,20 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
   const conversation = useLoad("conversation", () => loadConversation(ticket));
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  // Opened descriptions close after a restoration, they would show the old texts.
-  const [restorations, setRestorations] = useState(0);
+  // Opened descriptions close after a change, they would show the old texts.
+  const [changes, setChanges] = useState(0);
+  const [isEditing, setIsEditing] = useState(false);
+  const [hint, setHint] = useState("");
+  const editRef = useRef<HTMLButtonElement>(null);
   const canChange = ticket.added && !ticket.archived;
+  const revisions = useLoad(canChange ? "revisions" : null, () => loadRevisions(ticket));
   const name = `${ticketTypeAbbreviation(ticket.type)} ${ticket.number}`;
+
+  function handleChange() {
+    setChanges((count) => count + 1);
+    revisions.reload();
+    void revalidate();
+  }
 
   // A subtask starts as a draft.
   async function createSubtask() {
@@ -81,9 +93,9 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
               </Button>
             )}
             {canChange && (
-              <Button.Link icon={PencilIcon} to={getEditPath(ticket)}>
-                Edit
-              </Button.Link>
+              <Button ref={editRef} icon={PencilIcon} onClick={() => setIsEditing(true)}>
+                Edit …
+              </Button>
             )}
             {ticket.type === "project" && canChange && !ticket.parent && (
               <Button icon={PlusIcon} isLoading={isCreating} onClick={() => void createSubtask()}>
@@ -115,6 +127,13 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
       >
         {error !== null && <Alert variant="error">{ticketErrorMessage(error)}</Alert>}
       </DetailHeader>
+      <AiHint
+        text={hint}
+        onClose={() => {
+          setHint("");
+          editRef.current?.focus();
+        }}
+      />
       <MetaList>
         <MetaListItem term="Stage">{ticket.stage || "None"}</MetaListItem>
         {ticket.parent && (
@@ -125,7 +144,7 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
           </MetaListItem>
         )}
       </MetaList>
-      <Section key={restorations} aria-label="Descriptions">
+      <Section key={changes} aria-label="Descriptions">
         <TicketDescription ticket={ticket} field="public" heading="Description" />
         <TicketDescription ticket={ticket} field="internal" heading="Internal description" />
         {ticket.rawText && <RawText>{ticket.rawText}</RawText>}
@@ -133,10 +152,10 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
       {canChange && (
         <RecentChanges
           ticket={ticket}
+          revisions={revisions}
           onRestore={() => {
             showToast({ title: "Restored" });
-            setRestorations((count) => count + 1);
-            void revalidate();
+            handleChange();
           }}
         />
       )}
@@ -170,7 +189,18 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
         canAdd={canChange}
         onTransfer={conversation.reload}
       />
-      <TicketConversation data={conversation.data} error={conversation.error} />
+      <TicketCommunication ticket={ticket} conversation={conversation} canChange={canChange} />
+      {isEditing && (
+        <EditTicketDialog
+          ticket={ticket}
+          isConversationTooLong={conversation.data?.isTooLongForAi ?? false}
+          onChange={handleChange}
+          onClose={(feedback) => {
+            setIsEditing(false);
+            setHint(feedback ?? hint);
+          }}
+        />
+      )}
     </>
   );
 }

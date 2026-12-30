@@ -24,10 +24,11 @@ export function AlertDialogTrigger(props: AlertDialogTriggerProps) {
 export type AlertDialogPopupProps = BaseAlertDialog.Popup.Props;
 
 // Portal and backdrop are always needed, so they are part of the popup.
+// forceRender: also above another dialog, see Dialog.
 export function AlertDialogPopup({ className, ...props }: AlertDialogPopupProps) {
   return (
     <BaseAlertDialog.Portal>
-      <BaseAlertDialog.Backdrop className={styles["dialog__backdrop"]} />
+      <BaseAlertDialog.Backdrop forceRender className={styles["dialog__backdrop"]} />
       <BaseAlertDialog.Popup
         className={mergeStateClassName(mergeClassName(styles.dialog, styles["dialog--small"]), className)}
         data-theme="default"

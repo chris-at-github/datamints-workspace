@@ -1,34 +1,37 @@
 import { SaveIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { Alert } from "@/components/Alert/Alert";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
-import { TextChange } from "./TextChange";
-import type { useTextChanges } from "./use-text-changes";
 
-// Compares the texts before they are written to Odoo.
-export function SaveDialog({ changes }: { changes: ReturnType<typeof useTextChanges> }) {
-  const { base, edits, changedFields, isConfirming, isSaving, error, close, save } = changes;
+export type SaveDialogProps = {
+  open: boolean;
+  isSaving: boolean;
+  error: unknown;
+  onClose: () => void;
+  onSave: () => void;
+  // A TextChange per changed text.
+  children: ReactNode;
+};
 
+// Compares texts before they are written to Odoo.
+export function SaveDialog({ open, isSaving, error, onClose, onSave, children }: SaveDialogProps) {
   return (
-    <Dialog open={isConfirming} onOpenChange={(isOpen) => !isOpen && !isSaving && close()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && !isSaving && onClose()}>
       <Dialog.Popup>
         <Dialog.Header>
           <Dialog.Title>Save changes?</Dialog.Title>
           <Dialog.Close />
         </Dialog.Header>
-        <Dialog.Body isSingle>
-          {changedFields.map((field) => (
-            <TextChange key={field} field={field} before={base[field].text} after={edits[field]} losses={base[field].losses} />
-          ))}
-        </Dialog.Body>
+        <Dialog.Body isSingle>{children}</Dialog.Body>
         {error !== null && (
           <Dialog.Error>
             <Alert variant="error">{ticketErrorMessage(error)}</Alert>
           </Dialog.Error>
         )}
         <Dialog.Footer>
-          <Button variant="primary" icon={SaveIcon} isLoading={isSaving} onClick={() => void save()}>
+          <Button variant="primary" icon={SaveIcon} isLoading={isSaving} onClick={onSave}>
             Save
           </Button>
         </Dialog.Footer>

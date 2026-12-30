@@ -28,6 +28,11 @@
     width: min(28rem, 100% - 2 * var(--spacing-16));
   }
 
+  /* A few fields. */
+  .dialog--medium {
+    width: min(40rem, 100% - 2 * var(--spacing-16));
+  }
+
   .dialog__backdrop {
     position: fixed;
     inset: 0;

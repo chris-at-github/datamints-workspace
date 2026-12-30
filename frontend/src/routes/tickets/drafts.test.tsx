@@ -74,6 +74,8 @@ const listedTicket = {
   lastActivityAt: "2026-12-01T09:00:00+01:00",
   odooUrl: "https://odoo.example.com/odoo/project.task/8797",
   available: true,
+  hasWaitingFiles: false,
+  hasUnpostedNotes: false,
 };
 
 let api: ReturnType<typeof createFakeApi>;
@@ -85,7 +87,8 @@ beforeEach(() => {
   api.answer("GET /ticket-drafts/3", draft);
   api.answer("GET /tickets/helpdesk/103", ticket);
   api.answer("GET /tickets/helpdesk/103/files", []);
-  api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [], isTooLongForAi: false });
+  api.answer("GET /tickets/helpdesk/103/notes", []);
   api.answer("GET /tickets/helpdesk/103/revisions", []);
 });
 
@@ -276,7 +279,8 @@ it("starts a subtask only below an own main task", async () => {
   api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797", { ...task, added: false });
   api.answer("GET /tickets/project/8797/files", []);
-  api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [] });
+  api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [], isTooLongForAi: false });
+  api.answer("GET /tickets/project/8797/notes", []);
   api.answer("PUT /tickets/project/8797/entry", undefined, 204);
   api.answer("POST /ticket-drafts", { ...draft, title: "", target: null, parent }, 201);
   api.answer("GET /ticket-drafts/3", { ...draft, title: "", rawText: "", target: null, parent });

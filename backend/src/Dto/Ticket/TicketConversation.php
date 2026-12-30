@@ -13,6 +13,8 @@ final readonly class TicketConversation
     public function __construct(
         public array $messages,
         public array $attachments,
+        // The AI does not get the oldest messages.
+        public bool $isTooLongForAi,
     ) {
     }
 }

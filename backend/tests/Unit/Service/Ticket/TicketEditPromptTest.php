@@ -6,59 +6,47 @@ namespace App\Tests\Unit\Service\Ticket;
 
 use App\Dto\Ticket\SuggestionRequest;
 use App\Dto\Ticket\TicketMessage;
+use App\Dto\Ticket\TicketText;
+use App\Dto\Ticket\TicketTexts;
+use App\Enum\TicketField;
+use App\Service\Ticket\ConversationWriter;
 use App\Service\Ticket\Markdown\OdooHtmlNormalizer;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
 use App\Service\Ticket\TicketEditPrompt;
-use App\Service\Ticket\TicketTextFormat;
 use PHPUnit\Framework\TestCase;
 
 final class TicketEditPromptTest extends TestCase
 {
     private TicketEditPrompt $prompt;
 
+    private ConversationWriter $conversationWriter;
+
     protected function setUp(): void
     {
-        $this->prompt = new TicketEditPrompt(\dirname(__DIR__, 4).'/prompts/ticket-edit.md', new OdooMarkdownReader(new OdooHtmlNormalizer(), new OdooHtmlWriter()));
+        $this->conversationWriter = new ConversationWriter(new OdooMarkdownReader(new OdooHtmlNormalizer(), new OdooHtmlWriter()));
+        $this->prompt = new TicketEditPrompt(\dirname(__DIR__, 4).'/prompts/ticket-edit.md', $this->conversationWriter);
     }
 
     public function testInstructionsNameEveryPartOfTheInputAndTheAnswer(): void
     {
         $instructions = $this->prompt->getInstructions();
+        preg_match_all('~^<(\w+)>$~m', $this->createInput('Shop', []), $matches);
 
-        foreach (['hauptaufgabe', 'konversation', 'titel', 'beschreibung', 'interne_beschreibung', 'anweisung'] as $part) {
+        self::assertCount(8, $matches[1]);
+
+        foreach ($matches[1] as $part) {
             self::assertStringContainsString('<'.$part.'>', $instructions);
         }
 
-        foreach (TicketTextFormat::SCHEMA['required'] as $field) {
+        foreach (TicketEditPrompt::SCHEMA['required'] as $field) {
             self::assertStringContainsString('`'.$field.'`', $instructions);
         }
     }
 
-    public function testSendsOnlyTheTextsByDefault(): void
-    {
-        self::assertSame(<<<'INPUT'
-            <titel>
-            Login
-            </titel>
-
-            <beschreibung>
-            Text
-            </beschreibung>
-
-            <interne_beschreibung>
-            (leer)
-            </interne_beschreibung>
-
-            <anweisung>
-            Shorter
-            </anweisung>
-            INPUT, $this->prompt->createInput($this->createRequest(), null, null));
-    }
-
     public function testMarksInternalNotes(): void
     {
-        $input = $this->prompt->createInput($this->createRequest(), 'Shop', [
+        $input = $this->createInput('Shop', [
             $this->createMessage('<p>Margin is <b>low</b></p>', true),
             $this->createMessage('', false),
             $this->createMessage('<p>Any news?</p>', false),
@@ -83,20 +71,28 @@ final class TicketEditPromptTest extends TestCase
 
     public function testLeavesOutTheOldestMessagesOfALongConversation(): void
     {
-        $input = $this->prompt->createInput($this->createRequest(), null, [
+        $messages = [
             $this->createMessage('<p>Latest</p>', false),
-            $this->createMessage('<p>'.str_repeat('a', TicketEditPrompt::MAX_CONVERSATION_LENGTH).'</p>', false),
+            $this->createMessage('<p>'.str_repeat('a', ConversationWriter::MAX_LENGTH).'</p>', false),
             $this->createMessage('<p>Oldest</p>', false),
-        ]);
+        ];
+        $input = $this->createInput(null, $messages);
 
         self::assertStringContainsString('Latest', $input);
         self::assertStringNotContainsString('Oldest', $input);
-        self::assertLessThan(TicketEditPrompt::MAX_CONVERSATION_LENGTH + 500, mb_strlen($input));
+        self::assertLessThan(ConversationWriter::MAX_LENGTH + 500, mb_strlen($input));
+        self::assertTrue($this->conversationWriter->isTooLong($messages));
+        self::assertFalse($this->conversationWriter->isTooLong([$messages[0]]));
     }
 
-    private function createRequest(): SuggestionRequest
+    /**
+     * @param list<TicketMessage> $messages
+     */
+    private function createInput(?string $parentTitle, array $messages): string
     {
-        return new SuggestionRequest('Shorter', 'Login', 'Text', '');
+        $ticket = new TicketTexts(new TicketText('Login', '1', []), new TicketText('Text', '2', []), new TicketText('', '3', []));
+
+        return $this->prompt->createInput(new SuggestionRequest(TicketField::Description, 'New'), $ticket, $parentTitle, $messages);
     }
 
     private function createMessage(string $html, bool $internal): TicketMessage

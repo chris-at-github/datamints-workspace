@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\TicketEntry;
+use App\Entity\TicketFile;
+use App\Entity\TicketNote;
 use App\Entity\User;
+use App\Enum\TicketNoteState;
 use App\Enum\TicketType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -42,6 +45,25 @@ final class TicketEntryRepository extends ServiceEntityRepository
             ->setParameter('odooId', $odooId)
             ->getQuery()
             ->getOneOrNullResult();
+    }
+
+    /**
+     * Without tickets that have files or notes waiting for Odoo. Entities that are already loaded stay as they are.
+     */
+    public function archiveInactive(User $user, \DateTimeImmutable $activeSince, \DateTimeImmutable $now): void
+    {
+        $this->getEntityManager()
+            ->createQuery(\sprintf(<<<'DQL'
+                UPDATE %s entry SET entry.archivedAt = :now
+                WHERE entry.user = :user AND entry.archivedAt IS NULL AND entry.lastActivityAt < :activeSince
+                AND NOT EXISTS (SELECT file.id FROM %s file WHERE file.user = entry.user AND file.ticket = entry.ticket)
+                AND NOT EXISTS (SELECT note.id FROM %s note WHERE note.user = entry.user AND note.ticket = entry.ticket AND note.state <> :posted)
+                DQL, TicketEntry::class, TicketFile::class, TicketNote::class))
+            ->setParameter('posted', TicketNoteState::Posted)
+            ->setParameter('now', $now)
+            ->setParameter('user', $user)
+            ->setParameter('activeSince', $activeSince)
+            ->execute();
     }
 
     private function createUserQuery(User $user): QueryBuilder

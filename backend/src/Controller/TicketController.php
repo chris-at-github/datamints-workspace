@@ -8,6 +8,7 @@ use App\Dto\Odoo\OdooRecord;
 use App\Entity\User;
 use App\Enum\TicketDescriptionField;
 use App\Enum\TicketType;
+use App\Service\Ticket\TicketList;
 use App\Service\Ticket\TicketViewer;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -19,13 +20,17 @@ final class TicketController extends AbstractController
 {
     public function __construct(
         private readonly TicketViewer $viewer,
+        private readonly TicketList $ticketList,
     ) {
     }
 
     #[Route('', name: 'show')]
     public function show(#[CurrentUser] User $user, TicketType $type, int $id): JsonResponse
     {
-        return $this->json($this->viewer->getDetails($user, $type, $id));
+        $details = $this->viewer->getDetails($user, $type, $id);
+        $this->ticketList->recordVisit($user, $type, $id);
+
+        return $this->json($details);
     }
 
     #[Route('/descriptions/{field}', name: 'description')]

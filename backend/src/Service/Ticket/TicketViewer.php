@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\Ticket;
 
+use App\Dto\Odoo\OdooMessage;
 use App\Dto\Odoo\OdooRecord;
 use App\Dto\Odoo\OdooReference;
 use App\Dto\Ticket\RelatedTicket;
@@ -25,6 +26,7 @@ use App\Repository\TicketFavoriteRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
 use App\Service\Odoo\OdooConfiguration;
+use App\Service\Ticket\Note\EditableNotes;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -36,7 +38,10 @@ final readonly class TicketViewer
         private OdooAccount $odooAccount,
         private OdooConfiguration $configuration,
         private OdooTicketReader $ticketReader,
+        private OdooMessageReader $messageReader,
+        private EditableNotes $editableNotes,
         private OdooHtmlCleaner $htmlCleaner,
+        private ConversationWriter $conversationWriter,
         private TicketEntryRepository $entryRepository,
         private TicketFavoriteRepository $favoriteRepository,
         private TicketDraftRepository $draftRepository,
@@ -116,39 +121,22 @@ final readonly class TicketViewer
                 'order' => 'id asc',
             ]),
         );
-        $messages = $this->search($client, 'mail.message', [
-            'domain' => [['model', '=', $type->getModel()], ['res_id', '=', $odooId], ['message_type', 'in', ['comment', 'email']]],
-            'fields' => ['date', 'author_id', 'email_from', 'body', 'subtype_id', 'is_internal', 'attachment_ids'],
-            'order' => 'date desc, id desc',
-        ]);
-
-        return new TicketConversation([] === $messages ? [] : $this->toMessages($client, $messages, $attachments), $attachments);
-    }
-
-    /**
-     * @param list<OdooRecord>       $records
-     * @param list<TicketAttachment> $attachments
-     *
-     * @return list<TicketMessage>
-     */
-    private function toMessages(OdooClient $client, array $records, array $attachments): array
-    {
-        $internalSubtypes = array_map(
-            static fn (OdooRecord $subtype): int => $subtype->getId(),
-            $this->search($client, 'mail.message.subtype', ['domain' => [['internal', '=', true]], 'fields' => ['id']]),
-        );
-
-        return array_map(fn (OdooRecord $record): TicketMessage => new TicketMessage(
-            $record->getId(),
-            $record->getDate('date'),
-            $record->getReference('author_id')->name ?? $record->getString('email_from'),
-            $record->getBool('is_internal') || \in_array($record->getReference('subtype_id')?->id, $internalSubtypes, true),
-            $this->htmlCleaner->clean($record->getString('body')),
+        $messages = $this->messageReader->findAll($client, $type, $odooId);
+        $editableIds = $this->editableNotes->findIds($user, $messages);
+        $shown = array_map(fn (OdooMessage $message): TicketMessage => new TicketMessage(
+            $message->id,
+            $message->date,
+            $message->author,
+            $message->internal,
+            $this->htmlCleaner->clean($message->html),
             array_values(array_map(
                 static fn (TicketAttachment $attachment): string => $attachment->name,
-                array_filter($attachments, static fn (TicketAttachment $attachment): bool => \in_array($attachment->id, $record->getIds('attachment_ids'), true)),
+                array_filter($attachments, static fn (TicketAttachment $attachment): bool => \in_array($attachment->id, $message->attachmentIds, true)),
             )),
-        ), $records);
+            \in_array($message->id, $editableIds, true),
+        ), $messages);
+
+        return new TicketConversation($shown, $attachments, $this->conversationWriter->isTooLong($shown));
     }
 
     /**

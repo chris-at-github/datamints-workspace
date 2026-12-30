@@ -48,6 +48,24 @@ export function DialogDemo() {
           </Dialog.Footer>
         </Dialog.Popup>
       </Dialog>
+      <Dialog>
+        <Dialog.Trigger render={<Button />}>Open medium dialog</Dialog.Trigger>
+        <Dialog.Popup size="medium">
+          <Dialog.Header>
+            <Dialog.Title>New note</Dialog.Title>
+            <Dialog.Close />
+          </Dialog.Header>
+          <Dialog.Body isSingle>
+            <Field>
+              <Field.Label>Text</Field.Label>
+              <Field.Textarea isCompact rows={4} />
+            </Field>
+          </Dialog.Body>
+          <Dialog.Footer>
+            <Dialog.Close render={<Button variant="primary" icon={SendIcon} />}>Post</Dialog.Close>
+          </Dialog.Footer>
+        </Dialog.Popup>
+      </Dialog>
       <AlertDialog>
         <AlertDialog.Trigger>Open small dialog</AlertDialog.Trigger>
         <AlertDialog.Popup>

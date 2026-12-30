@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketFile;
+use App\Entity\TicketNote;
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
@@ -35,9 +36,32 @@ final class TicketFileRepository extends ServiceEntityRepository
     /**
      * @return list<TicketFile> in the order of the upload
      */
+    public function findOfNote(TicketNote $note): array
+    {
+        return $this->findBy(['note' => $note], ['id' => 'ASC']);
+    }
+
+    /**
+     * Without the files of notes.
+     *
+     * @return list<TicketFile> in the order of the upload
+     */
     public function findOfTicket(User $user, Ticket $ticket): array
     {
         return $this->findBy(['user' => $user, 'ticket' => $ticket], ['id' => 'ASC']);
+    }
+
+    /**
+     * @return list<int> ids of the tickets with files that are not in Odoo yet, without the files of notes
+     */
+    public function findTicketIdsOfUser(User $user): array
+    {
+        return array_values(array_map(intval(...), $this->createQueryBuilder('file')
+            ->select('DISTINCT IDENTITY(file.ticket)')
+            ->where('file.user = :user AND file.ticket IS NOT NULL')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getSingleColumnResult()));
     }
 
     /**

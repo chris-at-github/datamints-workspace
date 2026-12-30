@@ -17,6 +17,8 @@ use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Repository\TicketDraftRepository;
 use App\Repository\TicketEntryRepository;
+use App\Repository\TicketFileRepository;
+use App\Repository\TicketNoteRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooConfiguration;
 use Doctrine\ORM\EntityManagerInterface;
@@ -34,8 +36,11 @@ final readonly class TicketList
         private OdooConfiguration $configuration,
         private OdooTicketReader $ticketReader,
         private TicketStore $ticketStore,
+        private TicketArchiver $archiver,
         private TicketEntryRepository $entryRepository,
         private TicketDraftRepository $draftRepository,
+        private TicketFileRepository $fileRepository,
+        private TicketNoteRepository $noteRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -43,10 +48,11 @@ final readonly class TicketList
     }
 
     /**
-     * Refreshes the tickets from Odoo and falls back to the last known values.
+     * Archives inactive tickets, then refreshes the others from Odoo and falls back to the last known values.
      */
     public function getView(User $user, bool $archived): TicketListView
     {
+        $this->archiver->archiveInactive($user);
         $entries = $this->entryRepository->findOfUser($user, $archived);
         $tickets = array_map(static fn (TicketEntry $entry): Ticket => $entry->getTicket(), $entries);
         $refreshError = null;
@@ -59,8 +65,11 @@ final readonly class TicketList
             $available = new TicketKeys($tickets);
         }
 
+        $idsWithFiles = $this->fileRepository->findTicketIdsOfUser($user);
+        $idsWithNotes = $this->noteRepository->findTicketIdsWithUnposted($user);
+
         return new TicketListView(
-            array_map(fn (TicketEntry $entry): ListedTicket => $this->toListedTicket($entry, $available), $entries),
+            array_map(fn (TicketEntry $entry): ListedTicket => $this->toListedTicket($entry, $available, $idsWithFiles, $idsWithNotes), $entries),
             array_map(fn (TicketDraft $draft): ListedDraft => ListedDraft::fromDraft($draft, $this->clock->now()), $this->draftRepository->findOfUser($user, $archived)),
             $refreshError,
         );
@@ -118,6 +127,19 @@ final readonly class TicketList
         $this->entityManager->flush();
     }
 
+    /**
+     * A ticket that is only read regularly stays in the list, too. Looking into the archive restores nothing.
+     */
+    public function recordVisit(User $user, TicketType $type, int $odooId): void
+    {
+        $entry = $this->entryRepository->findOneOfUser($user, $type, $odooId);
+
+        if ($entry instanceof TicketEntry && !$entry->isArchived()) {
+            $entry->recordActivity($this->clock->now());
+            $this->entityManager->flush();
+        }
+    }
+
     public function remove(User $user, TicketType $type, int $odooId): void
     {
         $entry = $this->entryRepository->findOneOfUser($user, $type, $odooId);
@@ -128,12 +150,23 @@ final readonly class TicketList
         }
     }
 
-    private function toListedTicket(TicketEntry $entry, TicketKeys $available): ListedTicket
+    /**
+     * @param list<int> $idsWithFiles
+     * @param list<int> $idsWithNotes
+     */
+    private function toListedTicket(TicketEntry $entry, TicketKeys $available, array $idsWithFiles, array $idsWithNotes): ListedTicket
     {
+        $id = $entry->getTicket()->getId();
         $type = $entry->getTicket()->getType();
         $odooId = $entry->getTicket()->getOdooId();
 
-        return ListedTicket::fromEntry($entry, $this->configuration->getRecordUrl($type->getModel(), $odooId), $available->has($type, $odooId));
+        return ListedTicket::fromEntry(
+            $entry,
+            $this->configuration->getRecordUrl($type->getModel(), $odooId),
+            $available->has($type, $odooId),
+            \in_array($id, $idsWithFiles, true),
+            \in_array($id, $idsWithNotes, true),
+        );
     }
 
     /**

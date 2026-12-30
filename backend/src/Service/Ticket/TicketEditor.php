@@ -167,6 +167,15 @@ final readonly class TicketEditor
             ? throw new ApiProblemException(Response::HTTP_CONFLICT, 'ticket_archived', 'The ticket is in the archive.') : $entry;
     }
 
+    /**
+     * For changes that are not made here, e.g. a note.
+     */
+    public function recordActivity(User $user, TicketType $type, int $odooId): void
+    {
+        $this->entryRepository->findOneOfUser($user, $type, $odooId)?->recordActivity($this->clock->now());
+        $this->entityManager->flush();
+    }
+
     private function checkVersion(OdooTicketTexts $current, TicketField $field, string $hash): void
     {
         if ($current->getHash($field) !== $hash) {

@@ -31,6 +31,10 @@ export type ListedTicket = TicketKey & {
   lastActivityAt: string;
   // False if Odoo no longer returns the ticket.
   available: boolean;
+  // Files without a note that are not in Odoo yet.
+  hasWaitingFiles: boolean;
+  // Own notes that are not confirmed in Odoo.
+  hasUnpostedNotes: boolean;
 };
 
 export type TicketList = {
@@ -72,6 +76,8 @@ export type TicketMessage = {
   // Cleaned by the API.
   html: string;
   attachments: string[];
+  // An own note that can be changed here.
+  editable: boolean;
 };
 
 export type TicketAttachment = {
@@ -86,6 +92,8 @@ export type TicketAttachment = {
 export type TicketConversation = {
   messages: TicketMessage[];
   attachments: TicketAttachment[];
+  // The AI does not get the oldest messages.
+  isTooLongForAi: boolean;
 };
 
 export const getTicketKey = ({ type, id }: TicketKey) => `${type}-${id}`;

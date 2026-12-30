@@ -35,7 +35,11 @@ Farben, Schrift und Abstände beschreibt [styleguide.md](styleguide.md).
 
 **Dialoge**
 - Schließen oben rechts (`Dialog.Close` ohne Inhalt), kein „Cancel“. Hauptaktion im Footer rechts.
+- Breite: normal für zwei Spalten oder Vergleiche, `size="medium"` für wenige Felder, `AlertDialog` für Rückfragen.
 - Kopf und Footer bleiben stehen, nur der Inhalt scrollt. Auf dem Desktop am Kopf verschiebbar.
+- Höchstens zwei Dialoge übereinander, der obere mit eigenem Hintergrund. Esc schließt nur den oberen.
+- Gibt es Ungespeichertes, fragt das Schließen vorher nach (`DiscardDialog`). Während eine Anfrage läuft, bleibt der
+  Dialog offen.
 
 ## 2. App-Rahmen
 
@@ -51,6 +55,7 @@ Der Login steht ohne App-Rahmen.
 | Liste | `PageHeader` → optional `Notice` → `Tabs.Toolbar` mit `Tabs.List` → je Abschnitt `ListSection` > `ListSectionPanel` > `CardList` > `CardListItem` > `ListRow` |
 | Detail | `DetailHeader` mit `BackLink` → `MetaList` → `Section` > `Panel` mit Feldern und `ActionBar` |
 | Dialog | `Dialog.Popup` > `Dialog.Header` (`Title`, `Close`) → `Dialog.Body` (`Main`, `Aside`, `Wide`) → `Dialog.Footer` |
+| Text nach Odoo | `Dialog` mit `size="medium"` und dem Modul `TicketInput`: Textfeld, „Improve with AI“, optionale Instruction. Ein Klick schreibt, ein Widerspruch hält an |
 | Kurze Rückfrage | `AlertDialog`, nur Kopf und Footer |
 
 - Unterelemente teilen sich die Karte mit dem Eltern-Eintrag: zweite `ListRow isChild` im selben
