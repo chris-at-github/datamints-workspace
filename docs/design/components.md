@@ -99,6 +99,10 @@ Der Login steht ohne App-Rahmen.
 | `Diff` | Vergleicht zwei reine Texte, z. B. Markdown. In einem Text zum Prüfen einer eigenen Änderung, mit `headings` nebeneinander für zwei gültige Versionen, Unterschiede sind dort nur hinterlegt |
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
+Für Claude gibt es fertige Module: `ReleaseRequests` (offene Anfragen, `Choice` bei zwei Tickets mit derselben Nummer),
+`ClaudeActivity` (Protokoll auf der Ticketseite), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freigabe ist
+überall eine `CheckboxField` mit dem Text „Release for Claude“. Den Zähler neben „Tickets“ füllt `useReleaseRequests()`.
+
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.
 Bei der Planung eines Features prüfen, welche davon dazugehören:
 

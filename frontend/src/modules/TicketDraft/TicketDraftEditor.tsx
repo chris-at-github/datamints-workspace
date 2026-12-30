@@ -264,8 +264,8 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
               isDisabled={isLocked}
               onChoose={(target) => void save({ target }).catch(ignoreError)}
             />
-            {draft.rawText && (
-              <Field.Set legend="Options">
+            <Field.Set legend="Options">
+              {draft.rawText && (
                 <CheckboxField
                   checked={draft.includeRawText}
                   disabled={isLocked}
@@ -273,8 +273,15 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
                 >
                   Append the raw text, visible to the customer
                 </CheckboxField>
-              </Field.Set>
-            )}
+              )}
+              <CheckboxField
+                checked={draft.releaseTicket}
+                disabled={isLocked}
+                onCheckedChange={(releaseTicket) => void save({ releaseTicket }).catch(ignoreError)}
+              >
+                Release for Claude
+              </CheckboxField>
+            </Field.Set>
             <ComposerGroup ref={resultRef} role="group" aria-labelledby={headingId} tabIndex={-1}>
               {actionError !== null && <Alert variant="error">{ticketErrorMessage(actionError)}</Alert>}
               {draft.state === "unclear" && (

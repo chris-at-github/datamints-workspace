@@ -9,6 +9,7 @@ use App\Exception\Odoo\OdooRejectedException;
 use App\Exception\Odoo\OdooRequestException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Exception\Odoo\OdooUnreachableException;
+use App\Exception\Odoo\OdooWritingDisabledException;
 use App\Service\Odoo\OdooClient;
 use App\Service\Odoo\OdooClientFactory;
 use App\Service\Odoo\OdooConfiguration;
@@ -104,8 +105,23 @@ final class OdooClientTest extends TestCase
         yield 'answer without user' => [new MockResponse('{}'), OdooRequestException::class, 'did not return the user'];
     }
 
+    public function testOnlyReadsIfWritingIsSwitchedOff(): void
+    {
+        $httpClient = new MockHttpClient([new MockResponse(self::CONTEXT), new MockResponse('[]')]);
+        $client = new OdooClientFactory($httpClient, new OdooConfiguration('https://odoo.test'))->create(self::API_KEY);
+
+        self::assertSame([], $client->call('res.partner', 'search_read'));
+
+        try {
+            $client->call('res.partner', 'unlink', ['ids' => [1]]);
+            self::fail('An exception was expected.');
+        } catch (OdooWritingDisabledException) {
+            self::assertSame(2, $httpClient->getRequestsCount());
+        }
+    }
+
     private function createClient(MockResponse ...$responses): OdooClient
     {
-        return new OdooClientFactory(new MockHttpClient($responses), new OdooConfiguration('https://odoo.test/'))->create(self::API_KEY);
+        return new OdooClientFactory(new MockHttpClient($responses), new OdooConfiguration('https://odoo.test/', isWritingEnabled: true))->create(self::API_KEY);
     }
 }

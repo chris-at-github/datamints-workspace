@@ -25,6 +25,9 @@ final class OdooClient
     private const int MAX_DURATION_SECONDS = 30;
     private const array GATEWAY_ERRORS = [Response::HTTP_BAD_GATEWAY, Response::HTTP_SERVICE_UNAVAILABLE, Response::HTTP_GATEWAY_TIMEOUT];
 
+    // Every other method counts as writing, so a new one cannot get past the switch.
+    private const array READING_METHODS = ['default_get', 'onchange', 'read', 'search_count', 'search_read'];
+
     /** @var array<array-key, mixed>|null */
     private ?array $userContext = null;
 
@@ -33,6 +36,7 @@ final class OdooClient
         private readonly string $baseUrl,
         #[\SensitiveParameter]
         private readonly string $apiKey,
+        private readonly OdooConfiguration $configuration,
         /** @var (\Closure(): void)|null */
         private readonly ?\Closure $onRejectedKey = null,
     ) {
@@ -69,6 +73,10 @@ final class OdooClient
      */
     public function call(string $model, string $method, array $parameters = [], int $idleSeconds = self::IDLE_TIMEOUT_SECONDS): mixed
     {
+        if (!\in_array($method, self::READING_METHODS, true)) {
+            $this->configuration->requireWriting();
+        }
+
         $context = $parameters['context'] ?? [];
 
         if (!\is_array($context)) {

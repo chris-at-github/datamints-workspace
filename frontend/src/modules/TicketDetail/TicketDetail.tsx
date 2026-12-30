@@ -5,6 +5,7 @@ import { Alert } from "@/components/Alert/Alert";
 import { BackLink } from "@/components/BackLink/BackLink";
 import { Button } from "@/components/Button";
 import { CardList, CardListItem } from "@/components/CardList/CardList";
+import { CheckboxField } from "@/components/Checkbox/Checkbox";
 import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
 import { ListRow } from "@/components/ListRow/ListRow";
 import { ListSection, ListSectionPanel } from "@/components/ListSection/ListSection";
@@ -21,6 +22,7 @@ import { loadRevisions } from "@/lib/ticket-texts";
 import { getTicketPath, loadConversation, type RelatedTicket, type TicketDetails } from "@/lib/tickets";
 import { useLoad } from "@/lib/use-load";
 import { useTicketActions } from "@/lib/use-ticket-actions";
+import { ClaudeActivity } from "@/modules/ClaudeActivity/ClaudeActivity";
 import { RawText } from "@/modules/TicketDraft/RawText";
 import { EditTicketDialog } from "@/modules/TicketEdit/EditTicketDialog";
 import { AiHint } from "@/modules/TicketInput/AiHint";
@@ -28,13 +30,14 @@ import { RecentChanges } from "./RecentChanges";
 import { TicketAttachments } from "./TicketAttachments";
 import { TicketCommunication } from "./TicketCommunication";
 import { TicketDescription } from "./TicketDescription";
+import styles from "./TicketDetail.module.css";
 
 // Only project tasks have a parent and subtasks.
 const getTaskPath = ({ id }: RelatedTicket) => getTicketPath({ type: "project", id });
 
 // A ticket as Odoo has it, also one that is not in the own list.
 export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
-  const { isPending, add, archive, restore, remove } = useTicketActions();
+  const { isPending, add, setReleased, archive, restore, remove } = useTicketActions();
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
   const { showToast } = useToast();
@@ -44,6 +47,8 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
   // Opened descriptions close after a change, they would show the old texts.
   const [changes, setChanges] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
+  // The choice for "Add", afterwards the ticket itself knows.
+  const [isReleasing, setIsReleasing] = useState(true);
   const [hint, setHint] = useState("");
   const editRef = useRef<HTMLButtonElement>(null);
   const canChange = ticket.added && !ticket.archived;
@@ -88,9 +93,14 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
         actions={
           <>
             {!ticket.added && (
-              <Button variant="primary" icon={PlusIcon} disabled={isPending} onClick={() => void add(ticket)}>
+              <Button variant="primary" icon={PlusIcon} disabled={isPending} onClick={() => void add(ticket, isReleasing)}>
                 Add
               </Button>
+            )}
+            {!ticket.added && (
+              <CheckboxField className={styles.release} checked={isReleasing} disabled={isPending} onCheckedChange={setIsReleasing}>
+                Release for Claude
+              </CheckboxField>
             )}
             {canChange && (
               <Button ref={editRef} icon={PencilIcon} onClick={() => setIsEditing(true)}>
@@ -136,6 +146,17 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
       />
       <MetaList>
         <MetaListItem term="Stage">{ticket.stage || "None"}</MetaListItem>
+        {canChange && (
+          <MetaListItem term="Claude">
+            {/* Not disabled while it is saved, that would lose the focus. */}
+            <CheckboxField
+              checked={ticket.released}
+              onCheckedChange={(released) => !isPending && void setReleased(ticket, released)}
+            >
+              Release for Claude
+            </CheckboxField>
+          </MetaListItem>
+        )}
         {ticket.parent && (
           <MetaListItem term="Parent task">
             <Link to={getTaskPath(ticket.parent)} lang="de">
@@ -190,6 +211,7 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
         onTransfer={conversation.reload}
       />
       <TicketCommunication ticket={ticket} conversation={conversation} canChange={canChange} />
+      <ClaudeActivity ticket={ticket} />
       {isEditing && (
         <EditTicketDialog
           ticket={ticket}

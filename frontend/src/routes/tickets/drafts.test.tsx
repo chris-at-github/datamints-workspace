@@ -19,6 +19,7 @@ const draft: TicketDraft = {
   description: "Kim called.",
   internalDescription: "",
   includeRawText: false,
+  releaseTicket: true,
   target: { type: "helpdesk", id: 5, name: "Support Alpha", customer: "" },
   parent: null,
   archived: false,
@@ -60,6 +61,7 @@ const ticket: TicketDetails = {
   subtasks: [],
   added: true,
   archived: false,
+  released: false,
   favorite: false,
   rawText: "Kim called.",
 };
@@ -87,6 +89,7 @@ beforeEach(() => {
   api.answer("GET /ticket-drafts/3", draft);
   api.answer("GET /tickets/helpdesk/103", ticket);
   api.answer("GET /tickets/helpdesk/103/files", []);
+  api.answer("GET /tickets/helpdesk/103/mcp-calls", []);
   api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/helpdesk/103/notes", []);
   api.answer("GET /tickets/helpdesk/103/revisions", []);
@@ -279,6 +282,7 @@ it("starts a subtask only below an own main task", async () => {
   api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797", { ...task, added: false });
   api.answer("GET /tickets/project/8797/files", []);
+  api.answer("GET /tickets/project/8797/mcp-calls", []);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/project/8797/notes", []);
   api.answer("PUT /tickets/project/8797/entry", undefined, 204);

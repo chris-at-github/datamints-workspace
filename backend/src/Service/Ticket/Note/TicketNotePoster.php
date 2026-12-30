@@ -16,6 +16,7 @@ use App\Repository\TicketFileRepository;
 use App\Repository\TicketNoteRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\File\OdooFileWriter;
 use App\Service\Ticket\File\TicketFileStorage;
 use App\Service\Ticket\File\TicketFileUploader;
@@ -35,6 +36,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class TicketNotePoster
 {
     public function __construct(
+        private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooNoteWriter $noteWriter,
         private OdooFileWriter $fileWriter,
@@ -59,6 +61,7 @@ final readonly class TicketNotePoster
      */
     public function post(User $user, int $id): void
     {
+        $this->configuration->requireWriting();
         $note = $this->notes->get($user, $id);
         $ticket = $note->getTicket();
         $now = $this->clock->now();

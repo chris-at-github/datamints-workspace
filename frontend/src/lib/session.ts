@@ -10,6 +10,8 @@ export type Profile = {
   timeZone: string | null;
   // "rejected": Odoo no longer accepts the key, e.g. because it has expired.
   odooKeyStatus: "missing" | "valid" | "rejected";
+  // False if this instance may only read from Odoo.
+  odooWritingEnabled: boolean;
 };
 
 // State of the history entry of the login page. It is not part of the URL, so a link cannot set it

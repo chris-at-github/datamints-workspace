@@ -48,13 +48,34 @@ final class TicketEntryRepository extends ServiceEntityRepository
     }
 
     /**
+     * @return list<TicketEntry> the latest activity first
+     */
+    public function findReleased(User $user, ?string $number = null, ?TicketType $type = null): array
+    {
+        $query = $this->createUserQuery($user)
+            ->andWhere('entry.releasedAt IS NOT NULL')
+            ->orderBy('entry.lastActivityAt', \SortDirection::Descending)
+            ->addOrderBy('entry.id', \SortDirection::Descending);
+
+        if (null !== $number) {
+            $query->andWhere('ticket.number = :number')->setParameter('number', $number);
+        }
+
+        if ($type instanceof TicketType) {
+            $query->andWhere('ticket.type = :type')->setParameter('type', $type);
+        }
+
+        return array_values($query->getQuery()->getResult());
+    }
+
+    /**
      * Without tickets that have files or notes waiting for Odoo. Entities that are already loaded stay as they are.
      */
     public function archiveInactive(User $user, \DateTimeImmutable $activeSince, \DateTimeImmutable $now): void
     {
         $this->getEntityManager()
             ->createQuery(\sprintf(<<<'DQL'
-                UPDATE %s entry SET entry.archivedAt = :now
+                UPDATE %s entry SET entry.archivedAt = :now, entry.releasedAt = NULL
                 WHERE entry.user = :user AND entry.archivedAt IS NULL AND entry.lastActivityAt < :activeSince
                 AND NOT EXISTS (SELECT file.id FROM %s file WHERE file.user = entry.user AND file.ticket = entry.ticket)
                 AND NOT EXISTS (SELECT note.id FROM %s note WHERE note.user = entry.user AND note.ticket = entry.ticket AND note.state <> :posted)

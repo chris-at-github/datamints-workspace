@@ -16,6 +16,7 @@ use App\Exception\Odoo\OdooRejectedException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\Markdown\FormattingLossDetector;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
@@ -30,6 +31,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class TicketNoteEditor
 {
     public function __construct(
+        private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooMessageReader $messageReader,
         private OdooNoteWriter $noteWriter,
@@ -59,6 +61,7 @@ final readonly class TicketNoteEditor
      */
     public function change(User $user, TicketType $type, int $odooId, int $messageId, PostedNoteChange $change): void
     {
+        $this->configuration->requireWriting();
         $this->ticketEditor->getEditableEntry($user, $type, $odooId);
         $client = $this->odooAccount->createClient($user);
         $note = $this->read($client, $user, $type, $odooId, $messageId);

@@ -6,6 +6,8 @@ import { Dialog } from "@/components/Dialog";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { defer } from "@/lib/defer";
 import { getTicketPath, loadTicketList } from "@/lib/tickets";
+import { NotificationNotice } from "@/modules/NotificationNotice/NotificationNotice";
+import { ReleaseRequests } from "@/modules/ReleaseRequests/ReleaseRequests";
 import { NewDraftDialog } from "@/modules/TicketDraft/NewDraftDialog";
 import { TicketFinder } from "@/modules/TicketFinder/TicketFinder";
 import { TicketList } from "@/modules/TicketList/TicketList";
@@ -42,6 +44,8 @@ export default function Tickets({ loaderData: { list } }: Route.ComponentProps) 
           </>
         }
       />
+      <NotificationNotice />
+      <ReleaseRequests />
       <TicketList list={list} label="Your tickets" emptyText="No tickets in your list." />
     </>
   );

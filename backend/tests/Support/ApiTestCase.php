@@ -16,6 +16,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
  */
 abstract class ApiTestCase extends WebTestCase
 {
+    protected const array INITIALIZATION = ['protocolVersion' => '2025-06-18', 'capabilities' => [], 'clientInfo' => ['name' => 'test', 'version' => '1.0.0']];
+
     protected KernelBrowser $client;
     protected FakeOdoo $odoo;
     protected FakeAi $ai;
@@ -60,6 +62,55 @@ abstract class ApiTestCase extends WebTestCase
     protected function send(string $method, string $path, ?array $data = null): void
     {
         $this->client->request($method, $path, server: ['CONTENT_TYPE' => 'application/json'], content: null === $data ? null : json_encode($data, \JSON_THROW_ON_ERROR));
+    }
+
+    protected function createToken(): string
+    {
+        $this->send('POST', '/api/me/mcp-token');
+        self::assertResponseStatusCodeSame(201);
+
+        return $this->json()['token'];
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<mixed>
+     */
+    protected function callTool(string $token, string $tool, array $arguments = []): array
+    {
+        $this->callMcp($token, 'initialize', self::INITIALIZATION);
+        $session = $this->client->getResponse()->headers->get('Mcp-Session-Id');
+
+        return $this->callMcp($token, 'tools/call', ['name' => $tool, 'arguments' => (object) $arguments], $session);
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     *
+     * @return array<mixed>
+     */
+    protected function callMcp(string $token, string $method, array $parameters, ?string $session = null): array
+    {
+        $this->requestMcp($token, $method, $parameters, $session);
+        self::assertResponseIsSuccessful();
+        $answer = $this->json();
+        self::assertArrayHasKey('result', $answer, (string) json_encode($answer));
+
+        return $answer['result'];
+    }
+
+    /**
+     * @param array<string, mixed> $parameters
+     */
+    protected function requestMcp(?string $token, string $method, array $parameters, ?string $session = null): void
+    {
+        $this->client->request('POST', '/api/mcp', server: array_filter([
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json, text/event-stream',
+            'HTTP_AUTHORIZATION' => null === $token ? null : 'Bearer '.$token,
+            'HTTP_MCP_SESSION_ID' => $session,
+        ], static fn (?string $value): bool => null !== $value), content: json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $parameters], \JSON_THROW_ON_ERROR));
     }
 
     protected function upload(string $path, string $name = 'notes.txt', string $content = 'Some notes'): void

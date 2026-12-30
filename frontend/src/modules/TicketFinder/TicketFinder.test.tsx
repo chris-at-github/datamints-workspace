@@ -135,6 +135,20 @@ it("adds a ticket and marks a favorite without closing", async () => {
   expect(screen.getByRole("button", { name: "HD 5218 is in your list" })).toBeInTheDocument();
 });
 
+it("releases added tickets for Claude unless switched off", async () => {
+  api.answer("PUT /tickets/helpdesk/7001/entry", undefined, 204);
+  api.answer("PUT /tickets/project/8797/entry", undefined, 204);
+  await openFinder({ onAdded: vi.fn() });
+  await userEvent.click(await screen.findByRole("button", { name: "Add HD 5218" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Release for Claude" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Add .*8797$/ }));
+
+  await waitFor(() =>
+    expect(api.requests).toContainEqual({ name: "PUT /tickets/project/8797/entry", body: { released: false } }),
+  );
+  expect(api.requests).toContainEqual({ name: "PUT /tickets/helpdesk/7001/entry", body: { released: true } });
+});
+
 it("only picks without a list to add to", async () => {
   await openFinder();
 

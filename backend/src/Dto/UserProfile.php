@@ -16,11 +16,13 @@ final readonly class UserProfile
         public ?string $language,
         public ?string $timeZone,
         public OdooKeyStatus $odooKeyStatus,
+        // False if this instance may only read from Odoo.
+        public bool $odooWritingEnabled,
     ) {
     }
 
-    public static function fromUser(User $user): self
+    public static function fromUser(User $user, bool $isWritingEnabled): self
     {
-        return new self($user->getId(), $user->getName(), $user->getEmail(), $user->getLanguage(), $user->getTimeZone(), $user->getOdooKeyStatus());
+        return new self($user->getId(), $user->getName(), $user->getEmail(), $user->getLanguage(), $user->getTimeZone(), $user->getOdooKeyStatus(), $isWritingEnabled);
     }
 }

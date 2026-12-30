@@ -11,6 +11,7 @@ let api: ReturnType<typeof createFakeApi>;
 
 beforeEach(() => {
   api = createFakeApi();
+  api.answer("GET /me/mcp-token", { exists: false, createdAt: null, lastUsedAt: null });
 });
 
 function renderSettings(odooKeyStatus: string, path = "/settings") {

@@ -24,6 +24,8 @@ final readonly class TicketDetails
         // Whether the ticket is in the user's list, archived tickets included.
         public bool $added,
         public bool $archived,
+        // For the Claude of the user.
+        public bool $released,
         public bool $favorite,
         // The text the user created the ticket from, null for all other tickets.
         public ?string $rawText,

@@ -13,6 +13,7 @@ use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiUsageLog;
+use App\Service\Odoo\OdooConfiguration;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,6 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class TicketTextAssistant
 {
     public function __construct(
+        private OdooConfiguration $configuration,
         private AiClient $aiClient,
         private AiUsageLog $usageLog,
         private TicketEditPrompt $prompt,
@@ -36,6 +38,7 @@ final readonly class TicketTextAssistant
      */
     public function suggest(User $user, TicketType $type, int $odooId, SuggestionRequest $request): SuggestedTexts
     {
+        $this->configuration->requireWriting();
         $this->editor->getEditableEntry($user, $type, $odooId);
         $ticket = $this->editor->getTexts($user, $type, $odooId);
 

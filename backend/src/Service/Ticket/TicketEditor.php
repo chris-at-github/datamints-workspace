@@ -26,6 +26,7 @@ use App\Repository\TicketEntryRepository;
 use App\Repository\TicketRevisionRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\Markdown\FormattingLossDetector;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
@@ -43,6 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class TicketEditor
 {
     public function __construct(
+        private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooTicketReader $ticketReader,
         private OdooTicketWriter $ticketWriter,
@@ -80,6 +82,7 @@ final readonly class TicketEditor
      */
     public function change(User $user, TicketType $type, int $odooId, TicketTextsChange $change): void
     {
+        $this->configuration->requireWriting();
         $entry = $this->getEditableEntry($user, $type, $odooId);
         $client = $this->odooAccount->createClient($user);
         $current = $this->ticketReader->getTexts($client, $type, $odooId);
@@ -133,6 +136,7 @@ final readonly class TicketEditor
      */
     public function restore(User $user, TicketType $type, int $odooId, int $revisionId, RestorationRequest $request): void
     {
+        $this->configuration->requireWriting();
         $entry = $this->getEditableEntry($user, $type, $odooId);
         $this->revisionRepository->deleteExpired($this->clock->now());
         $revision = array_find(

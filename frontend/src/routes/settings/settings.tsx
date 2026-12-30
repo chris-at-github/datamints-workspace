@@ -13,6 +13,7 @@ import { useToast } from "@/components/Toast/Toast";
 import { apiRequest } from "@/lib/api";
 import { errorMessage } from "@/lib/error-message";
 import { useProfile } from "@/lib/use-profile";
+import { ClaudeToken } from "@/modules/ClaudeToken/ClaudeToken";
 import type { Route } from "./+types/settings";
 import styles from "./settings.module.css";
 
@@ -126,6 +127,7 @@ export default function Settings() {
           </fetcher.Form>
         </Panel>
       </Section>
+      <ClaudeToken />
     </>
   );
 }

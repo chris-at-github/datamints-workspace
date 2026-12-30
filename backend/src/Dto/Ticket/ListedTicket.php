@@ -27,6 +27,8 @@ final readonly class ListedTicket
         public bool $hasWaitingFiles,
         // Own notes that are not confirmed in Odoo.
         public bool $hasUnpostedNotes,
+        // For the Claude of the user.
+        public bool $released,
     ) {
     }
 
@@ -34,6 +36,6 @@ final readonly class ListedTicket
     {
         $ticket = $entry->getTicket();
 
-        return new self($ticket->getType(), $ticket->getOdooId(), $ticket->getNumber(), $ticket->getTitle(), $ticket->getStage(), $ticket->getTicketGroup()?->getName() ?? '', $odooUrl, $entry->getLastActivityAt(), $available, $hasWaitingFiles, $hasUnpostedNotes);
+        return new self($ticket->getType(), $ticket->getOdooId(), $ticket->getNumber(), $ticket->getTitle(), $ticket->getStage(), $ticket->getTicketGroup()?->getName() ?? '', $odooUrl, $entry->getLastActivityAt(), $available, $hasWaitingFiles, $hasUnpostedNotes, $entry->isReleased());
     }
 }

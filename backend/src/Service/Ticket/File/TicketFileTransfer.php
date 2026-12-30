@@ -19,6 +19,7 @@ use App\Repository\TicketFileRepository;
 use App\Repository\TicketRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\Note\OdooNoteWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -35,6 +36,7 @@ final readonly class TicketFileTransfer
     private const string NOTE = '<p>Files added</p>';
 
     public function __construct(
+        private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooFileWriter $writer,
         private OdooNoteWriter $noteWriter,
@@ -53,6 +55,7 @@ final readonly class TicketFileTransfer
      */
     public function transfer(User $user, TicketType $type, int $odooId): FileTransferResult
     {
+        $this->configuration->requireWriting();
         $ticket = $this->ticketRepository->findByOdooId($type, $odooId);
         $files = $ticket instanceof Ticket ? $this->fileRepository->findOfTicket($user, $ticket) : [];
 

@@ -24,6 +24,8 @@ final readonly class TicketDraftDetails
         public string $description,
         public string $internalDescription,
         public bool $includeRawText,
+        // Whether the ticket is released for Claude once it exists.
+        public bool $releaseTicket,
         public ?DraftGroup $target,
         // The parent task of a subtask, which has no target of its own.
         public ?TicketReference $parent,
@@ -54,6 +56,7 @@ final readonly class TicketDraftDetails
             $draft->getDescription(),
             $draft->getInternalDescription(),
             $draft->includesRawText(),
+            $draft->releasesTicket(),
             $draft->getTargetGroup() instanceof TicketGroup ? DraftGroup::fromGroup($draft->getTargetGroup()) : null,
             $draft->getParent() instanceof Ticket ? TicketReference::fromTicket($draft->getParent()) : null,
             $draft->isArchived(),

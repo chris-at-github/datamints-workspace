@@ -40,6 +40,10 @@ class TicketDraft
     #[ORM\Column]
     private bool $includeRawText = false;
 
+    // Whether the ticket is released for the Claude of the user once it exists.
+    #[ORM\Column]
+    private bool $releaseTicket = true;
+
     // Notes of the AI for the author, never sent to Odoo.
     #[ORM\Column(type: Types::TEXT, length: self::TEXT_LENGTH)]
     private string $aiFeedback = '';
@@ -106,6 +110,7 @@ class TicketDraft
         $this->internalDescription = $change->internalDescription ?? $this->internalDescription;
         $this->changedSinceAi = $this->changedSinceAi || (null !== $this->previousTexts && !$this->getTexts()->equals($before));
         $this->includeRawText = $change->includeRawText ?? $this->includeRawText;
+        $this->releaseTicket = $change->releaseTicket ?? $this->releaseTicket;
         $this->targetGroup = $targetGroup ?? $this->targetGroup;
 
         if (true === $change->archived) {
@@ -283,6 +288,11 @@ class TicketDraft
     public function includesRawText(): bool
     {
         return $this->includeRawText;
+    }
+
+    public function releasesTicket(): bool
+    {
+        return $this->releaseTicket;
     }
 
     public function getTargetGroup(): ?TicketGroup

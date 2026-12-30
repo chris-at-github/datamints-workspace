@@ -36,6 +36,6 @@ final readonly class OdooClientFactory
             throw new OdooMalformedKeyException('The Odoo API key contains invalid characters, e.g. a space or a line break.');
         }
 
-        return new OdooClient($this->httpClient, $baseUrl, $apiKey, $onRejectedKey);
+        return new OdooClient($this->httpClient, $baseUrl, $apiKey, $this->configuration, $onRejectedKey);
     }
 }

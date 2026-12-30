@@ -23,6 +23,7 @@ const ticket: TicketDetails = {
   subtasks: [],
   added: true,
   archived: false,
+  released: false,
   favorite: false,
   rawText: null,
 };
@@ -55,6 +56,7 @@ beforeEach(() => {
   api.answer("GET /me", profile);
   api.answer(`GET ${PATH}`, ticket);
   api.answer(`GET ${PATH}/files`, []);
+  api.answer(`GET ${PATH}/mcp-calls`, []);
   api.answer(`GET ${PATH}/conversation`, { messages: [], attachments: [], isTooLongForAi: false });
   api.answer(`GET ${PATH}/notes`, []);
   api.answer(`GET ${PATH}/revisions`, []);

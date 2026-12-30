@@ -21,6 +21,7 @@ use App\Repository\TicketDraftRepository;
 use App\Repository\TicketFileRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
@@ -36,12 +37,14 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class TicketCreator
 {
     public function __construct(
+        private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooTicketDefaults $defaults,
         private OdooTicketWriter $ticketWriter,
         private OdooTicketReader $ticketReader,
         private OdooHtmlWriter $htmlWriter,
         private TicketList $ticketList,
+        private TicketReleases $releases,
         private TicketDrafts $drafts,
         private TicketDraftLock $lock,
         private TicketDraftRepository $draftRepository,
@@ -60,6 +63,7 @@ final readonly class TicketCreator
      */
     public function create(User $user, int $draftId): CreatedTicket
     {
+        $this->configuration->requireWriting();
         $draft = $this->drafts->get($user, $draftId);
         $client = $this->odooAccount->createClient($user);
 
@@ -95,6 +99,7 @@ final readonly class TicketCreator
      */
     public function link(User $user, int $draftId, int $odooId): CreatedTicket
     {
+        $this->configuration->requireWriting();
         $matches = $this->findMatches($user, $draftId);
 
         if (!array_any($matches, static fn (TicketReference $match): bool => $match->id === $odooId)) {
@@ -281,7 +286,14 @@ final readonly class TicketCreator
             throw new ApiProblemException(Response::HTTP_BAD_GATEWAY, 'ticket_not_read', 'The ticket was created, but could not be read from Odoo.', $exception);
         }
 
-        $createdTicket = $this->ticketList->addOdooTicket($draft->getUser(), $ticket);
+        $entry = $this->ticketList->addOdooTicket($draft->getUser(), $ticket);
+        $createdTicket = $entry->getTicket();
+
+        // A linked ticket can already be in the archive.
+        if ($draft->releasesTicket() && !$entry->isArchived()) {
+            $this->releases->release($entry);
+        }
+
         $draft->setTicket($createdTicket);
 
         // They wait there for their own transfer, which does not touch the draft.

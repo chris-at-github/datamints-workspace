@@ -20,6 +20,7 @@ use App\Exception\Odoo\OdooMissingKeyException;
 use App\Exception\Odoo\OdooTwoFactorException;
 use App\Exception\Odoo\OdooUnauthorizedException;
 use App\Exception\Odoo\OdooUnreachableException;
+use App\Exception\Odoo\OdooWritingDisabledException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpException;
@@ -44,6 +45,7 @@ final class ApiProblemException extends HttpException
             $exception instanceof OdooMissingKeyException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_missing'],
             $exception instanceof OdooUnauthorizedException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_rejected'],
             $exception instanceof OdooForeignKeyException => [Response::HTTP_UNPROCESSABLE_ENTITY, 'odoo_key_of_other_user'],
+            $exception instanceof OdooWritingDisabledException => [Response::HTTP_FORBIDDEN, 'odoo_writing_disabled'],
             $exception instanceof OdooUnreachableException => [Response::HTTP_SERVICE_UNAVAILABLE, 'odoo_unreachable'],
             $exception instanceof OdooConfigurationException => [Response::HTTP_INTERNAL_SERVER_ERROR, 'odoo_not_configured'],
             default => [Response::HTTP_BAD_GATEWAY, 'odoo_error'],

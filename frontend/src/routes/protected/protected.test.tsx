@@ -109,3 +109,10 @@ it("shows the error page for other errors", async () => {
 
   expect(await screen.findByRole("heading", { name: "Something went wrong" })).toBeInTheDocument();
 });
+
+it("tells on every page that the instance may not write to Odoo", async () => {
+  api.answer("GET /me", { ...profile, odooWritingEnabled: false });
+  renderApp("/public-data");
+
+  expect(await screen.findByText("Writing to Odoo is switched off.")).toBeInTheDocument();
+});

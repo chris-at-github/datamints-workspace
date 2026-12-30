@@ -34,4 +34,5 @@ export const profile = {
   language: "de_DE",
   timeZone: "Europe/Berlin",
   odooKeyStatus: "valid",
+  odooWritingEnabled: true,
 };

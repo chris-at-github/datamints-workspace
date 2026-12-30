@@ -40,7 +40,7 @@ final class LoginTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertIsInt($profile['id']);
         unset($profile['id']);
-        $expected = ['name' => 'Anna Example', 'email' => null, 'language' => 'de_DE', 'timeZone' => 'Europe/Berlin', 'odooKeyStatus' => 'missing'];
+        $expected = ['name' => 'Anna Example', 'email' => null, 'language' => 'de_DE', 'timeZone' => 'Europe/Berlin', 'odooKeyStatus' => 'missing', 'odooWritingEnabled' => true];
         self::assertSame($expected, $profile);
         self::assertSame(['session-of-anna'], $this->odoo->endedSessions);
 

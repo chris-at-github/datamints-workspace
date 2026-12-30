@@ -19,6 +19,7 @@ final readonly class TicketDraftChange
         #[Assert\Length(max: TicketDraftRequest::MAX_TEXT_LENGTH)]
         public ?string $internalDescription = null,
         public ?bool $includeRawText = null,
+        public ?bool $releaseTicket = null,
         #[Assert\Valid]
         public ?TicketDraftTarget $target = null,
         public ?bool $archived = null,

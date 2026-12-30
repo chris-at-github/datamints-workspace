@@ -110,6 +110,10 @@ final class FakeOdoo
             return $this->losesWriteAnswer ? throw new TransportException('Idle timeout reached') : $response;
         }
 
+        if ('/json/2/ir.attachment/read' === $path) {
+            return $this->answerWithKey($options['headers'], fn (array $user): array => $this->records->search('ir.attachment', ['domain' => [['id', 'in', $body['ids']]], 'fields' => $body['fields']], $user['id']));
+        }
+
         if (1 === preg_match('~^/json/2/([a-z.]+)/(search_read|search_count)$~', $path, $matches) && isset($this->records->models[$matches[1]])) {
             return $this->answerWithKey($options['headers'], function (array $user) use ($matches, $body): array|int {
                 $records = $this->records->search($matches[1], $body, $user['id']);

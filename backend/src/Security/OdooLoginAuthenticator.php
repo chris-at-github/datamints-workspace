@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Service\Odoo\OdooAccount;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Odoo\OdooPasswordChecker;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -34,6 +35,7 @@ final class OdooLoginAuthenticator extends AbstractAuthenticator
     public function __construct(
         private readonly OdooPasswordChecker $passwordChecker,
         private readonly OdooAccount $odooAccount,
+        private readonly OdooConfiguration $configuration,
         private readonly SerializerInterface $serializer,
         private readonly LoggerInterface $logger,
     ) {
@@ -63,7 +65,7 @@ final class OdooLoginAuthenticator extends AbstractAuthenticator
         $user = $token->getUser();
         \assert($user instanceof User);
 
-        return JsonResponse::fromJsonString($this->serializer->serialize(UserProfile::fromUser($user), 'json'));
+        return JsonResponse::fromJsonString($this->serializer->serialize(UserProfile::fromUser($user, $this->configuration->isWritingEnabled), 'json'));
     }
 
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception): JsonResponse

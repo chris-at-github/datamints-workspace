@@ -40,6 +40,8 @@ export type TicketDraft = DraftTexts & {
   rawText: string;
   // Whether the ticket gets the raw text below its description.
   includeRawText: boolean;
+  // Whether the ticket is released for Claude once it exists.
+  releaseTicket: boolean;
   // Helpdesk team or project; a subtask has none, it belongs to the project of its parent.
   target: { type: TicketType; id: number; name: string; customer: string } | null;
   parent: TicketReference | null;
@@ -57,6 +59,7 @@ export type TicketDraft = DraftTexts & {
 
 export type DraftChange = Partial<DraftTexts> & {
   includeRawText?: boolean;
+  releaseTicket?: boolean;
   target?: TicketKey;
   archived?: boolean;
 };

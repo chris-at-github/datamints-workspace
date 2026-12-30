@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Odoo;
 
 use App\Exception\Odoo\OdooConfigurationException;
+use App\Exception\Odoo\OdooWritingDisabledException;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 final readonly class OdooConfiguration
@@ -14,6 +15,8 @@ final readonly class OdooConfiguration
         private string $url,
         #[Autowire(env: 'ODOO_DATABASE')]
         private string $database = '',
+        #[Autowire(env: 'bool:ODOO_WRITING_ENABLED')]
+        public bool $isWritingEnabled = false,
     ) {
     }
 
@@ -44,6 +47,19 @@ final readonly class OdooConfiguration
         }
 
         return $this->database;
+    }
+
+    /**
+     * Everything that writes calls this first. The client refuses the call too, but by then a state could have changed or
+     * the AI could have been asked.
+     *
+     * @throws OdooWritingDisabledException
+     */
+    public function requireWriting(): void
+    {
+        if (!$this->isWritingEnabled) {
+            throw new OdooWritingDisabledException('Writing to Odoo is switched off.');
+        }
     }
 
     /**

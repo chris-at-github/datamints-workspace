@@ -73,6 +73,7 @@ final readonly class TicketViewer
             array_map(RelatedTicket::fromSubtask(...), $subtasks),
             $entry instanceof TicketEntry,
             $entry instanceof TicketEntry && $entry->isArchived(),
+            $entry instanceof TicketEntry && $entry->isReleased(),
             $this->favoriteRepository->findOneOfUser($user, $type, $odooId) instanceof TicketFavorite,
             '' === $rawText ? null : $rawText,
         );

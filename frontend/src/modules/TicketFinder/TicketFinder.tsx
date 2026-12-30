@@ -1,6 +1,7 @@
 import { FolderIcon, KeyboardIcon, LifeBuoyIcon, StarIcon, UserCheckIcon } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { Alert } from "@/components/Alert/Alert";
+import { CheckboxField } from "@/components/Checkbox/Checkbox";
 import { Dialog } from "@/components/Dialog";
 import type { IconComponent } from "@/components/Icon/Icon";
 import { NavigationButton, NavigationGroup } from "@/components/Navigation/Navigation";
@@ -69,6 +70,8 @@ function FinderContent({ title, onPick, onAdded }: TicketFinderProps) {
   const [changes, setChanges] = useState<ReadonlyMap<string, TicketRow>>(new Map());
   const [pending, setPending] = useState<ReadonlySet<string>>(new Set());
   const [error, setError] = useState<unknown>(null);
+  // Not stored, a release is a decision for these tickets.
+  const [isReleasing, setIsReleasing] = useState(true);
   // "#" only switches to the number as the first key after opening.
   const hasTypedRef = useRef(false);
 
@@ -120,7 +123,7 @@ function FinderContent({ title, onPick, onAdded }: TicketFinderProps) {
   }
 
   async function add(ticket: TicketRow) {
-    if (await change(ticket, { added: true }, () => addTicket(ticket))) {
+    if (await change(ticket, { added: true }, () => addTicket(ticket, isReleasing))) {
       onAdded?.(ticket);
     }
   }
@@ -165,6 +168,15 @@ function FinderContent({ title, onPick, onAdded }: TicketFinderProps) {
           {view === "number" && <NumberPanel actions={actions} />}
         </PickerContent>
       </Picker>
+      {onAdded && (
+        <Dialog.Footer>
+          <Dialog.FooterStart>
+            <CheckboxField checked={isReleasing} onCheckedChange={setIsReleasing}>
+              Release for Claude
+            </CheckboxField>
+          </Dialog.FooterStart>
+        </Dialog.Footer>
+      )}
     </>
   );
 }

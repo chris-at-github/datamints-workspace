@@ -22,6 +22,7 @@ const listed: ListedTicket = {
   available: true,
   hasWaitingFiles: false,
   hasUnpostedNotes: false,
+  released: false,
 };
 
 const task: TicketDetails = {
@@ -36,6 +37,7 @@ const task: TicketDetails = {
   subtasks: [{ id: 8801, number: "8801", title: "Build the header", stage: "Open" }],
   added: true,
   archived: false,
+  released: false,
   favorite: false,
   rawText: null,
 };
@@ -63,6 +65,8 @@ beforeEach(() => {
   api.answer("GET /tickets/project/8797/notes", []);
   api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797/files", []);
+  api.answer("GET /tickets/project/8797/mcp-calls", []);
+  api.answer("GET /tickets/project/8801/mcp-calls", []);
   api.answer("GET /tickets/project/8801/files", []);
   api.answer("GET /tickets/project/8801", subtask);
   api.answer("GET /tickets/project/8801/conversation", { messages: [], attachments: [], isTooLongForAi: false });
@@ -210,7 +214,47 @@ it("only views a subtask until it is added", async () => {
   await userEvent.click(screen.getByRole("button", { name: "Add" }));
 
   expect(await screen.findByRole("button", { name: "Remove" })).toBeInTheDocument();
-  expect(requestNames()).toContain("PUT /tickets/project/8801/entry");
+  expect(api.requests).toContainEqual({ name: "PUT /tickets/project/8801/entry", body: { released: true } });
+});
+
+it("releases a ticket for Claude and ends the release", async () => {
+  api.answer("PATCH /tickets/project/8797/entry", undefined, 204);
+  renderPage("/tickets/project/8797");
+  const release = await screen.findByRole("checkbox", { name: "Release for Claude" });
+  expect(release).not.toBeChecked();
+
+  api.answer("GET /tickets/project/8797", { ...task, released: true });
+  await userEvent.click(release);
+  await waitFor(() => expect(release).toBeChecked());
+  expect(api.requests).toContainEqual({ name: "PATCH /tickets/project/8797/entry", body: { released: true } });
+
+  api.answer("GET /tickets/project/8797", task);
+  await userEvent.click(release);
+  await waitFor(() => expect(release).not.toBeChecked());
+  expect(api.requests).toContainEqual({ name: "PATCH /tickets/project/8797/entry", body: { released: false } });
+});
+
+it("shows what Claude did with the ticket", async () => {
+  api.answer("GET /tickets/project/8797/mcp-calls", [
+    { id: 3, tool: "read_ticket", result: "ok", createdAt: "2026-12-02T09:00:00+01:00" },
+    { id: 2, tool: "read_ticket", result: "odoo_unreachable", createdAt: "2026-12-01T10:00:00+01:00" },
+    { id: 1, tool: "request_ticket_release", result: "pending", createdAt: "2026-12-01T09:00:00+01:00" },
+  ]);
+  renderPage("/tickets/project/8797");
+  await userEvent.click(await screen.findByText("Claude activity"));
+
+  const [, read, failed, request] = screen.getAllByRole("row");
+  expect(within(read).getByText("Read the ticket")).toBeInTheDocument();
+  expect(within(read).getByText("Done")).toBeInTheDocument();
+  expect(within(failed).getByText("Odoo does not respond. Try again in a moment.")).toBeInTheDocument();
+  expect(within(request).getByText("Request sent")).toBeInTheDocument();
+});
+
+it("marks released tickets in the list", async () => {
+  api.answer("GET /tickets", { tickets: [{ ...listed, released: true }], drafts: [], refreshError: null });
+  renderPage("/tickets");
+
+  expect(await screen.findByText("Released for Claude")).toBeInTheDocument();
 });
 
 it("reads a description only when it is opened", async () => {

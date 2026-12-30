@@ -35,6 +35,8 @@ export type ListedTicket = TicketKey & {
   hasWaitingFiles: boolean;
   // Own notes that are not confirmed in Odoo.
   hasUnpostedNotes: boolean;
+  // For the Claude of the user.
+  released: boolean;
 };
 
 export type TicketList = {
@@ -62,6 +64,8 @@ export type TicketDetails = TicketKey & {
   subtasks: RelatedTicket[];
   added: boolean;
   archived: boolean;
+  // For the Claude of the user.
+  released: boolean;
   favorite: boolean;
   // The text the user created the ticket from.
   rawText: string | null;
@@ -112,11 +116,15 @@ export const loadDescription = (ticket: TicketKey, field: "public" | "internal")
 
 export const loadConversation = (ticket: TicketKey) => apiRequest<TicketConversation>(`${getTicketEndpoint(ticket)}/conversation`);
 
-// Also restores an archived ticket.
-export const addTicket = (ticket: TicketKey) => apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "PUT" });
+// Also restores an archived ticket. Released tickets can be read by Claude.
+export const addTicket = (ticket: TicketKey, released: boolean) =>
+  apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "PUT", body: { released } });
 
 export const setTicketArchived = (ticket: TicketKey, archived: boolean) =>
   apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "PATCH", body: { archived } });
+
+export const setTicketReleased = (ticket: TicketKey, released: boolean) =>
+  apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "PATCH", body: { released } });
 
 export const removeTicket = (ticket: TicketKey) => apiRequest<void>(`${getTicketEndpoint(ticket)}/entry`, { method: "DELETE" });
 

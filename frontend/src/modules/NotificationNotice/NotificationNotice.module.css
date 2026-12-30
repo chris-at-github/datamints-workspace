@@ -1,0 +1,4 @@
+/* First element of the page, the page header below brings its own spacing. */
+.notice {
+  margin-block: var(--container-spacing-x) 0;
+}

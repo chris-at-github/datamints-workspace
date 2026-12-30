@@ -25,6 +25,7 @@ final class TicketDetailsTest extends ApiTestCase
             'subtasks' => [['id' => 7010, 'number' => '7010', 'title' => 'Payment form', 'stage' => 'Backlog']],
             'added' => false,
             'archived' => false,
+            'released' => false,
             'favorite' => false,
             'rawText' => null,
         ], $this->get('/api/tickets/project/7001'));

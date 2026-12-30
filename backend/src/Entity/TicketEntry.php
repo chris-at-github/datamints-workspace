@@ -26,6 +26,10 @@ class TicketEntry
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $archivedAt = null;
 
+    // Since when the Claude of the user may read and change the ticket.
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $releasedAt = null;
+
     public function __construct(
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -39,9 +43,27 @@ class TicketEntry
         $this->lastActivityAt = $addedAt;
     }
 
+    /**
+     * Ends the release. Restoring does not bring it back.
+     */
     public function archive(\DateTimeImmutable $now): void
     {
         $this->archivedAt ??= $now;
+        $this->releasedAt = null;
+    }
+
+    public function release(\DateTimeImmutable $now): void
+    {
+        if ($this->isArchived()) {
+            throw new \LogicException('An archived ticket cannot be released.');
+        }
+
+        $this->releasedAt ??= $now;
+    }
+
+    public function endRelease(): void
+    {
+        $this->releasedAt = null;
     }
 
     public function restore(\DateTimeImmutable $now): void
@@ -85,5 +107,10 @@ class TicketEntry
     public function isArchived(): bool
     {
         return $this->archivedAt instanceof \DateTimeImmutable;
+    }
+
+    public function isReleased(): bool
+    {
+        return $this->releasedAt instanceof \DateTimeImmutable;
     }
 }

@@ -15,6 +15,7 @@ use App\Exception\Odoo\OdooException;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiUsageLog;
 use App\Service\Odoo\OdooAccount;
+use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\OdooTicketReader;
 use App\Service\Ticket\TicketEditor;
 use App\Service\Ticket\TicketViewer;
@@ -25,6 +26,7 @@ use App\Service\Ticket\TicketViewer;
 final readonly class TicketNoteAssistant
 {
     public function __construct(
+        private OdooConfiguration $configuration,
         private AiClient $aiClient,
         private AiUsageLog $usageLog,
         private TicketNotePrompt $prompt,
@@ -42,6 +44,7 @@ final readonly class TicketNoteAssistant
      */
     public function suggest(User $user, TicketType $type, int $odooId, NoteSuggestionRequest $request): SuggestedNote
     {
+        $this->configuration->requireWriting();
         $this->editor->getEditableEntry($user, $type, $odooId);
         $input = $this->prompt->createInput(
             $request,

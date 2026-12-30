@@ -37,6 +37,7 @@ final readonly class TicketList
         private OdooTicketReader $ticketReader,
         private TicketStore $ticketStore,
         private TicketArchiver $archiver,
+        private TicketReleases $releases,
         private TicketEntryRepository $entryRepository,
         private TicketDraftRepository $draftRepository,
         private TicketFileRepository $fileRepository,
@@ -76,19 +77,23 @@ final readonly class TicketList
     }
 
     /**
-     * Adds a ticket or restores it from the archive.
+     * Adds a ticket or restores it from the archive. Without a release an existing one stays.
      *
      * @throws ApiProblemException if the ticket does not exist or the user may not read it
      * @throws OdooException
      */
-    public function add(User $user, TicketType $type, int $odooId): void
+    public function add(User $user, TicketType $type, int $odooId, bool $released): void
     {
         $entry = $this->entryRepository->findOneOfUser($user, $type, $odooId);
 
         if ($entry instanceof TicketEntry) {
             $entry->restore($this->clock->now());
         } else {
-            $this->addOdooTicket($user, $this->ticketReader->get($this->odooAccount->createClient($user), $type, $odooId));
+            $entry = $this->addOdooTicket($user, $this->ticketReader->get($this->odooAccount->createClient($user), $type, $odooId));
+        }
+
+        if ($released) {
+            $this->releases->release($entry);
         }
 
         $this->entityManager->flush();
@@ -97,17 +102,19 @@ final readonly class TicketList
     /**
      * Adds a ticket that was just read from Odoo.
      */
-    public function addOdooTicket(User $user, OdooTicket $odooTicket): Ticket
+    public function addOdooTicket(User $user, OdooTicket $odooTicket): TicketEntry
     {
         $ticket = $this->ticketStore->saveTicket($odooTicket);
+        $entry = $this->entryRepository->findOneOfUser($user, $odooTicket->type, $odooTicket->odooId);
 
-        if (!$this->entryRepository->findOneOfUser($user, $odooTicket->type, $odooTicket->odooId) instanceof TicketEntry) {
-            $this->entityManager->persist(new TicketEntry($user, $ticket, $this->clock->now()));
+        if (!$entry instanceof TicketEntry) {
+            $entry = new TicketEntry($user, $ticket, $this->clock->now());
+            $this->entityManager->persist($entry);
         }
 
         $this->entityManager->flush();
 
-        return $ticket;
+        return $entry;
     }
 
     /**

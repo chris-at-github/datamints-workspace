@@ -1,4 +1,4 @@
-import { addTicket, removeTicket, setTicketArchived, type TicketKey } from "./tickets";
+import { addTicket, removeTicket, setTicketArchived, setTicketReleased, type TicketKey } from "./tickets";
 import { useListChange } from "./use-list-change";
 
 // Changes the tickets in the own list.
@@ -7,7 +7,11 @@ export function useTicketActions() {
 
   const restore = (ticket: TicketKey) => run(() => setTicketArchived(ticket, false), { title: "Restored" });
 
-  const add = (ticket: TicketKey) => run(() => addTicket(ticket), { title: "Added to your list" });
+  const add = (ticket: TicketKey, released: boolean) =>
+    run(() => addTicket(ticket, released), { title: "Added to your list" });
+
+  const setReleased = (ticket: TicketKey, released: boolean) =>
+    run(() => setTicketReleased(ticket, released), { title: released ? "Released for Claude" : "Release ended" });
 
   const archive = (ticket: TicketKey) =>
     run(() => setTicketArchived(ticket, true), {
@@ -15,7 +19,7 @@ export function useTicketActions() {
       action: { children: "Undo", onClick: () => void restore(ticket) },
     });
 
-  // Undo brings an archived ticket back to the archive.
+  // Undo brings an archived ticket back to the archive, but never a release.
   const remove = (ticket: TicketKey, wasArchived = false) =>
     run(() => removeTicket(ticket), {
       title: "Removed from your list",
@@ -24,7 +28,7 @@ export function useTicketActions() {
         onClick: () =>
           void run(
             async () => {
-              await addTicket(ticket);
+              await addTicket(ticket, false);
 
               if (wasArchived) {
                 await setTicketArchived(ticket, true);
@@ -35,5 +39,5 @@ export function useTicketActions() {
       },
     });
 
-  return { isPending, add, archive, restore, remove };
+  return { isPending, add, setReleased, archive, restore, remove };
 }

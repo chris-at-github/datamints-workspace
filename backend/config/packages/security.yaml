@@ -7,6 +7,14 @@ security:
                 property: odooId
 
     firewalls:
+        # Only knows the personal token, so the session of the browser does not count here and the token nowhere else.
+        mcp:
+            pattern: ^/api/mcp$
+            stateless: true
+            provider: users
+            access_token:
+                token_handler: App\Security\McpTokenHandler
+            entry_point: App\Security\ApiEntryPoint
         main:
             lazy: true
             provider: users

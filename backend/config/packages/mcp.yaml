@@ -1,0 +1,12 @@
+mcp:
+    servers:
+        workspace:
+            name: '%env(MCP_SERVER_NAME)%'
+            version: '0.1.0'
+            instructions: '%env(file:resolve:MCP_INSTRUCTIONS_FILE)%'
+            http:
+                path: /api/mcp
+                # Protects local servers without a login from foreign web pages. Here every call needs a token.
+                allowed_hosts: false
+            registry:
+                tools: ['App\Mcp\']

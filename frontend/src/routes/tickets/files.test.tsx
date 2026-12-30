@@ -20,6 +20,7 @@ const draft: TicketDraft = {
   description: "",
   internalDescription: "",
   includeRawText: false,
+  releaseTicket: true,
   target: { type: "helpdesk", id: 5, name: "Support Alpha", customer: "" },
   parent: null,
   archived: false,
@@ -43,6 +44,7 @@ const ticket: TicketDetails = {
   subtasks: [],
   added: true,
   archived: false,
+  released: false,
   favorite: false,
   rawText: null,
 };
@@ -61,6 +63,7 @@ beforeEach(() => {
   api.answer("GET /tickets/helpdesk/103/files", []);
   api.answer("POST /tickets/helpdesk/103/files", waiting, 201);
   api.answer(TRANSFER, { files: [], refusal: null });
+  api.answer("GET /tickets/helpdesk/103/mcp-calls", []);
   api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/helpdesk/103/notes", []);
   api.answer("GET /tickets/helpdesk/103/revisions", []);
@@ -151,6 +154,7 @@ it("opens the ticket when its files did not arrive and transfers them again", as
 it("transfers a file of a ticket right away and shows it", async () => {
   renderPage("/tickets/helpdesk/103");
   const input = await screen.findByLabelText("Files");
+  api.answer("GET /tickets/helpdesk/103/mcp-calls", []);
   api.answer("GET /tickets/helpdesk/103/conversation", {
     messages: [],
     attachments: [{ id: 9, name: "notes.txt", mimeType: "text/plain", size: 10, url: "https://odoo.example.com/web/content/9" }],

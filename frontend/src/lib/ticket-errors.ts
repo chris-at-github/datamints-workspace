@@ -4,6 +4,7 @@ import { errorMessage } from "./error-message";
 const MESSAGES: Record<string, string> = {
   odoo_key_missing: "Your Odoo API key is missing.",
   odoo_key_rejected: "Odoo no longer accepts your API key.",
+  odoo_writing_disabled: "Writing to Odoo is switched off.",
   odoo_unreachable: "Odoo does not respond. Try again in a moment.",
   ticket_not_found: "Odoo has no such ticket, or you may not read it.",
   group_not_found: "Odoo has no such team or project, or you may not read it.",
@@ -23,6 +24,7 @@ const MESSAGES: Record<string, string> = {
   parent_is_subtask: "A subtask cannot have subtasks.",
   parent_without_project: "The parent task belongs to no project.",
   ticket_archived: "The ticket is in the archive.",
+  release_request_not_found: "The request has expired or was already answered.",
   ticket_changed: "The ticket was changed in Odoo meanwhile.",
   text_too_long: "The description is too long to be changed here.",
   formatting_loss: "The change would lose formatting. Close the dialog and try again.",

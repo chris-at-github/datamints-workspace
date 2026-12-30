@@ -67,3 +67,9 @@
   color: var(--theme-text-muted);
   font-size: var(--font-size-small);
 }
+
+/* Next to "Add". */
+.release {
+  align-self: center;
+  margin-inline: var(--spacing-8);
+}
