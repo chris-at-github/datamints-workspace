@@ -26,6 +26,16 @@ const draft: TicketDraft = {
   reopenableAt: null,
   ticket: null,
   files: [],
+  aiFeedback: "",
+  canUndoAi: false,
+};
+
+const prepared: TicketDraft = {
+  ...draft,
+  description: "Prepared text",
+  internalDescription: "Prepared internally",
+  aiFeedback: "The deadline is missing.",
+  canUndoAi: true,
 };
 
 const listedDraft = {
@@ -136,6 +146,7 @@ it("creates a draft from a title or a raw text", async () => {
   expect(changes()).toEqual([]);
 
   await userEvent.type(screen.getByRole("textbox", { name: /Raw text/ }), "Kim called.");
+  await userEvent.click(screen.getByRole("checkbox", { name: "Prepare the raw text with AI" }));
   await userEvent.click(screen.getByRole("button", { name: "Create draft" }));
 
   expect(await screen.findByRole("heading", { level: 1, name: "Login fails" })).toBeInTheDocument();
@@ -291,4 +302,129 @@ it("leads a created draft to its ticket", async () => {
 
   expect(await screen.findByRole("link", { name: /Open HD 9103 in Odoo/ })).toBeInTheDocument();
   expect(screen.getByText("Raw text")).toBeInTheDocument();
+});
+
+it("prepares a new draft right away, but only once", async () => {
+  api.answer("POST /ticket-drafts", draft, 201);
+  api.answer("POST /ticket-drafts/3/preparation", prepared);
+  renderPage("/tickets");
+  await userEvent.click(await screen.findByRole("button", { name: "New ticket …" }));
+  await userEvent.type(await screen.findByRole("textbox", { name: /Raw text/ }), "Kim called.");
+  await userEvent.click(screen.getByRole("button", { name: "Create draft" }));
+
+  expect(await screen.findByText("The deadline is missing.")).toBeInTheDocument();
+  expect(await findDescription()).toHaveValue("Prepared text");
+  expect(changes()).toEqual([
+    { name: "POST /ticket-drafts", body: { title: "", rawText: "Kim called." } },
+    { name: "POST /ticket-drafts/3/preparation", body: { instruction: "" } },
+  ]);
+});
+
+it("does not prepare a new draft without a raw text", async () => {
+  api.answer("POST /ticket-drafts", draft, 201);
+  renderPage("/tickets");
+  await userEvent.click(await screen.findByRole("button", { name: "New ticket …" }));
+  await userEvent.type(await screen.findByRole("textbox", { name: "Title" }), "Login fails");
+  await userEvent.click(screen.getByRole("button", { name: "Create draft" }));
+
+  expect(await screen.findByRole("button", { name: "Prepare with AI" })).toBeEnabled();
+  expect(changes().map(({ name }) => name)).toEqual(["POST /ticket-drafts"]);
+});
+
+it("saves open changes before the AI works and locks the draft meanwhile", async () => {
+  let finish = () => {};
+  api.answer("PATCH /ticket-drafts/3", { ...draft, description: "Kim called. Twice." });
+  api.answer("POST /ticket-drafts/3/preparation", prepared);
+  renderPage("/tickets/drafts/3");
+  await userEvent.type(await findDescription(), " Twice.");
+  const fetchFake = fetch;
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/preparation")) {
+      await new Promise<void>((resolve) => {
+        finish = resolve;
+      });
+    }
+
+    return fetchFake(url, init);
+  });
+  await userEvent.click(screen.getByRole("button", { name: "Prepare with AI" }));
+
+  expect(await screen.findByText("Preparing the draft …")).toBeInTheDocument();
+  expect(await findDescription()).toHaveAttribute("readonly");
+  expect(screen.getByRole("button", { name: "Create in Odoo" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
+  expect(changes()).toEqual([{ name: "PATCH /ticket-drafts/3", body: { description: "Kim called. Twice." } }]);
+
+  act(() => finish());
+  await waitFor(async () => expect(await findDescription()).toHaveValue("Prepared text"));
+  expect(await findDescription()).not.toHaveAttribute("readonly");
+  expect(screen.getByRole("button", { name: "Create in Odoo" })).toBeEnabled();
+});
+
+it("shows the answer of the AI over a text that was typed back", async () => {
+  api.answer("POST /ticket-drafts/3/preparation", prepared);
+  renderPage("/tickets/drafts/3");
+  await userEvent.type(await findDescription(), "x{Backspace}");
+  await userEvent.click(screen.getByRole("button", { name: "Prepare with AI" }));
+
+  await waitFor(async () => expect(await findDescription()).toHaveValue("Prepared text"));
+  expect(changes().map(({ name }) => name)).toEqual(["POST /ticket-drafts/3/preparation"]);
+});
+
+it("refines with an instruction, which stays after an error", async () => {
+  api.fail("POST /ticket-drafts/3/preparation", 503, "ai_unavailable");
+  renderPage("/tickets/drafts/3");
+  const instruction = await screen.findByRole("textbox", { name: "Instruction" });
+  const refine = screen.getByRole("button", { name: "Refine" });
+  expect(refine).toBeDisabled();
+
+  await userEvent.type(instruction, "Shorter");
+  await userEvent.click(refine);
+  expect(await screen.findByRole("alert")).toHaveTextContent("The AI does not respond. Try again in a moment.");
+  expect(screen.getByRole("group", { name: "AI preparation" })).toHaveFocus();
+  expect(instruction).toHaveValue("Shorter");
+  expect(await findDescription()).toHaveValue("Kim called.");
+
+  api.answer("POST /ticket-drafts/3/preparation", { ...prepared, aiFeedback: "" });
+  await userEvent.click(refine);
+  expect(await screen.findByText("No open points.")).toBeInTheDocument();
+  expect(instruction).toHaveValue("");
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(changes().at(-1)).toEqual({ name: "POST /ticket-drafts/3/preparation", body: { instruction: "Shorter" } });
+});
+
+it("shows the newer texts if the answer of the AI was discarded", async () => {
+  api.fail("POST /ticket-drafts/3/preparation", 409, "draft_changed");
+  renderPage("/tickets/drafts/3");
+  const prepare = await screen.findByRole("button", { name: "Prepare with AI" });
+  api.answer("GET /ticket-drafts/3", { ...draft, description: "From the second tab" });
+  await userEvent.click(prepare);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("The draft was changed meanwhile");
+  expect(await findDescription()).toHaveValue("From the second tab");
+});
+
+it("needs a text or an instruction", async () => {
+  api.answer("GET /ticket-drafts/3", { ...draft, rawText: "", description: "" });
+  renderPage("/tickets/drafts/3");
+
+  expect(await screen.findByRole("button", { name: "Prepare with AI" })).toBeDisabled();
+  expect(screen.getByText("Raw text or description missing")).toBeInTheDocument();
+  await userEvent.type(screen.getByRole("textbox", { name: "Instruction" }), "Describe a login page");
+  expect(screen.getByRole("button", { name: "Refine" })).toBeEnabled();
+});
+
+it("undoes the AI change and asks if that would lose changes", async () => {
+  api.answer("GET /ticket-drafts/3", prepared);
+  api.fail("DELETE /ticket-drafts/3/preparation", 409, "changed_since_ai");
+  api.answer("DELETE /ticket-drafts/3/preparation?discardChanges=1", draft);
+  renderPage("/tickets/drafts/3");
+  await userEvent.click(await screen.findByRole("button", { name: "Undo AI change" }));
+
+  const question = within(await screen.findByRole("alertdialog", { name: "Undo the AI change?" }));
+  await userEvent.click(question.getByRole("button", { name: "Undo" }));
+
+  await waitFor(async () => expect(await findDescription()).toHaveValue("Kim called."));
+  expect(screen.queryByRole("button", { name: "Undo AI change" })).not.toBeInTheDocument();
+  expect(screen.queryByText("The deadline is missing.")).not.toBeInTheDocument();
 });

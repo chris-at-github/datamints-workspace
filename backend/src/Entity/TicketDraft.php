@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Dto\Ticket\PreparedTexts;
 use App\Dto\Ticket\TicketDraftChange;
+use App\Dto\Ticket\TicketDraftTexts;
 use App\Enum\TicketDraftState;
 use App\Enum\TicketType;
 use App\Repository\TicketDraftRepository;
@@ -37,6 +39,19 @@ class TicketDraft
 
     #[ORM\Column]
     private bool $includeRawText = false;
+
+    // Notes of the AI for the author, never sent to Odoo.
+    #[ORM\Column(type: Types::TEXT, length: self::TEXT_LENGTH)]
+    private string $aiFeedback = '';
+
+    /** @var array{title: string, description: string, internalDescription: string, feedback: string}|null */
+    // From before the last AI run, null if there is nothing to undo.
+    #[ORM\Column(nullable: true)]
+    private ?array $previousTexts = null;
+
+    // Whether a text was changed by hand since the last AI run. An undo would lose the change.
+    #[ORM\Column]
+    private bool $changedSinceAi = false;
 
     // Not used for a subtask, it belongs to the project of its parent.
     #[ORM\ManyToOne]
@@ -85,9 +100,11 @@ class TicketDraft
      */
     public function change(TicketDraftChange $change, ?TicketGroup $targetGroup, \DateTimeImmutable $now): void
     {
+        $before = $this->getTexts();
         $this->title = $change->title ?? $this->title;
         $this->description = $change->description ?? $this->description;
         $this->internalDescription = $change->internalDescription ?? $this->internalDescription;
+        $this->changedSinceAi = $this->changedSinceAi || (null !== $this->previousTexts && !$this->getTexts()->equals($before));
         $this->includeRawText = $change->includeRawText ?? $this->includeRawText;
         $this->targetGroup = $targetGroup ?? $this->targetGroup;
 
@@ -100,6 +117,45 @@ class TicketDraft
         if (false === $change->archived) {
             $this->archivedAt = null;
         }
+    }
+
+    /**
+     * Takes over the texts of the AI and keeps the current ones for an undo.
+     */
+    public function prepare(PreparedTexts $prepared, \DateTimeImmutable $now): void
+    {
+        $this->previousTexts = [
+            'title' => $this->title,
+            'description' => $this->description,
+            'internalDescription' => $this->internalDescription,
+            'feedback' => $this->aiFeedback,
+        ];
+        $this->title = $prepared->texts->title;
+        $this->description = $prepared->texts->description;
+        $this->internalDescription = $prepared->texts->internalDescription;
+        $this->aiFeedback = $prepared->feedback;
+        $this->changedSinceAi = false;
+        $this->lastActivityAt = $now;
+    }
+
+    /**
+     * @return bool false if there is nothing to undo
+     */
+    public function undoPreparation(\DateTimeImmutable $now): bool
+    {
+        if (null === $this->previousTexts) {
+            return false;
+        }
+
+        $this->title = $this->previousTexts['title'];
+        $this->description = $this->previousTexts['description'];
+        $this->internalDescription = $this->previousTexts['internalDescription'];
+        $this->aiFeedback = $this->previousTexts['feedback'];
+        $this->previousTexts = null;
+        $this->changedSinceAi = false;
+        $this->lastActivityAt = $now;
+
+        return true;
     }
 
     /**
@@ -202,6 +258,26 @@ class TicketDraft
     public function getInternalDescription(): string
     {
         return $this->internalDescription;
+    }
+
+    public function getTexts(): TicketDraftTexts
+    {
+        return new TicketDraftTexts($this->title, $this->description, $this->internalDescription);
+    }
+
+    public function getAiFeedback(): string
+    {
+        return $this->aiFeedback;
+    }
+
+    public function canUndoPreparation(): bool
+    {
+        return null !== $this->previousTexts;
+    }
+
+    public function isChangedSinceAi(): bool
+    {
+        return $this->changedSinceAi;
     }
 
     public function includesRawText(): bool

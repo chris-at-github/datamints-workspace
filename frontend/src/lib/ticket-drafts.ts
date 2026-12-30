@@ -49,6 +49,10 @@ export type TicketDraft = DraftTexts & {
   reopenableAt: string | null;
   ticket: TicketReference | null;
   files: WaitingFile[];
+  // Notes of the AI for the author, e.g. missing information; never sent to Odoo.
+  aiFeedback: string;
+  // Whether the texts from before the last AI run can be restored.
+  canUndoAi: boolean;
 };
 
 export type DraftChange = Partial<DraftTexts> & {
@@ -65,6 +69,7 @@ export type CreatedTicket = TicketKey & {
 // Limits of the API.
 export const MAX_TITLE_LENGTH = 500;
 export const MAX_TEXT_LENGTH = 200_000;
+export const MAX_INSTRUCTION_LENGTH = 10_000;
 
 export const UNTITLED = "Untitled draft";
 
@@ -79,6 +84,15 @@ export const loadDraft = (id: number) => apiRequest<TicketDraft>(endpoint(id));
 
 export const changeDraft = (id: number, change: DraftChange) =>
   apiRequest<TicketDraft>(endpoint(id), { method: "PATCH", body: change });
+
+// Lets the AI structure the texts, or refine them with an instruction.
+export const prepareDraft = (id: number, instruction = "") =>
+  apiRequest<TicketDraft>(`${endpoint(id)}/preparation`, { method: "POST", body: { instruction } });
+
+// Restores the texts from before the last AI run. Refused with "changed_since_ai" if that would lose
+// changes made by hand since then.
+export const undoPreparation = (id: number, discardChanges: boolean) =>
+  apiRequest<TicketDraft>(`${endpoint(id)}/preparation${discardChanges ? "?discardChanges=1" : ""}`, { method: "DELETE" });
 
 export const deleteDraft = (id: number) => apiRequest<void>(endpoint(id), { method: "DELETE" });
 

@@ -13,3 +13,8 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.feedback {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

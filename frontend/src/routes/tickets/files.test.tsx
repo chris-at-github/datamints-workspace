@@ -27,6 +27,8 @@ const draft: TicketDraft = {
   reopenableAt: null,
   ticket: null,
   files: [],
+  aiFeedback: "",
+  canUndoAi: false,
 };
 
 const ticket: TicketDetails = {

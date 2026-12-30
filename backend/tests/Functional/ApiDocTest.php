@@ -22,6 +22,7 @@ final class ApiDocTest extends WebTestCase
         '/api/ticket-drafts/{id}/files',
         '/api/ticket-drafts/{id}/lock',
         '/api/ticket-drafts/{id}/matches',
+        '/api/ticket-drafts/{id}/preparation',
         '/api/ticket-drafts/{id}/ticket',
         '/api/ticket-files/{id}',
         '/api/ticket-finder/favorites',

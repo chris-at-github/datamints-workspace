@@ -34,6 +34,8 @@ final readonly class TicketDraftDetails
         // The created ticket.
         public ?TicketReference $ticket,
         public array $files,
+        public string $aiFeedback,
+        public bool $canUndoAi,
     ) {
     }
 
@@ -59,6 +61,8 @@ final readonly class TicketDraftDetails
             TicketDraftState::Unclear === $state ? $draft->getCreationEndsAt() : null,
             $draft->getTicket() instanceof Ticket ? TicketReference::fromTicket($draft->getTicket()) : null,
             array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $files),
+            $draft->getAiFeedback(),
+            $draft->canUndoPreparation(),
         );
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventListener;
 
+use App\Exception\Ai\AiException;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
@@ -19,6 +20,10 @@ final class ApiProblemListener
 
         if ($exception instanceof OdooException) {
             $exception = ApiProblemException::fromOdoo($exception);
+        }
+
+        if ($exception instanceof AiException) {
+            $exception = ApiProblemException::fromAi($exception);
         }
 
         if ($exception instanceof ApiProblemException) {

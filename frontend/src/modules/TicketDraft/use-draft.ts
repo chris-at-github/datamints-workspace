@@ -28,6 +28,13 @@ export function useDraft(initialDraft: TicketDraft) {
     setEdits(next);
   }
 
+  // For new texts from the API, e.g. of the AI. An edit could still lie over them, even one that was
+  // typed back to the saved text.
+  function replaceTexts(next: TicketDraft) {
+    replaceDraft(next);
+    replaceEdits({});
+  }
+
   function edit(field: keyof DraftTexts, value: string) {
     mayLeaveRef.current = false;
     replaceEdits({ ...editsRef.current, [field]: value });
@@ -105,6 +112,7 @@ export function useDraft(initialDraft: TicketDraft) {
     save,
     saveTexts,
     replaceDraft,
+    replaceTexts,
     // The draft is gone, so there is nothing left to save.
     discard: () => {
       mayLeaveRef.current = true;

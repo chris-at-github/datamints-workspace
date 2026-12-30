@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 namespace App\Exception;
 
+use App\Exception\Ai\AiAccessDeniedException;
+use App\Exception\Ai\AiAnswerException;
+use App\Exception\Ai\AiConfigurationException;
+use App\Exception\Ai\AiException;
+use App\Exception\Ai\AiRefusedException;
+use App\Exception\Ai\AiUnavailableException;
 use App\Exception\Odoo\OdooConfigurationException;
 use App\Exception\Odoo\OdooException;
 use App\Exception\Odoo\OdooExternalUserException;
@@ -45,6 +51,23 @@ final class ApiProblemException extends HttpException
 
         // The message of an unexpected Odoo error is only meant for the log.
         $detail = 'odoo_error' === $code ? 'Odoo answered with an error.' : $exception->getMessage();
+
+        return new self($status, $code, $detail, $exception);
+    }
+
+    public static function fromAi(AiException $exception): self
+    {
+        [$status, $code] = match (true) {
+            $exception instanceof AiConfigurationException => [Response::HTTP_SERVICE_UNAVAILABLE, 'ai_not_configured'],
+            $exception instanceof AiUnavailableException => [Response::HTTP_SERVICE_UNAVAILABLE, 'ai_unavailable'],
+            $exception instanceof AiAccessDeniedException => [Response::HTTP_BAD_GATEWAY, 'ai_access_denied'],
+            $exception instanceof AiRefusedException => [Response::HTTP_BAD_GATEWAY, 'ai_refused'],
+            $exception instanceof AiAnswerException => [Response::HTTP_BAD_GATEWAY, 'ai_answer_invalid'],
+            default => [Response::HTTP_BAD_GATEWAY, 'ai_error'],
+        };
+
+        // The message of an unexpected error is only meant for the log.
+        $detail = 'ai_error' === $code ? 'The AI answered with an error.' : $exception->getMessage();
 
         return new self($status, $code, $detail, $exception);
     }

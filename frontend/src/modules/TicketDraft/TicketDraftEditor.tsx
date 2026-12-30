@@ -32,11 +32,13 @@ import { getTicketPath } from "@/lib/tickets";
 import { useFileUpload } from "@/modules/TicketFiles/use-file-upload";
 import { DeleteDraft } from "./DeleteDraft";
 import { DraftFiles } from "./DraftFiles";
+import { DraftPreparation } from "./DraftPreparation";
 import { DraftTarget } from "./DraftTarget";
 import { MarkdownField } from "./MarkdownField";
 import { RawText } from "./RawText";
 import { UnclearDraft } from "./UnclearDraft";
 import { useDraft } from "./use-draft";
+import { usePreparation } from "./use-preparation";
 
 const WARNINGS: Record<CreatedTicket["warnings"][number], string> = {
   sale_line_missing: "Check the sale order line in Odoo.",
@@ -56,7 +58,8 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
   const { showToast } = useToast();
-  const { draft, error: saveError, edit, save, saveTexts, replaceDraft, discard } = useDraft(initialDraft);
+  const { draft, error: saveError, edit, save, saveTexts, replaceDraft, replaceTexts, discard } = useDraft(initialDraft);
+  const preparation = usePreparation({ draft, saveTexts, replaceTexts });
   // Apart from the draft: the answer to a save could be older than an upload.
   const [files, setFiles] = useState(initialDraft.files);
   const upload = useFileUpload((file) => uploadDraftFile(initialDraft.id, file));
@@ -74,7 +77,8 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
   }, [failures]);
 
   const isOpen = draft.state === "open";
-  const isLocked = !isOpen || isPending;
+  const isBusy = isPending || preparation.run !== null;
+  const isLocked = !isOpen || isBusy;
 
   // E.g. an old link: the draft has become a ticket.
   if (draft.ticket) {
@@ -187,14 +191,14 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
             <>
               <Button
                 icon={draft.archived ? ArchiveRestoreIcon : ArchiveIcon}
-                disabled={isPending}
+                disabled={isBusy}
                 onClick={() => void setArchived(!draft.archived).catch(ignoreError)}
               >
                 {draft.archived ? "Restore" : "Archive"}
               </Button>
               <DeleteDraft
                 trigger={
-                  <Button variant="ghost" icon={Trash2Icon} disabled={isPending}>
+                  <Button variant="ghost" icon={Trash2Icon} disabled={isBusy}>
                     Delete
                   </Button>
                 }
@@ -241,6 +245,7 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
         </Panel>
         {draft.rawText && <RawText>{draft.rawText}</RawText>}
       </Section>
+      {isOpen && <DraftPreparation draft={draft} isDisabled={isPending} preparation={preparation} />}
       <DraftFiles
         files={files}
         upload={upload}
@@ -315,7 +320,7 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
                     variant="primary"
                     icon={UploadIcon}
                     isLoading={isPending}
-                    disabled={missing !== "" || upload.isUploading}
+                    disabled={missing !== "" || upload.isUploading || preparation.run !== null}
                     aria-describedby={`${headingId}-note`}
                     onClick={() => void handleCreate()}
                   >

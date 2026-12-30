@@ -32,6 +32,15 @@ const MESSAGES: Record<string, string> = {
   file_locked: "The file may already be in Odoo.",
   too_many_files: "Only 10 files can wait at a time.",
   transfer_may_be_running: "Odoo may still be receiving the files. Try again in a minute.",
+  ai_not_configured: "The AI preparation is not set up.",
+  ai_access_denied: "The AI provider does not accept the API key, or the credit is used up.",
+  ai_unavailable: "The AI does not respond. Try again in a moment.",
+  ai_refused: "The AI declined to work on this text.",
+  ai_answer_invalid: "The AI gave no usable answer. Try again.",
+  ai_error: "The AI answered with an error.",
+  nothing_to_prepare: "Enter a description or an instruction first.",
+  nothing_to_undo: "There is nothing to undo anymore.",
+  draft_changed: "The draft was changed meanwhile, so the answer of the AI was discarded.",
   transfer_unclear: "Odoo did not confirm whether the files arrived. Try again in a minute.",
 };
 

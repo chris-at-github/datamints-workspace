@@ -132,12 +132,19 @@ final readonly class TicketDrafts
         return new TicketDescription($this->htmlCleaner->clean($this->htmlWriter->fromMarkdown($markdown)));
     }
 
+    public function createLockedException(): ApiProblemException
+    {
+        return new ApiProblemException(Response::HTTP_CONFLICT, 'draft_locked', 'The draft cannot be changed, its ticket is being created or exists already.');
+    }
+
     private function toDetails(TicketDraft $draft): TicketDraftDetails
     {
         return TicketDraftDetails::fromDraft($draft, $this->fileRepository->findOfDraft($draft), $this->clock->now());
     }
 
     /**
+     * Never call another system in the action, see TicketDraftLock.
+     *
      * @template T
      *
      * @param \Closure(TicketDraft): T $action
@@ -146,12 +153,12 @@ final readonly class TicketDrafts
      *
      * @throws ApiProblemException if the ticket is being created or exists already
      */
-    private function whileOpen(TicketDraft $draft, \Closure $action): mixed
+    public function whileOpen(TicketDraft $draft, \Closure $action): mixed
     {
         $results = $this->lock->run($draft, fn (TicketDraft $draft): array => TicketDraftState::Open === $draft->getState($this->clock->now()) ? [$action($draft)] : []);
 
         if ([] === $results) {
-            throw new ApiProblemException(Response::HTTP_CONFLICT, 'draft_locked', 'The draft cannot be changed, its ticket is being created or exists already.');
+            throw $this->createLockedException();
         }
 
         return $results[0];

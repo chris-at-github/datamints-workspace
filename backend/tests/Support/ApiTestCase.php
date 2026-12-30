@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Support;
 
+use App\Service\Ai\AiClient;
 use Doctrine\DBAL\Connection;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -11,12 +12,13 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
- * Functional tests of endpoints that need a signed-in user and the fake Odoo.
+ * Functional tests of endpoints that need a signed-in user and fakes of Odoo and the AI.
  */
 abstract class ApiTestCase extends WebTestCase
 {
     protected KernelBrowser $client;
     protected FakeOdoo $odoo;
+    protected FakeAi $ai;
 
     protected function setUp(): void
     {
@@ -25,9 +27,11 @@ abstract class ApiTestCase extends WebTestCase
         // Keeps the fake Odoo between the requests of a test.
         $this->client->disableReboot();
         $this->odoo = new FakeOdoo();
+        $this->ai = new FakeAi();
 
         $container = self::getContainer();
         $container->set(HttpClientInterface::class, $this->odoo->createHttpClient());
+        $container->set(AiClient::class, $this->ai);
         $connection = $container->get(Connection::class);
 
         foreach (['app_user', 'odoo_ticket', 'odoo_group'] as $table) {

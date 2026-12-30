@@ -27,7 +27,7 @@ Danach im Browser:
 
 ## Dokumentation
 
-- [docs/guides/](docs/guides/): Kurzanleitungen, z. B. zu [Installation](docs/guides/setup.md), [Frontend](docs/guides/frontend.md), [Odoo](docs/guides/odoo.md) und [Browser-Check](docs/guides/browser-check.md)
+- [docs/guides/](docs/guides/): Kurzanleitungen, z. B. zu [Installation](docs/guides/setup.md), [Frontend](docs/guides/frontend.md), [Odoo](docs/guides/odoo.md), [KI](docs/guides/ai.md) und [Browser-Check](docs/guides/browser-check.md)
 - [docs/design/](docs/design/): Gestaltungsregeln und Komponenten der Oberfläche
 - [CLAUDE.md](CLAUDE.md): Arbeitsregeln, Projektstruktur und Befehle
 - [docs/plans/](docs/plans/): Spezifikationen je Feature (englisch)

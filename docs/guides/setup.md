@@ -25,6 +25,7 @@ ODOO_URL="https://odoo.datamints.com"
 ODOO_DATABASE="…"             # siehe odoo.md, „Anmeldung einrichten“
 ODOO_KEY_ENCRYPTION_KEY="…"   # erzeugen mit: openssl rand -base64 32
 ODOO_API_KEY="…"              # nur für app:odoo:check, siehe odoo.md, „API-Key einrichten“
+AI_API_KEY="…"                # optional, siehe ai.md
 ```
 
 3. Datenbank anlegen:

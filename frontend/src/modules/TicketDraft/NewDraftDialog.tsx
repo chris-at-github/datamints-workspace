@@ -3,10 +3,12 @@ import { type FormEvent, type RefObject, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Alert } from "@/components/Alert/Alert";
 import { Button } from "@/components/Button";
+import { CheckboxField } from "@/components/Checkbox/Checkbox";
 import { Dialog } from "@/components/Dialog";
 import { Field } from "@/components/Field";
 import { createDraft, getDraftPath, MAX_TEXT_LENGTH, MAX_TITLE_LENGTH } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
+import { PREPARE_ON_OPEN } from "./use-preparation";
 
 // "New ticket": starts a draft with a title, a raw text or both and opens it.
 export function NewDraftDialog() {
@@ -46,7 +48,9 @@ function NewDraftForm({ titleRef }: { titleRef: RefObject<HTMLInputElement | nul
     try {
       const draft = await createDraft({ title, rawText });
 
-      await navigate(getDraftPath(draft.id));
+      await navigate(getDraftPath(draft.id), {
+        state: rawText && data.has("prepare") ? PREPARE_ON_OPEN : undefined,
+      });
     } catch (reason) {
       setError(reason);
       setIsSaving(false);
@@ -69,6 +73,9 @@ function NewDraftForm({ titleRef }: { titleRef: RefObject<HTMLInputElement | nul
           <Field.Hint>Notes or an email. Cannot be changed later.</Field.Hint>
           <Field.Textarea name="rawText" lang="de" maxLength={MAX_TEXT_LENGTH} />
         </Field>
+        <CheckboxField name="prepare" defaultChecked>
+          Prepare the raw text with AI
+        </CheckboxField>
       </Dialog.Body>
       {(isEmpty || error !== null) && (
         <Dialog.Error>
