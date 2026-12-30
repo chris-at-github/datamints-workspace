@@ -39,6 +39,7 @@ final class McpReadingTest extends ApiTestCase
             - Stage: In progress
             - Project: Shop Relaunch
             - Link: https://odoo.test/odoo/project.task/7001
+            - Versions for change_ticket: title a9c4a14dbbfb, description d752f73dad1f, internalDescription 4fcf67b44b9d
 
             ## Description (visible to the customer)
 
@@ -122,7 +123,8 @@ final class McpReadingTest extends ApiTestCase
         $this->send('PATCH', '/api/tickets/project/7001/texts', ['description' => ['text' => 'New text', 'hash' => $texts['description']['hash']]]);
         self::assertResponseIsSuccessful();
 
-        self::assertStringContainsString("## Changes of the user during the last day\n\n- 2027-01-01 11:00 UTC: description", $this->read('read_ticket', ['number' => '7001']));
+        $revision = $this->get('/api/tickets/project/7001/revisions')[0]['id'];
+        self::assertStringContainsString("## Changes of the user during the last day\n\n- Revision ".$revision.', 2027-01-01 11:00 UTC: description', $this->read('read_ticket', ['number' => '7001']));
     }
 
     /**

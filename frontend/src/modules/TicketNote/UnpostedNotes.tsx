@@ -66,6 +66,7 @@ export function UnpostedNotes({ notes, canOpen, onOpen, onDiscarded }: UnpostedN
                       <div className={styles.note__meta}>
                         <Time isoString={note.createdAt} format="day" />
                         <Tag>{STATES[note.state]}</Tag>
+                        {note.byClaude && <Tag>Claude</Tag>}
                         {note.files.length > 0 && <span>{note.files.map(({ name }) => name).join(", ")}</span>}
                       </div>
                     </div>

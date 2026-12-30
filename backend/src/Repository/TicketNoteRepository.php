@@ -8,6 +8,7 @@ use App\Entity\Ticket;
 use App\Entity\TicketNote;
 use App\Entity\User;
 use App\Enum\TicketNoteState;
+use App\Enum\TicketType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\Query;
@@ -48,6 +49,43 @@ final class TicketNoteRepository extends ServiceEntityRepository
             ->where('note.user = :user AND note.state <> :posted')
             ->setParameter('user', $user)
             ->setParameter('posted', TicketNoteState::Posted)
+            ->getQuery()
+            ->getSingleColumnResult()));
+    }
+
+    /**
+     * Notes of Claude that are not confirmed in Odoo, or were since then.
+     *
+     * @return list<TicketNote> the latest first
+     */
+    public function findOfClaude(User $user, Ticket $ticket, \DateTimeImmutable $postedSince): array
+    {
+        return array_values($this->createQueryBuilder('note')
+            ->where('note.user = :user AND note.ticket = :ticket AND note.claudeTextHash IS NOT NULL')
+            ->andWhere('note.state <> :posted OR note.postedAt >= :since')
+            ->setParameter('user', $user)
+            ->setParameter('ticket', $ticket)
+            ->setParameter('posted', TicketNoteState::Posted)
+            ->setParameter('since', $postedSince)
+            ->orderBy('note.id', \SortDirection::Descending)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult());
+    }
+
+    /**
+     * @return list<int> ids of the messages in Odoo that Claude wrote for the user
+     */
+    public function findMessageIdsOfClaude(User $user, TicketType $type, int $odooId): array
+    {
+        return array_values(array_map(intval(...), $this->createQueryBuilder('note')
+            ->select('note.odooMessageId')
+            ->join('note.ticket', 'ticket')
+            ->where('note.user = :user AND ticket.type = :type AND ticket.odooId = :odooId')
+            ->andWhere('note.claudeTextHash IS NOT NULL AND note.odooMessageId IS NOT NULL')
+            ->setParameter('user', $user)
+            ->setParameter('type', $type)
+            ->setParameter('odooId', $odooId)
             ->getQuery()
             ->getSingleColumnResult()));
     }

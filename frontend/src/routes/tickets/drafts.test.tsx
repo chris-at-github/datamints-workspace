@@ -29,6 +29,7 @@ const draft: TicketDraft = {
   files: [],
   aiFeedback: "",
   canUndoAi: false,
+  byClaude: false,
 };
 
 const prepared: TicketDraft = {
@@ -245,6 +246,13 @@ it("lets the user choose the ticket when the answer of Odoo got lost", async () 
   await userEvent.click(use);
   expect(await screen.findByRole("link", { name: /Open HD 9103 in Odoo/ })).toBeInTheDocument();
   expect(api.requests).toContainEqual({ name: "PUT /ticket-drafts/3/ticket", body: { id: 103 } });
+});
+
+it("marks a subtask of Claude", async () => {
+  api.answer("GET /ticket-drafts/3", { ...draft, byClaude: true });
+  renderPage("/tickets/drafts/3");
+
+  expect(await screen.findByText("Claude")).toBeInTheDocument();
 });
 
 it("opens an unclear draft again as soon as Odoo is done", async () => {

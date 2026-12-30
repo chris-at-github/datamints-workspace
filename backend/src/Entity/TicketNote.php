@@ -34,6 +34,13 @@ class TicketNote
     #[ORM\Column(nullable: true)]
     private ?int $odooMessageId = null;
 
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $postedAt = null;
+
+    // Only for a note Claude wrote: the hash of its text, which finds the note if Claude sends it again.
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $claudeTextHash = null;
+
     public function __construct(
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -50,6 +57,21 @@ class TicketNote
         #[ORM\Column]
         private \DateTimeImmutable $createdAt,
     ) {
+    }
+
+    public function markAsWrittenByClaude(string $textHash): void
+    {
+        $this->claudeTextHash = $textHash;
+    }
+
+    public function isWrittenByClaude(): bool
+    {
+        return null !== $this->claudeTextHash;
+    }
+
+    public function getClaudeTextHash(): ?string
+    {
+        return $this->claudeTextHash;
     }
 
     public function changeText(string $text): void
@@ -104,8 +126,9 @@ class TicketNote
         $this->state = TicketNoteState::Unclear;
     }
 
-    public function confirm(int $odooMessageId): void
+    public function confirm(int $odooMessageId, \DateTimeImmutable $now): void
     {
+        $this->postedAt = $now;
         $this->state = TicketNoteState::Posted;
         $this->postingStartedAt = null;
         $this->odooMessageId = $odooMessageId;

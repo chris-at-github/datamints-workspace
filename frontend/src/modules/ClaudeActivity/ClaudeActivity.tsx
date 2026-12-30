@@ -8,12 +8,26 @@ import { loadClaudeCalls } from "@/lib/claude";
 import { ticketCodeMessage, ticketErrorMessage } from "@/lib/ticket-errors";
 import type { TicketKey } from "@/lib/tickets";
 import { useLoad } from "@/lib/use-load";
+import styles from "./ClaudeActivity.module.css";
 
 const TOOLS: Record<string, string> = {
   request_ticket_release: "Asked for the release",
   read_ticket: "Read the ticket",
   read_ticket_messages: "Read older messages",
   read_ticket_attachment: "Read an attachment",
+  read_note: "Read a note",
+  post_note: "Post a note",
+  change_note: "Change a note",
+  change_ticket: "Change the ticket",
+  restore_ticket: "Restore previous texts",
+  create_subtask: "Create a subtask",
+};
+
+// Other details are shown as they are, e.g. the number of a subtask.
+const FIELDS: Record<string, string> = {
+  title: "title",
+  description: "description",
+  internalDescription: "internal description",
 };
 
 const RESULTS: Record<string, string> = {
@@ -25,9 +39,39 @@ const RESULTS: Record<string, string> = {
   ticket_ambiguous: "Two tickets have this number",
   message_not_found: "No such message",
   attachment_not_found: "No such attachment",
+  started: "Not finished",
+  note_unclear: "Not confirmed by Odoo",
+  other_note_unclear: "Another note is not confirmed",
+  note_may_be_posting: "Still running",
+  note_rejected: "Refused by Odoo",
+  note_changed: "Changed in Odoo meanwhile",
+  note_not_editable: "Not an own note",
+  ticket_changed: "Changed in Odoo meanwhile",
+  change_unclear: "Not confirmed by Odoo",
+  change_rejected: "Refused by Odoo",
+  formatting_loss: "Would lose formatting",
+  passage_not_found: "Text not found",
+  passage_ambiguous: "Text not unique",
+  passages_overlap: "Texts overlap",
+  change_incomplete: "Incomplete",
+  text_not_empty: "Text not empty",
+  text_empty: "Text empty",
+  text_too_long: "Text too long",
+  link_not_restorable: "Unknown image or file",
+  creation_unclear: "Not confirmed by Odoo",
+  draft_locked: "Still running",
+  ticket_rejected: "Refused by Odoo",
+  parent_is_helpdesk: "Not a task",
 };
 
 const SUCCESSES = ["ok", "released"];
+const UNFINISHED = ["pending", "started"];
+
+function formatAction(tool: string, details: string[]) {
+  const names = details.map((detail) => FIELDS[detail] ?? detail);
+
+  return [TOOLS[tool] ?? tool, names.join(", ")].filter(Boolean).join(": ");
+}
 
 // What Claude did with the ticket; nothing without a call.
 export function ClaudeActivity({ ticket }: { ticket: TicketKey }) {
@@ -53,16 +97,16 @@ export function ClaudeActivity({ ticket }: { ticket: TicketKey }) {
             </tr>
           </thead>
           <tbody>
-            {calls.map(({ id, tool, result, createdAt }) => (
+            {calls.map(({ id, tool, result, details, createdAt }) => (
               <tr key={id}>
                 <DataTableCell label="Time" isNowrap>
                   <Time isoString={createdAt} format="day" />
                 </DataTableCell>
-                <DataTableCell label="Action">{TOOLS[tool] ?? tool}</DataTableCell>
-                <DataTableCell label="Result">
+                <DataTableCell label="Action">{formatAction(tool, details)}</DataTableCell>
+                <DataTableCell label="Result" className={styles.result}>
                   <Result
-                    icon={SUCCESSES.includes(result) ? CheckIcon : result === "pending" ? ClockIcon : XIcon}
-                    isFailed={!SUCCESSES.includes(result) && result !== "pending"}
+                    icon={SUCCESSES.includes(result) ? CheckIcon : UNFINISHED.includes(result) ? ClockIcon : XIcon}
+                    isFailed={!SUCCESSES.includes(result) && !UNFINISHED.includes(result)}
                   >
                     {RESULTS[result] ?? ticketCodeMessage(result)}
                   </Result>

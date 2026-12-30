@@ -11,7 +11,6 @@ use App\Dto\Ticket\TicketMessage;
 use App\Dto\Ticket\TicketTexts;
 use App\Enum\TicketField;
 use App\Exception\Ai\AiAnswerException;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * What the AI gets to work a text into a description of an existing ticket, and how its answer is read.
@@ -33,20 +32,14 @@ final readonly class TicketEditPrompt
     private const string TOO_LONG = '(zu lang, nicht enthalten)';
 
     public function __construct(
-        #[Autowire('%kernel.project_dir%/prompts/ticket-edit.md')]
-        private string $path,
+        private PromptReader $promptReader,
         private ConversationWriter $conversationWriter,
     ) {
     }
 
-    /**
-     * Read every time, so changed rules apply at once.
-     */
     public function getInstructions(): string
     {
-        $instructions = file_get_contents($this->path);
-
-        return false === $instructions ? throw new \RuntimeException('The prompt file cannot be read.') : $instructions;
+        return $this->promptReader->read('ticket-edit');
     }
 
     /**

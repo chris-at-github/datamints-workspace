@@ -57,6 +57,27 @@ final class OdooWritingSwitchTest extends ApiTestCase
         self::assertSame($before, [$this->get($draft), $this->get(self::TASK.'/notes'), $this->get(self::TASK.'/files')]);
     }
 
+    public function testRefusesTheToolsOfClaude(): void
+    {
+        $token = $this->createToken();
+        $this->send('PATCH', self::TASK.'/entry', ['released' => true]);
+        $this->odoo->requestedPaths = [];
+
+        foreach ([
+            ['post_note', ['number' => '7001', 'text' => 'Text']],
+            ['change_note', ['number' => '7001', 'message' => 501, 'version' => 'any', 'text' => 'Text']],
+            ['change_ticket', ['number' => '7001', 'field' => 'title', 'version' => 'any', 'text' => 'New']],
+            ['restore_ticket', ['number' => '7001', 'revision' => 1]],
+            ['create_subtask', ['parent' => '7001', 'title' => 'Part']],
+        ] as [$tool, $arguments]) {
+            $this->assertToolError('Writing to Odoo is switched off.', $this->callTool($token, $tool, $arguments));
+        }
+
+        self::assertSame([], $this->odoo->requestedPaths);
+        self::assertSame([], $this->get(self::TASK.'/notes'));
+        self::assertSame([], $this->get('/api/tickets')['drafts']);
+    }
+
     public function testStillReads(): void
     {
         self::assertFalse($this->get('/api/me')['odooWritingEnabled']);

@@ -1,0 +1,4 @@
+/* A line of its own in the mobile card: a long result would push the action out of the card. */
+.result {
+  grid-column: 1/-1;
+}

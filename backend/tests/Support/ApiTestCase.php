@@ -113,6 +113,15 @@ abstract class ApiTestCase extends WebTestCase
         ], static fn (?string $value): bool => null !== $value), content: json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => $method, 'params' => $parameters], \JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * @param array<mixed> $answer
+     */
+    protected function assertToolError(string $message, array $answer): void
+    {
+        self::assertTrue($answer['isError'] ?? false, (string) json_encode($answer));
+        self::assertStringContainsString($message, $answer['content'][0]['text']);
+    }
+
     protected function upload(string $path, string $name = 'notes.txt', string $content = 'Some notes'): void
     {
         $source = (string) tempnam(sys_get_temp_dir(), 'upload');

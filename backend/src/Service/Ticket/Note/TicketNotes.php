@@ -54,6 +54,7 @@ final readonly class TicketNotes
             $note->getState($now),
             $note->getCreatedAt(),
             array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $this->fileRepository->findOfNote($note)),
+            $note->isWrittenByClaude(),
         ), $this->noteRepository->findUnposted($user, $ticket)) : [];
     }
 

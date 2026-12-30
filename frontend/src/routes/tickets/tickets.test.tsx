@@ -236,9 +236,9 @@ it("releases a ticket for Claude and ends the release", async () => {
 
 it("shows what Claude did with the ticket", async () => {
   api.answer("GET /tickets/project/8797/mcp-calls", [
-    { id: 3, tool: "read_ticket", result: "ok", createdAt: "2026-12-02T09:00:00+01:00" },
-    { id: 2, tool: "read_ticket", result: "odoo_unreachable", createdAt: "2026-12-01T10:00:00+01:00" },
-    { id: 1, tool: "request_ticket_release", result: "pending", createdAt: "2026-12-01T09:00:00+01:00" },
+    { id: 3, tool: "read_ticket", result: "ok", details: [], createdAt: "2026-12-02T09:00:00+01:00" },
+    { id: 2, tool: "read_ticket", result: "odoo_unreachable", details: [], createdAt: "2026-12-01T10:00:00+01:00" },
+    { id: 1, tool: "request_ticket_release", result: "pending", details: [], createdAt: "2026-12-01T09:00:00+01:00" },
   ]);
   renderPage("/tickets/project/8797");
   await userEvent.click(await screen.findByText("Claude activity"));
@@ -248,6 +248,33 @@ it("shows what Claude did with the ticket", async () => {
   expect(within(read).getByText("Done")).toBeInTheDocument();
   expect(within(failed).getByText("Odoo does not respond. Try again in a moment.")).toBeInTheDocument();
   expect(within(request).getByText("Request sent")).toBeInTheDocument();
+});
+
+it("names what Claude changed", async () => {
+  api.answer("GET /tickets/project/8797/mcp-calls", [
+    { id: 3, tool: "create_subtask", result: "ok", details: ["8801"], createdAt: "2026-12-02T09:00:00+01:00" },
+    { id: 2, tool: "change_ticket", result: "started", details: ["internalDescription"], createdAt: "2026-12-01T10:00:00+01:00" },
+    { id: 1, tool: "post_note", result: "note_unclear", details: [], createdAt: "2026-12-01T09:00:00+01:00" },
+  ]);
+  renderPage("/tickets/project/8797");
+  await userEvent.click(await screen.findByText("Claude activity"));
+
+  const [, subtaskRow, change, note] = screen.getAllByRole("row");
+  expect(within(subtaskRow).getByText("Create a subtask: 8801")).toBeInTheDocument();
+  expect(within(change).getByText("Change the ticket: internal description")).toBeInTheDocument();
+  expect(within(change).getByText("Not finished")).toBeInTheDocument();
+  expect(within(note).getByText("Post a note")).toBeInTheDocument();
+  expect(within(note).getByText("Not confirmed by Odoo")).toBeInTheDocument();
+});
+
+it("marks subtasks of Claude that are not confirmed", async () => {
+  const draft = { id: 3, state: "unclear", title: "Part", type: "project", group: "Shop", parent: null, lastActivityAt: "2026-12-01T09:00:00+01:00" };
+  api.answer("GET /tickets", { tickets: [], drafts: [{ ...draft, byClaude: true }, { ...draft, id: 4, byClaude: false }], refreshError: null });
+  renderPage("/tickets");
+  const [marked, other] = await screen.findAllByRole("listitem");
+
+  expect(within(marked).getByText("Claude")).toBeInTheDocument();
+  expect(within(other).queryByText("Claude")).not.toBeInTheDocument();
 });
 
 it("marks released tickets in the list", async () => {

@@ -20,6 +20,8 @@ final readonly class TicketMessage
         public array $attachments,
         // An own note the user can change here.
         public bool $editable = false,
+        // Written by Claude for the user. Only the user gets to know.
+        public bool $byClaude = false,
     ) {
     }
 }

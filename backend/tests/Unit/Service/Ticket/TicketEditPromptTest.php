@@ -13,6 +13,7 @@ use App\Service\Ticket\ConversationWriter;
 use App\Service\Ticket\Markdown\OdooHtmlNormalizer;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
+use App\Service\Ticket\PromptReader;
 use App\Service\Ticket\TicketEditPrompt;
 use PHPUnit\Framework\TestCase;
 
@@ -25,7 +26,7 @@ final class TicketEditPromptTest extends TestCase
     protected function setUp(): void
     {
         $this->conversationWriter = new ConversationWriter(new OdooMarkdownReader(new OdooHtmlNormalizer(), new OdooHtmlWriter()));
-        $this->prompt = new TicketEditPrompt(\dirname(__DIR__, 4).'/prompts/ticket-edit.md', $this->conversationWriter);
+        $this->prompt = new TicketEditPrompt(new PromptReader(\dirname(__DIR__, 4).'/prompts'), $this->conversationWriter);
     }
 
     public function testInstructionsNameEveryPartOfTheInputAndTheAnswer(): void

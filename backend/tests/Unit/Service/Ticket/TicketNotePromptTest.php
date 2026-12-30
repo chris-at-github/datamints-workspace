@@ -12,6 +12,7 @@ use App\Service\Ticket\Markdown\OdooHtmlNormalizer;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
 use App\Service\Ticket\Note\TicketNotePrompt;
+use App\Service\Ticket\PromptReader;
 use PHPUnit\Framework\TestCase;
 
 final class TicketNotePromptTest extends TestCase
@@ -21,7 +22,7 @@ final class TicketNotePromptTest extends TestCase
     protected function setUp(): void
     {
         $reader = new OdooMarkdownReader(new OdooHtmlNormalizer(), new OdooHtmlWriter());
-        $this->prompt = new TicketNotePrompt(\dirname(__DIR__, 4).'/prompts/ticket-note.md', $reader, new ConversationWriter($reader));
+        $this->prompt = new TicketNotePrompt(new PromptReader(\dirname(__DIR__, 4).'/prompts'), $reader, new ConversationWriter($reader));
     }
 
     public function testInstructionsNameEveryPartOfTheInputAndTheAnswer(): void

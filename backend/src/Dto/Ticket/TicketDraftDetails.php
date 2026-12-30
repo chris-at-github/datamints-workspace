@@ -38,6 +38,7 @@ final readonly class TicketDraftDetails
         public array $files,
         public string $aiFeedback,
         public bool $canUndoAi,
+        public bool $byClaude,
     ) {
     }
 
@@ -66,6 +67,7 @@ final readonly class TicketDraftDetails
             array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $files),
             $draft->getAiFeedback(),
             $draft->canUndoPreparation(),
+            $draft->isWrittenByClaude(),
         );
     }
 }

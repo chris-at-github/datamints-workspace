@@ -168,7 +168,7 @@ final readonly class TicketDrafts
      * @throws ApiProblemException if the task is not in the list or is a subtask itself
      * @throws OdooException
      */
-    private function getParent(User $user, int $odooId): Ticket
+    public function getParent(User $user, int $odooId): Ticket
     {
         $entry = $this->entryRepository->findOneOfUser($user, TicketType::Project, $odooId);
 

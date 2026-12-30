@@ -23,6 +23,7 @@ use App\Exception\Odoo\OdooException;
 use App\Repository\TicketDraftRepository;
 use App\Repository\TicketEntryRepository;
 use App\Repository\TicketFavoriteRepository;
+use App\Repository\TicketNoteRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
 use App\Service\Odoo\OdooConfiguration;
@@ -45,6 +46,7 @@ final readonly class TicketViewer
         private TicketEntryRepository $entryRepository,
         private TicketFavoriteRepository $favoriteRepository,
         private TicketDraftRepository $draftRepository,
+        private TicketNoteRepository $noteRepository,
     ) {
     }
 
@@ -124,6 +126,7 @@ final readonly class TicketViewer
         );
         $messages = $this->messageReader->findAll($client, $type, $odooId);
         $editableIds = $this->editableNotes->findIds($user, $messages);
+        $claudeIds = $this->noteRepository->findMessageIdsOfClaude($user, $type, $odooId);
         $shown = array_map(fn (OdooMessage $message): TicketMessage => new TicketMessage(
             $message->id,
             $message->date,
@@ -135,6 +138,7 @@ final readonly class TicketViewer
                 array_filter($attachments, static fn (TicketAttachment $attachment): bool => \in_array($attachment->id, $message->attachmentIds, true)),
             )),
             \in_array($message->id, $editableIds, true),
+            \in_array($message->id, $claudeIds, true),
         ), $messages);
 
         return new TicketConversation($shown, $attachments, $this->conversationWriter->isTooLong($shown));

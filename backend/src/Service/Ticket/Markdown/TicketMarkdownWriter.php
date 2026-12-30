@@ -14,7 +14,9 @@ use App\Dto\Ticket\TicketRevisionDetails;
 use App\Dto\Ticket\TicketText;
 use App\Dto\Ticket\TicketTexts;
 use App\Enum\FormattingLoss;
+use App\Enum\TicketField;
 use App\Enum\TicketType;
+use App\Service\Ticket\Claude\TextVersion;
 
 /**
  * Writes a ticket and its conversation as Markdown for Claude.
@@ -50,6 +52,7 @@ final readonly class TicketMarkdownWriter
                 \sprintf('- %s: %s', $isTask ? 'Project' : 'Team', '' === $ticket->group ? 'none' : $ticket->group),
                 $ticket->parent instanceof RelatedTicket ? \sprintf('- Parent task: %s %s', $ticket->parent->number, $ticket->parent->title) : '',
                 '- Link: '.$ticket->odooUrl,
+                '- Versions for change_ticket: '.implode(', ', array_map(static fn (TicketField $field): string => $field->value.' '.TextVersion::fromHash($texts->get($field)->hash), TicketField::cases())),
             ]),
             $this->writeDescription('Description (visible to the customer)', $texts->description),
             $this->writeDescription('Internal description (only for the team)', $texts->internalDescription),
@@ -59,7 +62,8 @@ final readonly class TicketMarkdownWriter
                 $conversation->attachments,
             )),
             $this->writeList('Changes of the user during the last day', array_map(fn (TicketRevisionDetails $revision): string => \sprintf(
-                '%s: %s',
+                'Revision %d, %s: %s',
+                $revision->id,
                 $this->writeDate($revision->createdAt),
                 implode(', ', array_map(static fn (RevisionText $text): string => self::FIELD_NAMES[$text->field->value], $revision->texts)),
             ), $revisions)),
@@ -121,11 +125,17 @@ final readonly class TicketMarkdownWriter
 
         return $this->join("\n\n", [
             \sprintf(
-                '### Message %d, %s, %s, %s',
+                '### Message %d, %s, %s, %s%s',
                 $message->id,
                 $message->internal ? 'internal note, invisible to the customer' : 'visible to the customer',
                 '' === $message->author ? 'unknown author' : $message->author,
                 $this->writeDate($message->date),
+                match (true) {
+                    $message->byClaude && $message->editable => ', written by you, can be changed',
+                    $message->byClaude => ', written by you',
+                    $message->editable => ', written by the user, can be changed',
+                    default => '',
+                },
             ),
             $text,
             $attachments,

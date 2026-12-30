@@ -30,6 +30,7 @@ const draft: TicketDraft = {
   files: [],
   aiFeedback: "",
   canUndoAi: false,
+  byClaude: false,
 };
 
 const ticket: TicketDetails = {

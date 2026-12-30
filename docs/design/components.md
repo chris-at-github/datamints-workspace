@@ -72,7 +72,7 @@ Der Login steht ohne App-Rahmen.
 | `Button` | Varianten `default`, `primary`, `ghost`, `danger` (nur Bestätigung). `Button.Icon` braucht `aria-label` und `data-tooltip`. Links als `Button.Link` oder `Button.IconLink`, Split-Button als `Button.Split` |
 | `Icon` | Lucide-Icon, dekorativ. Größe und Strichstärke kommen aus dem CSS |
 | `Indicator` | Zähler in Navigation, Tabs und Überschriften |
-| `Tag`, `Status` | Kurze Zusatzinfo; Status mit Punkt nur auf Detailseiten |
+| `Tag`, `Status` | Kurze Zusatzinfo; Status mit Punkt nur auf Detailseiten. Der Tag „Claude“ kennzeichnet, was Claude geschrieben hat |
 | `Live`, `Time` | Punkt für „gerade aktiv“; Zeitangabe mit vollem Datum im Tooltip |
 | `Alert` | Fehlgeschlagene Aktion (`error`) oder Warnung, die nichts blockiert |
 | `Notice` | Hinweisleiste über einer Liste, mit Aktion |
@@ -100,7 +100,7 @@ Der Login steht ohne App-Rahmen.
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
 Für Claude gibt es fertige Module: `ReleaseRequests` (offene Anfragen, `Choice` bei zwei Tickets mit derselben Nummer),
-`ClaudeActivity` (Protokoll auf der Ticketseite), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freigabe ist
+`ClaudeActivity` (Protokoll auf der Ticketseite, mit geänderten Feldern oder der Nummer der Unteraufgabe), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freigabe ist
 überall eine `CheckboxField` mit dem Text „Release for Claude“. Den Zähler neben „Tickets“ füllt `useReleaseRequests()`.
 
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.

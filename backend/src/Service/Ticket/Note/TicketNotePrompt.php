@@ -13,8 +13,8 @@ use App\Enum\TicketField;
 use App\Exception\Ai\AiAnswerException;
 use App\Service\Ticket\ConversationWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
+use App\Service\Ticket\PromptReader;
 use App\Service\Ticket\TicketTextFormat;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * What the AI gets to word a note, and how its answer is read.
@@ -32,21 +32,15 @@ final readonly class TicketNotePrompt
     public const int MAX_DESCRIPTION_LENGTH = 50_000;
 
     public function __construct(
-        #[Autowire('%kernel.project_dir%/prompts/ticket-note.md')]
-        private string $path,
+        private PromptReader $promptReader,
         private OdooMarkdownReader $markdownReader,
         private ConversationWriter $conversationWriter,
     ) {
     }
 
-    /**
-     * Read every time, so changed rules apply at once.
-     */
     public function getInstructions(): string
     {
-        $instructions = file_get_contents($this->path);
-
-        return false === $instructions ? throw new \RuntimeException('The prompt file cannot be read.') : $instructions;
+        return $this->promptReader->read('ticket-note');
     }
 
     /**

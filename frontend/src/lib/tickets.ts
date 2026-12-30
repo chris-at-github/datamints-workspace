@@ -82,6 +82,8 @@ export type TicketMessage = {
   attachments: string[];
   // An own note that can be changed here.
   editable: boolean;
+  // Written by Claude for the user, colleagues do not see that.
+  byClaude: boolean;
 };
 
 export type TicketAttachment = {

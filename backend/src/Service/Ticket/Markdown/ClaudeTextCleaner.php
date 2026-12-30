@@ -30,6 +30,14 @@ final readonly class ClaudeTextCleaner
         return $this->removeSecrets($this->removePadding($markdown));
     }
 
+    /**
+     * The address of a link the way Claude reads it.
+     */
+    public function cleanAddress(string $address): string
+    {
+        return $this->removeSecretsFromAddress($this->removePadding($address));
+    }
+
     private function removePadding(string $text): string
     {
         $invisible = self::PADDING.self::JOINERS;
@@ -43,19 +51,22 @@ final readonly class ClaudeTextCleaner
 
     private function removeSecrets(string $text): string
     {
+        return $this->replace([self::ADDRESS => fn (array $match): string => $this->removeSecretsFromAddress($match[0] ?? '')], $text);
+    }
+
+    private function removeSecretsFromAddress(string $address): string
+    {
         $plain = self::SECRET_NAME.'='.self::SECRET_CHARACTER.'*+';
         // An address inside a parameter, as link protection services write it.
         $encoded = self::SECRET_NAME.'(?:=|%3D)(?:(?!%26|%23)'.self::SECRET_CHARACTER.')*+';
 
-        $patterns = [
+        return $this->replace([
             // First the ones after another parameter, then the first parameter, which passes its "?" on.
             \sprintf('~&(?:amp;)?%s~iu', $plain) => '',
             \sprintf('~\?%s(?:(&)(?:amp;)?)?~iu', $plain) => static fn (array $match): string => isset($match[1]) ? '?' : '',
             \sprintf('~%%26%s~iu', $encoded) => '',
             \sprintf('~(%%3F)%s(%%26)?~iu', $encoded) => static fn (array $match): string => isset($match[1], $match[2]) ? $match[1] : '',
-        ];
-
-        return $this->replace([self::ADDRESS => fn (array $match): string => $this->replace($patterns, $match[0] ?? '')], $text);
+        ], $address);
     }
 
     /**

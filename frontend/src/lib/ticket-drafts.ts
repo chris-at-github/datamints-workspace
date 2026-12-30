@@ -24,6 +24,8 @@ export type ListedDraft = {
   // The parent task of a subtask.
   parent: TicketReference | null;
   lastActivityAt: string;
+  // A subtask Claude wrote.
+  byClaude: boolean;
 };
 
 // The texts of a draft; the descriptions are Markdown.
@@ -55,6 +57,7 @@ export type TicketDraft = DraftTexts & {
   aiFeedback: string;
   // Whether the texts from before the last AI run can be restored.
   canUndoAi: boolean;
+  byClaude: boolean;
 };
 
 export type DraftChange = Partial<DraftTexts> & {

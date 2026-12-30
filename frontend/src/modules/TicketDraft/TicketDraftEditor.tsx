@@ -183,7 +183,7 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
             titleAs="h1"
             titleLang={draft.title.trim() ? "de" : undefined}
             project={group}
-            meta={[<Tag key="draft">Draft</Tag>]}
+            meta={[<Tag key="draft">Draft</Tag>, draft.byClaude && <Tag key="claude">Claude</Tag>].filter(Boolean)}
           />
         }
         actions={

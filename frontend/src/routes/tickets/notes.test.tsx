@@ -39,10 +39,11 @@ const ownNote: TicketMessage = {
   html: "<p>Checked the log</p>",
   attachments: ["error.log"],
   editable: true,
+  byClaude: false,
 };
 
 const file: WaitingFile = { id: 7, name: "error.log", mimeType: "text/plain", size: 10, state: "waiting" };
-const unposted: UnpostedNote = { id: 4, text: "Waiting note", state: "waiting", createdAt: "2026-12-01T09:00:00+01:00", files: [file] };
+const unposted: UnpostedNote = { id: 4, text: "Waiting note", state: "waiting", createdAt: "2026-12-01T09:00:00+01:00", files: [file], byClaude: false };
 const loaded: TicketText = { text: "Checked the log", hash: "note-1", losses: [] };
 
 let api: ReturnType<typeof createFakeApi>;
@@ -220,6 +221,18 @@ it("discards a note after a question", async () => {
 
   await waitFor(() => expect(screen.queryByText("Waiting note")).not.toBeInTheDocument());
   expect(changes().map(({ name }) => name)).toEqual(["DELETE /ticket-notes/4"]);
+});
+
+it("marks notes Claude wrote", async () => {
+  api.answer(`GET ${PATH}/conversation`, { messages: [{ ...ownNote, byClaude: true }, { ...ownNote, id: 502 }], attachments: [], isTooLongForAi: false });
+  api.answer(`GET ${PATH}/notes`, [{ ...unposted, state: "unclear", byClaude: true }]);
+  renderPage();
+
+  const [marked, other] = await screen.findAllByRole("article");
+  expect(within(marked).getByText("Claude")).toBeInTheDocument();
+  expect(within(other).queryByText("Claude")).not.toBeInTheDocument();
+  const { parentElement: state } = await screen.findByText("Not confirmed");
+  expect(within(state!).getByText("Claude")).toBeInTheDocument();
 });
 
 it("offers only what is possible for an unclear note or an archived ticket", async () => {

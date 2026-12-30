@@ -24,6 +24,7 @@ final readonly class ListedDraft
         // The parent task of a subtask.
         public ?TicketReference $parent,
         public \DateTimeImmutable $lastActivityAt,
+        public bool $byClaude,
     ) {
     }
 
@@ -39,6 +40,7 @@ final readonly class ListedDraft
             ($parent?->getTicketGroup() ?? $draft->getTargetGroup())?->getName() ?? '',
             $parent instanceof Ticket ? TicketReference::fromTicket($parent) : null,
             $draft->getLastActivityAt(),
+            $draft->isWrittenByClaude(),
         );
     }
 }

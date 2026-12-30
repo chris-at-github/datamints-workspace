@@ -208,7 +208,7 @@ final readonly class TicketNotePoster
                 return;
             }
 
-            $locked->confirm($messageId);
+            $locked->confirm($messageId, $this->clock->now());
 
             foreach ($this->fileRepository->findOfNote($locked) as $file) {
                 $storageNames[] = $file->getStorageName();

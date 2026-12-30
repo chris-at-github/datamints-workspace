@@ -12,9 +12,10 @@ This document collects the decisions for the whole area. Each work package gets 
 5. **Editing and notes**, in two parts:
     - **5a Editing:** change tickets by hand or by prompt, restore previous versions (`archive/ticket-editing.md`). Its edit page is replaced in 5b.
     - **5b Notes:** small dialogs that improve a pasted text with the AI and write it as a note or into a description; automatic archiving (`archive/ticket-notes.md`).
-6. **Tokens, MCP and releases**, in two parts:
+6. **Tokens, MCP and releases**, in three parts:
     - **6a Reading:** personal token, release for Claude with requests, log, reading through MCP, switch for writing to Odoo (`archive/ticket-mcp-reading.md`).
-    - **6b Writing:** drafts, notes, changes, subtasks and files through MCP.
+    - **6b Writing to existing tickets:** notes, changes, restoring and subtasks through MCP (`archive/ticket-mcp-writing.md`).
+    - **6c Drafts and files:** new tickets as drafts and files through MCP.
 7. **Customer messages and stages.**
 
 ## Non-Goals
@@ -46,9 +47,10 @@ Given per work package in its own plan. For the whole area:
 - **Formatting loss (package 5a):** Odoo stores HTML, editing uses Markdown. Before a change is written, the UI names the formatting that would be lost, e.g. colors, image sizes or lists in table cells, and only writes after a confirmation. Only fields that were really changed are written. The previous HTML is kept for a day and can be restored unchanged.
 - **Notes (package 5b):** the user pastes a text, the AI words it by the note rules of the coworker, and it is posted directly. It only stops at a contradiction. Files can be attached to a written note, the upload with the note "Files added" stays. After a lost answer no note may be posted twice.
 - **Changing own notes (package 5b):** changing is possible, deleting stays in Odoo. First only notes from the workspace. That worked in the real Odoo on 2026-12-30, so own notes written in Odoo can be changed too, except those with mentions or images.
-- **Changes through MCP (package 6):** Claude may change released tickets directly, without asking. The server only refuses if an affected field changed in Odoo since the last read or if formatting would be lost. Claude then asks in the prompt and may overwrite after the user agreed.
+- **Changes through MCP (package 6b):** Claude may change released tickets directly. Title and description are visible to the customer, so Claude shows these changes in the chat first. The server refuses if the text changed in Odoo since the last read, or if formatting would be lost and the user has not agreed. After a refusal Claude reads the ticket again, a foreign change is never overwritten.
 - **Requests (package 6a):** Claude can ask for the release of a ticket, the user decides in the ticket list. A request expires after 24 hours. Before the release Claude only learns number, title and project or team.
-- **Writing through MCP (package 6b):** Claude Code words the texts itself and gets the rules from a tool. It sees and changes all own open drafts and may set their target. It can also restore previous versions, change own notes and attach files to notes and drafts. Notes by Claude are only marked in the workspace, not in Odoo. The acceptance criteria are given when 6b starts.
+- **Writing through MCP (package 6b):** Claude Code words the texts itself and gets the rules from a tool, the same ones the AI of the workspace uses. It can also restore previous versions and change own notes, notes and changes of the user only if the user asks for it. Notes by Claude are only marked in the workspace and only for the user, not in Odoo.
+- **Drafts and files through MCP (package 6c):** Claude sees and changes all own open drafts, but neither archives nor deletes them. An outdated version is refused on both sides, for Claude and in the UI, and the last change of Claude can be taken back. Teams and projects are only found with a search term, at most 10, because their names are visible without a release. Files are sent with `curl` to an address that works once and for 10 minutes, so the token does not appear in a command; only files the user names or Claude created in the session. Drafts by Claude get the tag "Claude", only for the user. New tickets are only created as drafts, the user creates them in Odoo. The other acceptance criteria are given when 6c starts.
 - **Coworker MCP:** it stays until package 7. The user names the server in the session.
 - **Files:** they go to Odoo in an internal note, not visible to the customer. 10 MB per file and a fixed list of types, see `archive/ticket-files.md`.
 - **Order:** MCP stays at package 6, it then only calls services that already exist.
@@ -56,7 +58,6 @@ Given per work package in its own plan. For the whole area:
 - **AI:** one API key for the team. The provider sits behind an interface and can be replaced, see `archive/ticket-ai-preparation.md`.
 
 ### Decided when the package starts
-- **Image links without their token (package 6b):** Claude reads links without tokens. When it changes a description, such a link must not be written to Odoo, otherwise the image could no longer be shown.
 - **Tokens in the text for the AI:** AI preparation and notes send the links of a ticket to the AI with their tokens. Cleaning needs care, because the answer of the AI can be written to Odoo. Not assigned to a package yet.
 - **Markdown editor:** possibly later, an editor with toolbar and preview instead of a plain text field. Not assigned to a package yet; packages 2 and 5 start with a plain field.
 - **Paste from the clipboard:** HTML and images, a package of its own after package 3.
@@ -69,5 +70,6 @@ Given per work package in its own plan. For the whole area:
 - [x] 5a. Editing
 - [x] 5b. Notes and automatic archiving
 - [x] 6a. Tokens, releases and reading through MCP
-- [ ] 6b. Writing through MCP
+- [x] 6b. Writing to existing tickets through MCP
+- [ ] 6c. Drafts and files through MCP
 - [ ] 7. Customer messages and stages

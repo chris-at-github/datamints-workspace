@@ -295,6 +295,7 @@ final readonly class TicketCreator
         }
 
         $draft->setTicket($createdTicket);
+        $draft->recordActivity($this->clock->now());
 
         // They wait there for their own transfer, which does not touch the draft.
         foreach ($this->fileRepository->findOfDraft($draft) as $file) {

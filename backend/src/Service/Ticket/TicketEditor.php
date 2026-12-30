@@ -77,10 +77,12 @@ final readonly class TicketEditor
     /**
      * Writes the fields whose text is another one than in Odoo.
      *
+     * @return TicketRevision|null null if there was nothing to write
+     *
      * @throws ApiProblemException if nothing was written, or it is not known whether it was
      * @throws OdooException
      */
-    public function change(User $user, TicketType $type, int $odooId, TicketTextsChange $change): void
+    public function change(User $user, TicketType $type, int $odooId, TicketTextsChange $change): ?TicketRevision
     {
         $this->configuration->requireWriting();
         $entry = $this->getEditableEntry($user, $type, $odooId);
@@ -107,7 +109,7 @@ final readonly class TicketEditor
             $this->checkFormatting($current, $values);
         }
 
-        $this->write($client, $entry, $current, $values);
+        return $this->write($client, $entry, $current, $values);
     }
 
     /**
@@ -131,10 +133,12 @@ final readonly class TicketEditor
     /**
      * Writes the texts from before a change back exactly as they were. This is a change itself, which can be taken back.
      *
+     * @return TicketRevision|null null if there was nothing to write
+     *
      * @throws ApiProblemException if nothing was written, or it is not known whether it was
      * @throws OdooException
      */
-    public function restore(User $user, TicketType $type, int $odooId, int $revisionId, RestorationRequest $request): void
+    public function restore(User $user, TicketType $type, int $odooId, int $revisionId, RestorationRequest $request): ?TicketRevision
     {
         $this->configuration->requireWriting();
         $entry = $this->getEditableEntry($user, $type, $odooId);
@@ -156,7 +160,7 @@ final readonly class TicketEditor
             }
         }
 
-        $this->write($client, $entry, $current, $values);
+        return $this->write($client, $entry, $current, $values);
     }
 
     /**
@@ -204,12 +208,12 @@ final readonly class TicketEditor
      *
      * @param array<string, string> $values as Odoo stores them, by the values of TicketField
      */
-    private function write(OdooClient $client, TicketEntry $entry, OdooTicketTexts $current, array $values): void
+    private function write(OdooClient $client, TicketEntry $entry, OdooTicketTexts $current, array $values): ?TicketRevision
     {
         $fields = array_values(array_filter(TicketField::cases(), static fn (TicketField $field): bool => isset($values[$field->value])));
 
         if ([] === $fields) {
-            return;
+            return null;
         }
 
         $ticket = $entry->getTicket();
@@ -257,6 +261,8 @@ final readonly class TicketEditor
         $ticket->rename($values[TicketField::Title->value] ?? $ticket->getTitle());
         $entry->recordActivity($now);
         $this->entityManager->flush();
+
+        return $revision;
     }
 
     /**

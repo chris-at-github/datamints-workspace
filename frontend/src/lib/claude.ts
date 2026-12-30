@@ -18,8 +18,10 @@ export type NewClaudeToken = {
 export type ClaudeCall = {
   id: number;
   tool: string;
-  // "ok", the answer to a request or the code of an error.
+  // "ok", "started", the answer to a request or the code of an error.
   result: string;
+  // The changed fields or the number of a new subtask.
+  details: string[];
   createdAt: string;
 };
 

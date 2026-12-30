@@ -16,6 +16,9 @@ class McpCall
 {
     public const string OK = 'ok';
 
+    // A writing call that has not ended, or never did because of a crash.
+    public const string STARTED = 'started';
+
     private const int MAX_LENGTH = 64;
 
     #[ORM\Id]
@@ -34,6 +37,11 @@ class McpCall
     // "ok", the answer to a request or the code of an error.
     #[ORM\Column(length: self::MAX_LENGTH)]
     private string $result = self::OK;
+
+    /** @var list<string> */
+    // The changed fields or the number of a new subtask, never a text.
+    #[ORM\Column]
+    private array $details = [];
 
     public function __construct(
         #[ORM\ManyToOne]
@@ -57,6 +65,22 @@ class McpCall
     public function setResult(string $result): void
     {
         $this->result = $result;
+    }
+
+    /**
+     * @param list<string> $details
+     */
+    public function setDetails(array $details): void
+    {
+        $this->details = $details;
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function getDetails(): array
+    {
+        return $this->details;
     }
 
     public function getId(): ?int

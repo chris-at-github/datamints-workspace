@@ -21,6 +21,7 @@ final readonly class UnpostedNote
         public TicketNoteState $state,
         public \DateTimeImmutable $createdAt,
         public array $files,
+        public bool $byClaude,
     ) {
     }
 }

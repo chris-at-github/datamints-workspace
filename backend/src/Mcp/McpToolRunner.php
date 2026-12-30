@@ -28,6 +28,22 @@ final readonly class McpToolRunner
         'odoo_key_missing' => 'The user has to store an API key first: %s/settings',
         'odoo_key_rejected' => 'The user has to store a new API key: %s/settings',
         'odoo_unreachable' => 'Tell the user and try again later.',
+        'odoo_writing_disabled' => 'Tell the user. This cannot be changed from here.',
+        'ticket_changed' => 'Nothing was written. Read the ticket again and work on its current text. Older texts can then only be restored by the user, in the workspace.',
+        'note_changed' => 'Nothing was written. Read the note again and work on its current text.',
+        'note_not_editable' => 'Only internal notes of the user can be changed, without images and mentions.',
+        'formatting_loss' => 'Nothing was written. Tell the user what would be lost, and set acceptFormattingLoss only if they agree.',
+        'change_unclear' => 'Read it again before you do anything else, the change may have arrived.',
+        'text_not_empty' => 'A complete rewrite is one passage with the whole old text.',
+        'passage_not_found' => 'Nothing was written. Copy the passage exactly from read_ticket, read the ticket again if needed.',
+        'passage_ambiguous' => 'Nothing was written. Name a longer passage that occurs only once.',
+        'note_unclear' => 'Send exactly the same text again after a minute, the workspace then checks whether the note exists. Do not reword it.',
+        'note_may_be_posting' => 'Send exactly the same text again after a minute.',
+        'other_note_unclear' => 'Send that note again first, with exactly the same text. If you no longer have it, the user can clear it up in the workspace: %s/tickets',
+        'creation_unclear' => 'The user has to say in the workspace whether it exists: %s/tickets. Until then create no other subtask below this task.',
+        'draft_locked' => 'Another call may be creating the subtask. Send exactly the same again after a minute.',
+        'ticket_not_read' => 'Send exactly the same again later, this does not create a second one.',
+        'revision_not_found' => 'Texts are kept for a day.',
     ];
 
     public function __construct(
@@ -103,6 +119,31 @@ final readonly class McpToolRunner
             $entry = $this->releases->get($user, $number, $type);
             $call->setTicket($entry->getTicket());
             $answer = $tool($user, $entry);
+            $entry->recordActivity($this->clock->now());
+
+            return $answer;
+        });
+    }
+
+    /**
+     * For a tool that writes to a released ticket. The call is stored before anything is written, so not even a crash
+     * leaves a change without a trace.
+     *
+     * @template T
+     *
+     * @param \Closure(User, TicketEntry, McpCall): T $tool
+     *
+     * @return T
+     */
+    public function runWriting(string $name, string $number, ?TicketType $type, \Closure $tool): mixed
+    {
+        return $this->runLogged($name, $number, function (User $user, McpCall $call) use ($number, $type, $tool): mixed {
+            $entry = $this->releases->get($user, $number, $type);
+            $call->setTicket($entry->getTicket());
+            $call->setResult(McpCall::STARTED);
+            $this->log->add($call);
+            $answer = $tool($user, $entry, $call);
+            $call->setResult(McpCall::OK);
             $entry->recordActivity($this->clock->now());
 
             return $answer;

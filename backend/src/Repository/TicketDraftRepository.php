@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\User;
+use App\Enum\TicketDraftState;
 use App\Enum\TicketType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -38,6 +41,26 @@ final class TicketDraftRepository extends ServiceEntityRepository
             ->orderBy('draft.lastActivityAt', \SortDirection::Descending)
             ->addOrderBy('draft.id', \SortDirection::Descending)
             ->getQuery()
+            ->getResult());
+    }
+
+    /**
+     * Subtasks of Claude that are not confirmed in Odoo, or active since then.
+     *
+     * @return list<TicketDraft> the latest first
+     */
+    public function findSubtasksOfClaude(User $user, Ticket $parent, \DateTimeImmutable $activeSince): array
+    {
+        return array_values($this->createQueryBuilder('draft')
+            ->where('draft.user = :user AND draft.parent = :parent AND draft.byClaude = true')
+            ->andWhere('draft.state IN (:unconfirmed) OR draft.lastActivityAt >= :since')
+            ->setParameter('user', $user)
+            ->setParameter('parent', $parent)
+            ->setParameter('unconfirmed', [TicketDraftState::Creating, TicketDraftState::Unclear])
+            ->setParameter('since', $activeSince)
+            ->orderBy('draft.id', \SortDirection::Descending)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
             ->getResult());
     }
 

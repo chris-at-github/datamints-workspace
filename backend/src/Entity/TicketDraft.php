@@ -76,6 +76,9 @@ class TicketDraft
     private ?Ticket $ticket = null;
 
     #[ORM\Column]
+    private bool $byClaude = false;
+
+    #[ORM\Column]
     private \DateTimeImmutable $lastActivityAt;
 
     #[ORM\Column(nullable: true)]
@@ -233,6 +236,16 @@ class TicketDraft
     public function recordActivity(\DateTimeImmutable $now): void
     {
         $this->lastActivityAt = $now;
+    }
+
+    public function markAsWrittenByClaude(): void
+    {
+        $this->byClaude = true;
+    }
+
+    public function isWrittenByClaude(): bool
+    {
+        return $this->byClaude;
     }
 
     public function getId(): ?int
