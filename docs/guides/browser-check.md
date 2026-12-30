@@ -37,6 +37,7 @@ node -e 'const net = require("net"); net.createServer((c) => { const s = net.con
 - Die Adresse muss `localhost` sein. Das Session-Cookie ist nur für HTTPS freigegeben, über die IP des Containers klappt die Anmeldung nicht.
 - Die Weiterleitung ist die einzige Stelle, an der Node.js auf dem Host läuft. Sie braucht keine Pakete.
 - Währenddessen kein `ddev composer test` starten: Beide nutzen `db_test`, und jeder Testlauf leert die Tabellen.
+- Lint und Tests von Backend und Frontend nacheinander laufen lassen, nicht gleichzeitig: Unter voller Last können Frontend-Tests in einen Timeout laufen, obwohl der Code stimmt.
 - Nach Änderungen am Frontend neu bauen. PHP-Änderungen brauchen `ddev exec -d /var/www/html/backend bin/console cache:clear --env=test --no-debug`.
 - Änderungen an den Beispieldaten im Fake-Odoo selbst betreffen auch die Tests. Zusätzliche Daten deshalb nur für den Check in `backend/tests/Support/browser-check.php` ergänzen und nicht committen.
 - Änderungen im Fake-Odoo bleiben in `.tmp/odoo-state` erhalten. Die Datei löschen, um wieder mit den Beispieldaten zu beginnen. Einträge in `db_test`, z. B. „Recent changes“, leert erst der nächste Lauf von `ddev composer test`.
