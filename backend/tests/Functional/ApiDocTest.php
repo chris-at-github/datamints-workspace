@@ -40,7 +40,7 @@ final class ApiDocTest extends WebTestCase
         '/api/ticket-drafts/{id}/preparation',
         '/api/ticket-drafts/{id}/ticket',
         '/api/customer-messages/preview',
-        '/api/customer-messages/{message}',
+        '/api/customer-messages/{message}', '/api/customer-messages/{message}/assistant-change',
         '/api/customer-messages/{message}/check',
         '/api/customer-messages/{message}/files',
         '/api/customer-messages/{message}/sending',

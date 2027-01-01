@@ -29,6 +29,10 @@ final readonly class CustomerMessageDetails
         public OutgoingState $state,
         // From then on Odoo can be asked for an unclear message.
         public ?\DateTimeImmutable $checkableAt,
+        // Whether the last change of the assistant can be taken back.
+        public bool $undoable,
+        // False if the user wrote or changed it since, which an undo would lose.
+        public bool $lastChangedByAssistant,
     ) {
     }
 }

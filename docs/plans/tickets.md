@@ -18,7 +18,8 @@ This document collects the decisions for the whole area. Each work package gets 
     - **6c Drafts and files:** new tickets as drafts and files through MCP (`archive/ticket-mcp-drafts.md`), with notifications for new drafts (`archive/draft-notifications.md`).
 7. **Customer messages and stages**, in two parts:
     - **7a In the UI:** prepare, check and send messages, stages with messages and notes (`archive/ticket-customer-messages.md`).
-    - **7b Through MCP:** the same for the assistant, without sending.
+    - **7b Through MCP:** the same for the assistant, without sending (`archive/ticket-mcp-messages.md`).
+8. **Closing tickets:** set "Erledigt" with a note if the user explicitly asks for it. "Storniert" and "Archiv" stay excluded. Changes the decision of package 7a that closed stages are never offered.
 
 ## Non-Goals
 - Changes to `datamints-coworker` or taking over its data, the workspace starts empty.
@@ -53,7 +54,7 @@ Given per work package in its own plan. For the whole area:
 - **Requests (package 6a):** Claude can ask for the release of a ticket, the user decides in the ticket list. A request expires after 24 hours. Before the release Claude only learns number, title and project or team.
 - **Writing through MCP (package 6b):** Claude Code words the texts itself and gets the rules from a tool, the same ones the AI of the workspace uses. It can also restore previous versions and change own notes, notes and changes of the user only if the user asks for it. Notes by Claude are only marked in the workspace and only for the user, not in Odoo.
 - **Drafts and files through MCP (package 6c):** Claude sees and changes all own open drafts, but neither archives nor deletes them. An outdated version is refused on both sides, for Claude and in the UI, and the last change of Claude can be taken back. Teams and projects are only found with a search term, at most 10, because their names are visible without a release. Files are sent with `curl` to an address that works once and for 10 minutes, so the token does not appear in a command; only files the user names or Claude created in the session. Drafts by Claude get the tag "Claude", only for the user. New tickets are only created as drafts, the user creates them in Odoo.
-- **Coworker MCP:** it stays until package 7b is confirmed. The user names the server in the session.
+- **Coworker MCP:** replaced by the workspace since package 7b is confirmed, the server instructions no longer mention it. The user signs it off in Claude Code themselves.
 - **Files:** they go to Odoo in an internal note, not visible to the customer. 10 MB per file and a fixed list of types, see `archive/ticket-files.md`.
 - **Order:** MCP stays at package 6, it then only calls services that already exist.
 - **MCP in production and development (package 6):** both instances have their own database, tokens and releases, but write to the same live Odoo. In Claude Code production is registered as `workspace` (scope `user`), development as `workspace-dev` (scope `local`, only switched on for work on the MCP server itself), each with its own token. Server name and instructions come from the environment, so Claude recognizes the development instance. Writing to Odoo is off by default in development, in the UI as well, and is switched on with an environment variable. Rejected: the same name for both, because Claude Code then only uses one of them and it is not visible which.
@@ -75,4 +76,5 @@ Given per work package in its own plan. For the whole area:
 - [x] 6b. Writing to existing tickets through MCP
 - [x] 6c. Drafts and files through MCP
 - [x] 7a. Customer messages and stages in the UI
-- [ ] 7b. Customer messages and stages through MCP
+- [x] 7b. Customer messages and stages through MCP
+- [ ] 8. Closing tickets

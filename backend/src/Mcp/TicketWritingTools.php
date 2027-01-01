@@ -4,16 +4,19 @@ declare(strict_types=1);
 
 namespace App\Mcp;
 
+use App\Dto\Ticket\ChosenStage;
 use App\Dto\Ticket\TicketPassage;
 use App\Entity\McpCall;
 use App\Entity\TicketEntry;
 use App\Entity\TicketRevision;
 use App\Entity\User;
 use App\Enum\FormattingLoss;
+use App\Enum\StageProblem;
 use App\Enum\TicketCreationWarning;
 use App\Enum\TicketField;
 use App\Enum\TicketType;
 use App\Enum\WritingTask;
+use App\Exception\ApiProblemException;
 use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\Claude\ClaudeNotes;
 use App\Service\Ticket\Claude\ClaudeSubtasks;
@@ -24,6 +27,7 @@ use App\Service\Ticket\PromptReader;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Schema\ToolAnnotations;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The tools Claude Code writes to released tickets with.
@@ -45,7 +49,7 @@ final readonly class TicketWritingTools
      */
     #[McpTool(
         name: 'get_writing_rules',
-        description: 'The rules for a text in Odoo. Read them once before your first note, change or subtask, and follow them.',
+        description: 'The rules for a text in Odoo. Read them once before your first text of a kind, and follow them.',
         annotations: new ToolAnnotations(readOnlyHint: true),
     )]
     public function getRules(WritingTask $kind): string
@@ -54,21 +58,46 @@ final readonly class TicketWritingTools
     }
 
     /**
-     * @param string          $number Ticket number as written, e.g. "O-8797" or "8797"
-     * @param string          $text   Markdown, in German
-     * @param TicketType|null $type   Only needed if a helpdesk ticket and a project task share the number
-     * @param list<int>       $files  Numbers of uploads from prepare_upload, after the files were sent
+     * @param string          $number    Ticket number as written, e.g. "O-8797" or "8797"
+     * @param string          $text      Markdown, in German
+     * @param TicketType|null $type      Only needed if a helpdesk ticket and a project task share the number
+     * @param list<int>       $files     Numbers of uploads from prepare_upload, after the files were sent
+     * @param int|null        $stage     Id of the stage the ticket gets afterwards, from read_ticket. Only if the user asked for it or agreed in the chat
+     * @param int|null        $seenStage Together with stage: id of the current stage from read_ticket
      *
-     * @return array{message: int}
+     * @return array{message: int, stage?: string|null, stageChanged?: bool, hint?: string}
      */
     #[McpTool(
         name: 'post_note',
-        description: 'Posts an internal note to a released Odoo ticket, invisible to the customer. Follow the rules of get_writing_rules for "note". The same text is never posted twice, so repeat it unchanged, with the same files, if a call failed.',
+        description: 'Posts an internal note to a released Odoo ticket, invisible to the customer. Follow the rules of get_writing_rules for "note". The same text is never posted twice, so repeat it unchanged, with the same files and stage, if a call failed.',
         annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true),
     )]
-    public function postNote(string $number, string $text, ?TicketType $type = null, #[Schema(items: ['type' => 'integer'])] array $files = []): array
+    public function postNote(string $number, string $text, ?TicketType $type = null, #[Schema(items: ['type' => 'integer'])] array $files = [], ?int $stage = null, ?int $seenStage = null): array
     {
-        return $this->runner->runWriting('post_note', $number, $type, fn (User $user, TicketEntry $entry): array => ['message' => $this->notes->post($entry, $text, $files)]);
+        return $this->runner->runWriting('post_note', $number, $type, function (User $user, TicketEntry $entry, McpCall $call) use ($text, $files, $stage, $seenStage): array {
+            if ((null === $stage) !== (null === $seenStage)) {
+                throw new ApiProblemException(Response::HTTP_UNPROCESSABLE_ENTITY, 'change_incomplete', 'Pass stage and seenStage together.');
+            }
+
+            $note = $this->notes->post($entry, $text, $files, null === $stage ? null : new ChosenStage($stage, $seenStage));
+
+            if (null === $stage) {
+                return ['message' => $note->message];
+            }
+
+            $call->setDetails($note->hasChosenStage ? ['stage'] : []);
+
+            return [
+                'message' => $note->message,
+                'stage' => $note->stage,
+                'stageChanged' => $note->hasChosenStage,
+                ...($note->hasChosenStage ? [] : ['hint' => match ($note->stageProblem) {
+                    StageProblem::ChangedMeanwhile => 'The note is posted. Somebody else changed the stage meanwhile, so it stays. Tell the user.',
+                    StageProblem::Unavailable => 'The note is posted, but the ticket can no longer go to this stage. Tell the user.',
+                    default => 'The note is posted, but the ticket is not in the chosen stage. This is not tried again. Tell the user, they can change it in Odoo.',
+                }]),
+            ];
+        });
     }
 
     /**

@@ -9,6 +9,7 @@ import {
   loadCustomerMessage,
   type MessageSendingResult,
   type MessageSuggestion,
+  undoAssistantChange,
   uploadMessageFile,
 } from "@/lib/customer-messages";
 import { removeFile, type WaitingFile } from "@/lib/ticket-files";
@@ -103,6 +104,12 @@ export function useMessageDraft({ ticket, message, attachments, onChange }: Mess
 
       return run(() => store(message, suggestion));
     },
+    // Own changes since then are lost.
+    undo: (discardChanges: boolean) =>
+      run(async () => {
+        onChange(await undoAssistantChange(message, discardChanges));
+        forgetEdits();
+      }),
     discard: () =>
       run(async () => {
         await discardMessage(message);

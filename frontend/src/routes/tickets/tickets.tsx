@@ -22,16 +22,17 @@ export default function Tickets({ loaderData: { list } }: Route.ComponentProps) 
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
   const [isFinderOpen, setIsFinderOpen] = useState(false);
-  const { newDraftCount } = useNotifications();
-  const listedDraftCountRef = useRef(newDraftCount);
+  const { newDraftCount, newMessages } = useNotifications();
+  const newCount = newDraftCount + newMessages.length;
+  const listedCountRef = useRef(newCount);
 
-  // Only drafts that arrive while the list is open, it was just loaded otherwise.
+  // Only drafts of tickets and messages that arrive while the list is open, it was just loaded otherwise.
   useEffect(() => {
-    if (newDraftCount !== listedDraftCountRef.current) {
-      listedDraftCountRef.current = newDraftCount;
+    if (newCount !== listedCountRef.current) {
+      listedCountRef.current = newCount;
       void revalidate();
     }
-  }, [newDraftCount, revalidate]);
+  }, [newCount, revalidate]);
 
   return (
     <>

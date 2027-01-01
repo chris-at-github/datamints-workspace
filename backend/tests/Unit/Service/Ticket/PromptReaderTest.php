@@ -27,6 +27,15 @@ final class PromptReaderTest extends TestCase
         }
     }
 
+    public function testMessagesFollowTheSameRules(): void
+    {
+        $message = trim($this->reader->read('rules/message'));
+        $stage = trim($this->reader->read('rules/stage'));
+
+        self::assertStringContainsString("\n\n".$message."\n\n## Widerspruch", $this->reader->read('ticket-message'));
+        self::assertStringEndsWith("\n\n".$message."\n\n".$stage, trim($this->reader->read('claude/message')));
+    }
+
     public function testEveryTaskHasCompleteRules(): void
     {
         foreach (WritingTask::cases() as $task) {

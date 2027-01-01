@@ -6,6 +6,8 @@ namespace App\Service\Ticket\Markdown;
 
 use App\Dto\Ticket\RelatedTicket;
 use App\Dto\Ticket\RevisionText;
+use App\Dto\Ticket\StageOption;
+use App\Dto\Ticket\StageSelection;
 use App\Dto\Ticket\TicketAttachment;
 use App\Dto\Ticket\TicketConversation;
 use App\Dto\Ticket\TicketDetails;
@@ -39,7 +41,7 @@ final readonly class TicketMarkdownWriter
     /**
      * @param list<TicketRevisionDetails> $revisions
      */
-    public function writeTicket(TicketDetails $ticket, TicketTexts $texts, array $revisions, TicketConversation $conversation): string
+    public function writeTicket(TicketDetails $ticket, TicketTexts $texts, array $revisions, TicketConversation $conversation, StageSelection $stage, bool $hasMessageDraft): string
     {
         $isTask = TicketType::Project === $ticket->type;
 
@@ -49,6 +51,8 @@ final readonly class TicketMarkdownWriter
             $this->join("\n", [
                 \sprintf('- Number: %s (%s)', $ticket->number, $isTask ? 'project task' : 'helpdesk ticket'),
                 '- Stage: '.('' === $ticket->stage ? 'none' : $ticket->stage),
+                $this->writeStages($stage),
+                $hasMessageDraft ? '- Message draft to the customer: yes, read it with read_customer_message' : '',
                 \sprintf('- %s: %s', $isTask ? 'Project' : 'Team', '' === $ticket->group ? 'none' : $ticket->group),
                 $ticket->parent instanceof RelatedTicket ? \sprintf('- Parent task: %s %s', $ticket->parent->number, $ticket->parent->title) : '',
                 '- Link: '.$ticket->odooUrl,
@@ -58,7 +62,7 @@ final readonly class TicketMarkdownWriter
             $this->writeDescription('Internal description (only for the team)', $texts->internalDescription),
             $this->writeList('Subtasks', array_map(static fn (RelatedTicket $task): string => \sprintf('%s %s (%s)', $task->number, $task->title, $task->stage ?? 'no stage'), $ticket->subtasks)),
             $this->writeList('Attachments (id: name)', array_map(
-                static fn (TicketAttachment $attachment): string => \sprintf('%d: %s (%s, %d bytes)', $attachment->id, $attachment->name, $attachment->mimeType, $attachment->size),
+                static fn (TicketAttachment $attachment): string => \sprintf('%d: %s (%s, %d bytes%s)', $attachment->id, $attachment->name, $attachment->mimeType, $attachment->size, $attachment->internal ? ', from an internal note' : ''),
                 $conversation->attachments,
             )),
             $this->writeList('Changes of the user during the last day', array_map(fn (TicketRevisionDetails $revision): string => \sprintf(
@@ -70,6 +74,19 @@ final readonly class TicketMarkdownWriter
             '## Conversation (the latest message first)',
             $this->writeConversation($conversation->messages),
         ]);
+    }
+
+    private function writeStages(StageSelection $stage): string
+    {
+        if (!$stage->current instanceof StageOption || [] === $stage->options) {
+            return '- Stages for post_note: none, the stage cannot be changed here';
+        }
+
+        return \sprintf(
+            '- Stages for post_note (seenStage %d): %s',
+            $stage->current->id,
+            implode(', ', array_map(static fn (StageOption $option): string => $option->id.' '.$option->name, $stage->options)),
+        );
     }
 
     /**

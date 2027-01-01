@@ -66,6 +66,16 @@ final class OdooWritingSwitchTest extends ApiTestCase
         self::assertSame('Login fails', $this->get('/api/ticket-drafts/'.$draft['draft'])['title']);
     }
 
+    public function testMessagesOfTheAssistantStayInTheWorkspaceAndArePossible(): void
+    {
+        $token = $this->createToken();
+        $this->send('PUT', '/api/tickets/project/7001/entry', ['released' => true]);
+
+        foreach ([['create_customer_message', ['text' => 'Hallo']], ['change_customer_message', ['version' => 1, 'text' => 'Hallo Kim']], ['prepare_upload', ['forCustomerMessage' => true]]] as [$tool, $arguments]) {
+            self::assertArrayHasKey('structuredContent', $this->callTool($token, $tool, ['number' => '7001', ...$arguments]));
+        }
+    }
+
     public function testRefusesTheToolsOfClaude(): void
     {
         $token = $this->createToken();

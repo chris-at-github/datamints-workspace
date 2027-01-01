@@ -6,6 +6,7 @@ namespace App\Service\Ticket\File;
 
 use App\Dto\Ticket\PreparedUpload;
 use App\Dto\Ticket\ReceivedUpload;
+use App\Entity\CustomerMessage;
 use App\Entity\FileUpload;
 use App\Entity\OutgoingMessage;
 use App\Entity\Ticket;
@@ -48,13 +49,13 @@ final readonly class FileUploads
     }
 
     /**
-     * @param TicketDraft|Ticket $owner the draft that gets the file, or the ticket of a later note
+     * @param TicketDraft|CustomerMessage|Ticket $owner the draft or message that gets the file, or the ticket of a later note
      */
-    public function prepare(User $user, TicketDraft|Ticket $owner): PreparedUpload
+    public function prepare(User $user, TicketDraft|CustomerMessage|Ticket $owner): PreparedUpload
     {
         $this->deleteExpired();
         $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-        $upload = new FileUpload($user, $owner instanceof TicketDraft ? $owner : null, $owner instanceof Ticket ? $owner : null, $this->hash($token), $this->clock->now());
+        $upload = new FileUpload($user, $owner instanceof TicketDraft ? $owner : null, $owner instanceof Ticket ? $owner : null, $owner instanceof CustomerMessage ? $owner : null, $this->hash($token), $this->clock->now());
         $this->entityManager->persist($upload);
         $this->entityManager->flush();
 
@@ -178,11 +179,18 @@ final readonly class FileUploads
             return new ReceivedUpload($id, $stored->name, $stored->size);
         }
 
-        $ticket = $upload->getTicket() ?? throw new \LogicException('An upload has a draft or a ticket.');
+        $message = $upload->getCustomerMessage();
+        $ticket = $message?->getTicket() ?? $upload->getTicket() ?? throw new \LogicException('An upload has a draft, a message or a ticket.');
         $entry = $this->entryRepository->findOneOfUser($user, $ticket->getType(), $ticket->getOdooId());
 
         if (!$entry instanceof TicketEntry || !$entry->isReleased()) {
             throw new ApiProblemException(Response::HTTP_FORBIDDEN, 'ticket_not_released', 'The user has ended the release of the ticket.');
+        }
+
+        if ($message instanceof CustomerMessage) {
+            $stored = $this->files->addToCustomerMessage($user, (int) $message->getId(), $file);
+
+            return new ReceivedUpload($id, $stored->name, $stored->size);
         }
 
         $stored = $this->files->addToUpload($upload, $file);

@@ -113,6 +113,9 @@ als `Segmented`, sonst als `Choice`. `StageProblemNotice` zeigt, wenn nur die Ph
 Wurde ein Entwurf inzwischen anderswo geändert, speichert die Seite nicht: `Alert` im Seitenkopf mit „Keep my text“
 (nur bei eigenen Änderungen) und „Load new version“.
 
+Der Entwurf einer Nachricht hat dafür „Undo assistant change“ neben „Discard“ und fragt nach, wenn eigene Änderungen
+verloren gehen. Legt der Assistent einen Entwurf an, erscheint er auf der offenen Ticketseite ohne Neuladen.
+
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.
 Bei der Planung eines Features prüfen, welche davon dazugehören:
 

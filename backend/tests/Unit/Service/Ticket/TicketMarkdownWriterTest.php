@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace App\Tests\Unit\Service\Ticket;
 
 use App\Dto\Ticket\RelatedTicket;
+use App\Dto\Ticket\StageOption;
+use App\Dto\Ticket\StageSelection;
+use App\Dto\Ticket\TicketAttachment;
 use App\Dto\Ticket\TicketConversation;
 use App\Dto\Ticket\TicketDetails;
 use App\Dto\Ticket\TicketMessage;
@@ -34,10 +37,13 @@ final class TicketMarkdownWriterTest extends TestCase
             new TicketDetails(TicketType::Project, 5, '5', 'Subtask', '', '', 'https://odoo.test', new RelatedTicket(4, '4', 'Parent', null), [], true, false, true, false, null),
             new TicketTexts(new TicketText('Subtask', '', []), new TicketText(null, '', []), new TicketText('', '', [])),
             [],
-            new TicketConversation([], [], false),
+            new TicketConversation([], [new TicketAttachment(8, 'margin.xlsx', 'text/plain', 5, '', true)], false),
+            new StageSelection(null, [], null),
+            false,
         );
 
-        self::assertStringContainsString("- Stage: none\n- Project: none\n- Parent task: 4 Parent\n", $text);
+        self::assertStringContainsString('8: margin.xlsx (text/plain, 5 bytes, from an internal note)', $text);
+        self::assertStringContainsString("- Stage: none\n- Stages for post_note: none, the stage cannot be changed here\n- Project: none\n- Parent task: 4 Parent\n", $text);
         self::assertStringContainsString("(visible to the customer)\n\nToo long to be shown.", $text);
         self::assertStringContainsString("(only for the team)\n\nEmpty.", $text);
         self::assertStringNotContainsString('## Subtasks', $text);
@@ -51,8 +57,11 @@ final class TicketMarkdownWriterTest extends TestCase
             new TicketTexts(new TicketText('Ticket', '', []), new TicketText('Red text', '', [FormattingLoss::Color, FormattingLoss::FontSize]), new TicketText('', '', [])),
             [],
             new TicketConversation([], [], false),
+            new StageSelection(new StageOption(1, 'New'), [new StageOption(4, 'In Bearbeitung'), new StageOption(6, 'Zur Abnahme')], null),
+            true,
         );
 
+        self::assertStringContainsString("- Stages for post_note (seenStage 1): 4 In Bearbeitung, 6 Zur Abnahme\n- Message draft to the customer: yes", $text);
         self::assertStringContainsString("Red text\n\n(Formatting that Markdown cannot show, a change of the text would lose it: color, font size.)", $text);
     }
 

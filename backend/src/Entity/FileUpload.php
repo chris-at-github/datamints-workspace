@@ -8,7 +8,7 @@ use App\Repository\FileUploadRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * An address Claude Code sends one file to, for a draft or for a note to a ticket.
+ * An address Claude Code sends one file to, for a draft, a message to the customer or a note to a ticket.
  */
 #[ORM\Entity(repositoryClass: FileUploadRepository::class)]
 class FileUpload
@@ -37,6 +37,9 @@ class FileUpload
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(onDelete: 'CASCADE')]
         private ?Ticket $ticket,
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(onDelete: 'CASCADE')]
+        private ?CustomerMessage $customerMessage,
         #[ORM\Column(length: 64, unique: true)]
         private string $tokenHash,
         #[ORM\Column]
@@ -80,6 +83,11 @@ class FileUpload
     public function getTicket(): ?Ticket
     {
         return $this->ticket;
+    }
+
+    public function getCustomerMessage(): ?CustomerMessage
+    {
+        return $this->customerMessage;
     }
 
     public function getTokenHash(): string

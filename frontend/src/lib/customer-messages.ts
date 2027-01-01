@@ -19,6 +19,10 @@ export type CustomerMessage = {
   state: UnpostedNoteState;
   // From then on Odoo can be asked for an unclear message.
   checkableAt: string | null;
+  // Whether the last change of the assistant can be taken back.
+  undoable: boolean;
+  // False if the user wrote or changed it since.
+  lastChangedByAssistant: boolean;
 };
 
 export type MessageSuggestion = {
@@ -85,6 +89,10 @@ export const changeMessage = (
   id: number,
   change: { version: number; text: string; attachmentIds: number[]; proposedStage: KnownStage | null },
 ) => apiRequest<CustomerMessage>(`/customer-messages/${id}`, { method: "PUT", body: change });
+
+// Refused with "changed_since_assistant" if own changes would be lost, unless they may be.
+export const undoAssistantChange = ({ id, version }: CustomerMessage, discardChanges: boolean) =>
+  apiRequest<CustomerMessage>(`/customer-messages/${id}/assistant-change?version=${version}${discardChanges ? "&discardChanges=1" : ""}`, { method: "DELETE" });
 
 export const discardMessage = ({ id, version }: CustomerMessage) =>
   apiRequest<void>(`/customer-messages/${id}?version=${version}`, { method: "DELETE" });

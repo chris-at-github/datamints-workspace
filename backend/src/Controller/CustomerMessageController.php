@@ -90,6 +90,12 @@ final class CustomerMessageController extends AbstractController
         return new Response(status: Response::HTTP_NO_CONTENT);
     }
 
+    #[Route('/customer-messages/{message}/assistant-change', name: 'undo', methods: ['DELETE'])]
+    public function undoAssistantChange(#[CurrentUser] User $user, int $message, #[MapQueryParameter] int $version, #[MapQueryParameter] bool $discardChanges = false): JsonResponse
+    {
+        return $this->json($this->messages->undoAssistantChange($user, $message, $version, $discardChanges));
+    }
+
     #[Route('/customer-messages/{message}/files', name: 'add_file', methods: ['POST'])]
     public function addFile(#[CurrentUser] User $user, int $message, #[MapUploadedFile] ?UploadedFile $file): JsonResponse
     {

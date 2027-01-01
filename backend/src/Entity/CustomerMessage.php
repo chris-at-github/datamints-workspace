@@ -28,6 +28,19 @@ class CustomerMessage extends OutgoingMessage
     #[ORM\Column(length: 16, nullable: true)]
     private ?KnownStage $proposedStage = null;
 
+    // Of the call that created it, finds it if the assistant repeats the call.
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $assistantHash = null;
+
+    // The version the assistant wrote last. The user has changed the message since if it is not the current one.
+    #[ORM\Column(nullable: true)]
+    private ?int $assistantVersion = null;
+
+    /** @var array{text: string, attachmentIds: list<int>, proposedStage: string|null, byAssistant: bool}|null */
+    // From before the last change of the assistant, null if there is nothing to undo.
+    #[ORM\Column(nullable: true)]
+    private ?array $previousState = null;
+
     public function getKind(): MessageKind
     {
         return MessageKind::CustomerMessage;
@@ -36,6 +49,14 @@ class CustomerMessage extends OutgoingMessage
     public function getLinkedAttachmentIds(): array
     {
         return $this->attachmentIds;
+    }
+
+    /**
+     * @param list<int> $attachmentIds
+     */
+    public function linkAttachments(array $attachmentIds): void
+    {
+        $this->attachmentIds = $attachmentIds;
     }
 
     public function proposeStage(?KnownStage $stage): void
@@ -49,13 +70,77 @@ class CustomerMessage extends OutgoingMessage
     public function change(string $text, array $attachmentIds): void
     {
         $this->changeText($text);
-        $this->attachmentIds = $attachmentIds;
+        $this->linkAttachments($attachmentIds);
         $this->raiseVersion();
     }
 
-    public function raiseVersion(): void
+    public function markAsCreatedByAssistant(string $hash): void
+    {
+        $this->assistantHash = $hash;
+        $this->assistantVersion = $this->version;
+    }
+
+    /**
+     * Takes over a change of the assistant, which the user can undo.
+     *
+     * @param list<int> $attachmentIds
+     */
+    public function changeByAssistant(string $text, array $attachmentIds, ?KnownStage $proposedStage): void
+    {
+        $this->previousState = [
+            'text' => $this->getText(),
+            'attachmentIds' => $this->attachmentIds,
+            'proposedStage' => $this->proposedStage?->value,
+            'byAssistant' => $this->isLastChangedByAssistant(),
+        ];
+        $this->change($text, $attachmentIds);
+        $this->proposeStage($proposedStage);
+        $this->assistantVersion = $this->version;
+    }
+
+    /**
+     * @return bool false if there is nothing to undo
+     */
+    public function undoAssistantChange(): bool
+    {
+        if (null === $this->previousState) {
+            return false;
+        }
+
+        $previous = $this->previousState;
+        $this->previousState = null;
+        $this->change($previous['text'], $previous['attachmentIds']);
+        $this->proposeStage(null === $previous['proposedStage'] ? null : KnownStage::from($previous['proposedStage']));
+        $this->assistantVersion = $previous['byAssistant'] ? $this->version : null;
+
+        return true;
+    }
+
+    public function confirm(int $odooMessageId, \DateTimeImmutable $now): void
+    {
+        parent::confirm($odooMessageId, $now);
+        // Like the text, Odoo leads now.
+        $this->previousState = null;
+    }
+
+    private function raiseVersion(): void
     {
         ++$this->version;
+    }
+
+    public function isUndoable(): bool
+    {
+        return null !== $this->previousState;
+    }
+
+    public function isLastChangedByAssistant(): bool
+    {
+        return $this->assistantVersion === $this->version;
+    }
+
+    public function getAssistantHash(): ?string
+    {
+        return $this->assistantHash;
     }
 
     public function getVersion(): int

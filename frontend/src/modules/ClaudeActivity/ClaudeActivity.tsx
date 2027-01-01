@@ -24,6 +24,9 @@ const TOOLS: Record<string, string> = {
   read_draft: "Read the draft",
   change_draft: "Change the draft",
   prepare_upload: "Prepare a file upload",
+  read_customer_message: "Read the message draft",
+  create_customer_message: "Create the message draft",
+  change_customer_message: "Change the message draft",
 };
 
 // Other details are shown as they are, e.g. the number of a subtask.
@@ -32,6 +35,9 @@ const FIELDS: Record<string, string> = {
   description: "description",
   internalDescription: "internal description",
   target: "team or project",
+  text: "text",
+  attachments: "attachments",
+  stage: "stage",
 };
 
 const RESULTS: Record<string, string> = {
@@ -69,6 +75,13 @@ const RESULTS: Record<string, string> = {
   files_differ: "Other files than before",
   ticket_rejected: "Refused by Odoo",
   parent_is_helpdesk: "Not a task",
+  message_exists: "Another draft exists",
+  message_outdated: "Changed meanwhile",
+  message_locked: "Being sent or not confirmed",
+  message_format: "Formatting not possible",
+  attachment_internal: "File of an internal note",
+  stage_unavailable: "Stage not possible",
+  stage_differs: "Other stage than before",
 };
 
 const SUCCESSES = ["ok", "released"];

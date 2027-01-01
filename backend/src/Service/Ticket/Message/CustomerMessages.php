@@ -33,6 +33,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final readonly class CustomerMessages
 {
+    private const string REPEATABLE = '-1 hour';
+
     public function __construct(
         private TicketEditor $editor,
         private MessageFormat $format,
@@ -59,22 +61,36 @@ final readonly class CustomerMessages
     }
 
     /**
+     * @param list<int>   $attachmentIds
+     * @param string|null $assistantHash only for a call of the assistant, a message with the same one is returned instead
+     *
      * @throws ApiProblemException if the ticket cannot be changed, has a message already, or the text has other formatting
      */
-    public function create(User $user, TicketType $type, int $odooId, CustomerMessageRequest $request): CustomerMessageDetails
+    public function create(User $user, TicketType $type, int $odooId, CustomerMessageRequest $request, array $attachmentIds = [], ?string $assistantHash = null): CustomerMessageDetails
     {
         $entry = $this->editor->getEditableEntry($user, $type, $odooId);
         $this->checkFormat($request->text);
         // Two requests at once would both find no message, so the second one waits here.
-        $message = $this->entityManager->wrapInTransaction(function () use ($user, $entry, $request): ?CustomerMessage {
+        $message = $this->entityManager->wrapInTransaction(function () use ($user, $entry, $request, $attachmentIds, $assistantHash): ?CustomerMessage {
             $this->entityManager->refresh($entry, LockMode::PESSIMISTIC_WRITE);
+            $repeated = null === $assistantHash ? null : $this->findRepeated($user, $entry->getTicket(), $assistantHash);
+
+            if ($repeated instanceof CustomerMessage) {
+                return $repeated;
+            }
 
             if ($this->messageRepository->findUnposted($user, $entry->getTicket()) instanceof CustomerMessage) {
                 return null;
             }
 
             $message = new CustomerMessage($user, $entry->getTicket(), trim($request->text), \sprintf('<%s.message@datamints-workspace>', bin2hex(random_bytes(16))), $this->clock->now());
+            $message->linkAttachments($attachmentIds);
             $message->proposeStage($request->proposedStage);
+
+            if (null !== $assistantHash) {
+                $message->markAsCreatedByAssistant($assistantHash);
+            }
+
             $entry->recordActivity($this->clock->now());
             $this->entityManager->persist($message);
 
@@ -85,20 +101,61 @@ final readonly class CustomerMessages
     }
 
     /**
+     * @param bool $byAssistant whether the user can undo the change
+     *
      * @throws ApiProblemException if the message or its ticket cannot be changed, or the text has other formatting
      */
-    public function change(User $user, int $id, CustomerMessageChange $change): CustomerMessageDetails
+    public function change(User $user, int $id, CustomerMessageChange $change, bool $byAssistant = false): CustomerMessageDetails
     {
         $ticket = $this->get($user, $id)->getTicket();
         $this->editor->getEditableEntry($user, $ticket->getType(), $ticket->getOdooId());
         $this->checkFormat($change->text);
 
-        $message = $this->whileWaiting($user, $id, $change->version, static function (CustomerMessage $message) use ($change): void {
-            $message->change(trim($change->text), array_values(array_unique($change->attachmentIds)));
-            $message->proposeStage($change->proposedStage);
+        $message = $this->whileWaiting($user, $id, $change->version, static function (CustomerMessage $message) use ($change, $byAssistant): null {
+            $attachmentIds = array_values(array_unique($change->attachmentIds));
+
+            if ($byAssistant) {
+                $message->changeByAssistant(trim($change->text), $attachmentIds, $change->proposedStage);
+            } else {
+                $message->change(trim($change->text), $attachmentIds);
+                $message->proposeStage($change->proposedStage);
+            }
+
+            return null;
         });
 
         return $this->toDetails($message);
+    }
+
+    /**
+     * Restores the message from before the last change of the assistant. New files stay.
+     *
+     * @param bool $discardChanges whether changes the user made since then may be lost
+     *
+     * @throws ApiProblemException if the message cannot be changed, or there is nothing to undo or a change to lose
+     */
+    public function undoAssistantChange(User $user, int $id, int $version, bool $discardChanges): CustomerMessageDetails
+    {
+        $ticket = $this->get($user, $id)->getTicket();
+        $this->editor->getEditableEntry($user, $ticket->getType(), $ticket->getOdooId());
+
+        $message = $this->whileWaiting($user, $id, $version, static function (CustomerMessage $message) use ($discardChanges): ?ApiProblemException {
+            if ($message->isUndoable() && !$message->isLastChangedByAssistant() && !$discardChanges) {
+                return new ApiProblemException(Response::HTTP_CONFLICT, 'changed_since_assistant', 'The message was changed by hand since then.');
+            }
+
+            return $message->undoAssistantChange() ? null : new ApiProblemException(Response::HTTP_CONFLICT, 'nothing_to_undo', 'There is no change to undo.');
+        });
+
+        return $this->toDetails($message);
+    }
+
+    /**
+     * The same call of the assistant within an hour is the same message, because its answer may have been lost.
+     */
+    public function findRepeated(User $user, Ticket $ticket, string $assistantHash): ?CustomerMessage
+    {
+        return $this->messageRepository->findOneOfAssistant($user, $ticket, $assistantHash, $this->clock->now()->modify(self::REPEATABLE));
     }
 
     /**
@@ -107,13 +164,15 @@ final readonly class CustomerMessages
     public function discard(User $user, int $id, int $version): void
     {
         $storageNames = [];
-        $this->whileWaiting($user, $id, $version, function (CustomerMessage $message) use (&$storageNames): void {
+        $this->whileWaiting($user, $id, $version, function (CustomerMessage $message) use (&$storageNames): null {
             foreach ($this->fileRepository->findOfMessage($message) as $file) {
                 $storageNames[] = $file->getStorageName();
                 $this->entityManager->remove($file);
             }
 
             $this->entityManager->remove($message);
+
+            return null;
         });
         $this->storage->delete($storageNames);
     }
@@ -141,7 +200,7 @@ final readonly class CustomerMessages
         return array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $this->fileRepository->findOfMessage($message));
     }
 
-    private function toDetails(CustomerMessage $message): CustomerMessageDetails
+    public function toDetails(CustomerMessage $message): CustomerMessageDetails
     {
         $state = $message->getState($this->clock->now());
 
@@ -154,6 +213,8 @@ final readonly class CustomerMessages
             $message->getProposedStage(),
             $state,
             OutgoingState::Waiting === $state ? null : $message->getPostingEndsAt(),
+            $message->isUndoable(),
+            $message->isLastChangedByAssistant(),
         );
     }
 
@@ -169,7 +230,7 @@ final readonly class CustomerMessages
     /**
      * Changes a message that is certainly not in Odoo.
      *
-     * @param \Closure(CustomerMessage): void $change
+     * @param \Closure(CustomerMessage): ?ApiProblemException $change a returned problem is thrown, nothing may have changed then
      */
     private function whileWaiting(User $user, int $id, int $version, \Closure $change): CustomerMessage
     {
@@ -189,9 +250,7 @@ final readonly class CustomerMessages
                 return new ApiProblemException(Response::HTTP_CONFLICT, 'message_outdated', 'The message was changed elsewhere.');
             }
 
-            $change($message);
-
-            return $message;
+            return $change($message) ?? $message;
         });
 
         return $result instanceof ApiProblemException ? throw $result : $result;

@@ -41,17 +41,31 @@ final readonly class TicketLinks
     }
 
     /**
+     * Like restore(), but never with an image or file the customer could not see before.
+     *
+     * @throws ApiProblemException if a link would stay without the token it needs
+     * @throws OdooException
+     */
+    public function restoreForCustomer(User $user, Ticket $ticket, string $text, string $source = ''): string
+    {
+        return $this->restorer->restore($text, $source, $this->restorer->hasNewFile($text, $source) ? $this->readTexts($user, $ticket, false) : []);
+    }
+
+    /**
      * @return list<string>
      */
-    private function readTexts(User $user, Ticket $ticket): array
+    private function readTexts(User $user, Ticket $ticket, bool $withInternal = true): array
     {
         $texts = $this->editor->getTexts($user, $ticket->getType(), $ticket->getOdooId());
         $messages = $this->viewer->getConversation($user, $ticket->getType(), $ticket->getOdooId())->messages;
 
         return [
             (string) $texts->get(TicketField::Description)->text,
-            (string) $texts->get(TicketField::InternalDescription)->text,
-            ...array_map(fn (TicketMessage $message): string => $this->markdownReader->toMarkdown($message->html), $messages),
+            $withInternal ? (string) $texts->get(TicketField::InternalDescription)->text : '',
+            ...array_values(array_map(
+                fn (TicketMessage $message): string => $this->markdownReader->toMarkdown($message->html),
+                array_filter($messages, static fn (TicketMessage $message): bool => $withInternal || !$message->internal),
+            )),
         ];
     }
 }

@@ -6,6 +6,8 @@ import { ToastProvider } from "@/components/Toast/Toast";
 import type { CustomerMessage, MessageSending } from "@/lib/customer-messages";
 import type { WaitingFile } from "@/lib/ticket-files";
 import type { TicketAttachment, TicketDetails } from "@/lib/tickets";
+import type { NewMessage } from "@/lib/notifications";
+import { NotificationsContext } from "@/lib/use-notifications";
 import { createFakeApi } from "@/test/fake-api";
 import TicketPage, { clientLoader as loadTicketPage } from "./ticket";
 
@@ -34,7 +36,7 @@ const ticket: TicketDetails = {
 
 const file: WaitingFile = { id: 7, name: "report.txt", mimeType: "text/plain", size: 10, state: "waiting" };
 const attachment: TicketAttachment = { id: 800, name: "internal.pdf", mimeType: "application/pdf", size: 4_000_000, url: "https://odoo.example.com/800", internal: true };
-const message: CustomerMessage = { id: 4, version: 1, text: "Hallo Kim", attachmentIds: [], files: [], proposedStage: null, state: "waiting", checkableAt: null };
+const message: CustomerMessage = { id: 4, version: 1, text: "Hallo Kim", attachmentIds: [], files: [], proposedStage: null, state: "waiting", checkableAt: null, undoable: false, lastChangedByAssistant: false };
 const sending: MessageSending = {
   state: "seen-1",
   html: "<p>Hallo Kim</p>",
@@ -68,17 +70,23 @@ beforeEach(() => {
   api.answer(SEND, { sent: true, stageProblem: null });
 });
 
+// The returned function lets message drafts of the assistant arrive.
 function renderPage() {
   const Stub = createRoutesStub([
     { path: "/tickets/:type/:id", Component: TicketPage as never, loader: loadTicketPage as never, HydrateFallback: () => null },
     { path: "/tickets", Component: () => <h1>Tickets</h1> },
   ]);
 
-  render(
-    <ToastProvider>
-      <Stub initialEntries={[PATH]} />
-    </ToastProvider>,
+  const getPage = (newMessages: NewMessage[]) => (
+    <NotificationsContext value={{ requests: [], newDraftCount: 0, newMessages, reload: () => undefined }}>
+      <ToastProvider>
+        <Stub initialEntries={[PATH]} />
+      </ToastProvider>
+    </NotificationsContext>
   );
+  const { rerender } = render(getPage([]));
+
+  return (newMessages: NewMessage[]) => rerender(getPage(newMessages));
 }
 
 // The preview changes nothing.
@@ -370,4 +378,78 @@ it("names what keeps the message from being sent", async () => {
   expect(await draft.findByText("A message cannot have: headings.")).toBeInTheDocument();
   expect(await draft.findByText("To send: fix the format, add recipients in Odoo")).toBeInTheDocument();
   expect(draft.getByRole("button", { name: "Send …" })).toBeDisabled();
+});
+
+const arrived: NewMessage = { id: 4, ticket: { type: "helpdesk", id: 103, number: "9103", title: "Login fails", group: "Support Alpha" } };
+const countDraftLoads = () => api.requests.filter(({ name }) => name === `GET ${DRAFT}`).length;
+
+it("shows a draft of the assistant that arrives while the page is open", async () => {
+  api.answer(`GET ${DRAFT}`, { message: null });
+  const arrive = renderPage();
+  await screen.findByRole("button", { name: "New message" });
+
+  // Of another ticket.
+  arrive([{ ...arrived, id: 3, ticket: { ...arrived.ticket, type: "project" } }]);
+  expect(countDraftLoads()).toBe(1);
+
+  api.answer(`GET ${DRAFT}`, { message });
+  arrive([arrived]);
+
+  expect((await findDraft()).getByRole("textbox", { name: "Message" })).toHaveValue("Hallo Kim");
+  expect(countDraftLoads()).toBe(2);
+});
+
+it("keeps the text in the open dialog when a draft arrives", async () => {
+  api.answer(`GET ${DRAFT}`, { message: null });
+  const arrive = renderPage();
+  await userEvent.click(await screen.findByRole("button", { name: "New message" }));
+  const dialog = await findDialog("New message");
+  await userEvent.type(dialog.getByRole("textbox", { name: "Text" }), "fertig");
+
+  api.answer(`GET ${DRAFT}`, { message });
+  api.fail(`POST ${DRAFT}`, 409, "message_exists");
+  arrive([arrived]);
+  await userEvent.click(dialog.getByRole("button", { name: "Create draft" }));
+
+  expect(await dialog.findByRole("alert")).toHaveTextContent("already has a message");
+  expect(dialog.getByRole("textbox", { name: "Text" })).toHaveValue("fertig");
+  expect(countDraftLoads()).toBe(1);
+
+  await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+  await userEvent.click(await screen.findByRole("button", { name: "Discard" }));
+  await findDraft();
+});
+
+it("takes back a change of the assistant", async () => {
+  api.answer(`GET ${DRAFT}`, { message: { ...message, version: 2, undoable: true, lastChangedByAssistant: true } });
+  api.answer("DELETE /customer-messages/4/assistant-change?version=2", { ...message, version: 3, text: "Before" });
+  renderPage();
+  const draft = await findDraft();
+
+  await userEvent.click(draft.getByRole("button", { name: "Undo assistant change" }));
+
+  await waitFor(() => expect(draft.getByRole("textbox", { name: "Message" })).toHaveValue("Before"));
+  expect(draft.queryByRole("button", { name: "Undo assistant change" })).not.toBeInTheDocument();
+  expect(screen.getByRole("region", { name: "Message draft" })).toHaveFocus();
+});
+
+it.each([
+  ["typed", "!", true],
+  ["saved", "", false],
+])("asks before an undo loses changes that are %s", async (_, typed, lastChangedByAssistant) => {
+  api.answer(`GET ${DRAFT}`, { message: { ...message, version: 2, undoable: true, lastChangedByAssistant } });
+  api.answer("DELETE /customer-messages/4/assistant-change?version=2&discardChanges=1", { ...message, version: 3, text: "Before" });
+  renderPage();
+  const draft = await findDraft();
+
+  if (typed) {
+    await userEvent.type(draft.getByRole("textbox", { name: "Message" }), typed);
+  }
+
+  await userEvent.click(draft.getByRole("button", { name: "Undo assistant change" }));
+  const dialog = within(await screen.findByRole("alertdialog", { name: "Undo the assistant change?" }));
+  expect(changes()).toEqual([]);
+  await userEvent.click(dialog.getByRole("button", { name: "Undo" }));
+
+  await waitFor(() => expect(draft.getByRole("textbox", { name: "Message" })).toHaveValue("Before"));
 });

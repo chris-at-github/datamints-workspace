@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
-import { notifyAboutDraft, notifyAboutRequest } from "@/lib/notifications";
+import { notifyAboutDraft, notifyAboutMessage, notifyAboutRequest } from "@/lib/notifications";
 import { hasSessionExpired, isNotAuthenticated, loadProfile, type LoginState } from "@/lib/session";
+import { getTicketPath } from "@/lib/tickets";
 import { NotificationsContext, usePolledNotifications } from "@/lib/use-notifications";
 import { AppShell } from "@/modules/AppShell/AppShell";
 import { ErrorPage } from "@/modules/ErrorPage/ErrorPage";
@@ -25,6 +26,7 @@ export default function Protected({ loaderData: { profile } }: Route.ComponentPr
   const notifications = usePolledNotifications({
     onRequest: (request) => notifyAboutRequest(request, () => void navigate("/tickets")),
     onDraft: (draft) => notifyAboutDraft(draft, () => void navigate(`/tickets/drafts/${draft.id}`)),
+    onMessage: (message) => notifyAboutMessage(message, () => void navigate(getTicketPath(message.ticket))),
   });
 
   return (

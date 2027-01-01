@@ -12,10 +12,12 @@ final readonly class Notifications
     /**
      * @param list<ReleaseRequestDetails> $requests
      * @param list<NewDraft>              $drafts
+     * @param list<NewMessage>            $messages to customers
      */
     public function __construct(
         public array $requests,
         public array $drafts,
+        public array $messages,
     ) {
     }
 }

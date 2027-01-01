@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Service\Ticket;
 
 use App\Dto\Ticket\TicketMessage;
+use App\Entity\CustomerMessage;
 use App\Entity\Ticket;
 use App\Entity\User;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
+use App\Repository\CustomerMessageRepository;
+use App\Service\Odoo\OdooAccount;
 use App\Service\Ticket\Markdown\TicketMarkdownWriter;
+use App\Service\Ticket\Stage\OdooStageReader;
+use App\Service\Ticket\Stage\StageChoice;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -21,6 +26,10 @@ final readonly class TicketMarkdown
         private TicketViewer $viewer,
         private TicketEditor $editor,
         private TicketMarkdownWriter $writer,
+        private OdooAccount $odooAccount,
+        private OdooStageReader $stageReader,
+        private StageChoice $stageChoice,
+        private CustomerMessageRepository $messageRepository,
     ) {
     }
 
@@ -38,6 +47,8 @@ final readonly class TicketMarkdown
             $this->editor->getTexts($user, $type, $odooId),
             $this->editor->getRevisions($user, $type, $odooId),
             $this->viewer->getConversation($user, $type, $odooId),
+            $this->stageChoice->select($this->stageReader->read($this->odooAccount->createClient($user), $type, $odooId), null),
+            $this->messageRepository->findUnposted($user, $ticket) instanceof CustomerMessage,
         );
     }
 

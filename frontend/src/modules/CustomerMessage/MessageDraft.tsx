@@ -1,4 +1,4 @@
-import { RefreshCwIcon, SaveIcon, SendIcon, SparklesIcon, Trash2Icon } from "lucide-react";
+import { RefreshCwIcon, SaveIcon, SendIcon, SparklesIcon, Trash2Icon, Undo2Icon } from "lucide-react";
 import { type RefObject, useId, useRef, useState } from "react";
 import { ActionBar, ActionBarNote, ActionBarSpacer } from "@/components/ActionBar/ActionBar";
 import { Alert } from "@/components/Alert/Alert";
@@ -96,6 +96,18 @@ export function MessageDraft({ ref, ticket, message, conversation, canChange, fi
       sending.reload();
     }
 
+    ref.current?.focus({ preventScroll: true });
+  }
+
+  async function handleUndo(discardChanges: boolean) {
+    if (await draft.undo(discardChanges)) {
+      showToast({ title: "Change undone" });
+      // The earlier proposal counts again.
+      setStageDecision(null);
+      sending.reload();
+    }
+
+    // The button is gone.
     ref.current?.focus({ preventScroll: true });
   }
 
@@ -226,6 +238,13 @@ export function MessageDraft({ ref, ticket, message, conversation, canChange, fi
                 </>
               )}
               <ActionBarSpacer />
+              {canChange && message.undoable && (
+                <UndoChange
+                  disabled={isLocked}
+                  losesChanges={draft.hasEdits || !message.lastChangedByAssistant}
+                  onUndo={(discardChanges) => void handleUndo(discardChanges)}
+                />
+              )}
               <DiscardMessage disabled={isBusy || draft.conflict !== null} onDiscard={() => void draft.discard()} />
             </ActionBar>
           ) : (
@@ -281,6 +300,47 @@ function LeaveGuard() {
       onCancel={() => blocker.reset?.()}
       onDiscard={() => blocker.proceed?.()}
     />
+  );
+}
+
+type UndoChangeProps = {
+  disabled: boolean;
+  // The user has changed the draft since.
+  losesChanges: boolean;
+  onUndo: (discardChanges: boolean) => void;
+};
+
+// Takes back the last change of the assistant, and asks first if own changes would be lost.
+function UndoChange({ disabled, losesChanges, onUndo }: UndoChangeProps) {
+  const label = "Undo assistant change";
+
+  if (!losesChanges) {
+    return (
+      <Button variant="ghost" icon={Undo2Icon} disabled={disabled} onClick={() => onUndo(false)}>
+        {label}
+      </Button>
+    );
+  }
+
+  return (
+    <AlertDialog>
+      <AlertDialog.Trigger render={<Button variant="ghost" icon={Undo2Icon} />} disabled={disabled}>
+        {label}
+      </AlertDialog.Trigger>
+      <AlertDialog.Popup>
+        <AlertDialog.Header>
+          <AlertDialog.Title>Undo the assistant change?</AlertDialog.Title>
+          <AlertDialog.Description>Your changes since then will be lost.</AlertDialog.Description>
+          <AlertDialog.Close />
+        </AlertDialog.Header>
+        <AlertDialog.Footer>
+          <AlertDialog.Close>Cancel</AlertDialog.Close>
+          <AlertDialog.Close render={<Button variant="danger" icon={Undo2Icon} />} onClick={() => onUndo(true)}>
+            Undo
+          </AlertDialog.Close>
+        </AlertDialog.Footer>
+      </AlertDialog.Popup>
+    </AlertDialog>
   );
 }
 

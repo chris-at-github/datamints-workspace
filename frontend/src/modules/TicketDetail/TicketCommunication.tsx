@@ -1,5 +1,5 @@
 import { MailIcon, NotebookPenIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Alert } from "@/components/Alert/Alert";
 import { Button } from "@/components/Button";
@@ -10,6 +10,7 @@ import { loadUnpostedNotes, type UnpostedNote } from "@/lib/ticket-notes";
 import type { StageProblem } from "@/lib/ticket-stages";
 import type { TicketConversation as Conversation, TicketDetails, TicketMessage } from "@/lib/tickets";
 import { type LoadState, useLoad } from "@/lib/use-load";
+import { useNotifications } from "@/lib/use-notifications";
 import { MessageDraft } from "@/modules/CustomerMessage/MessageDraft";
 import { NewMessageDialog } from "@/modules/CustomerMessage/NewMessageDialog";
 import { AiHint } from "@/modules/TicketInput/AiHint";
@@ -48,6 +49,35 @@ export function TicketCommunication({ ticket, conversation, canChange, onChange 
   const unposted = useLoad("notes", () => loadUnpostedNotes(ticket));
   const [dialog, setDialog] = useState<OpenDialog | null>(null);
   const [hint, setHint] = useState("");
+
+  const { newMessages } = useNotifications();
+  const arrivedCount = newMessages.filter((arrived) => arrived.ticket.type === ticket.type && arrived.ticket.id === ticket.id).length;
+  const shownCountRef = useRef(arrivedCount);
+  // A shown draft may have typed changes, and the text in the dialog must stay.
+  const canShowArrived = message === null && dialog?.kind !== "new-message";
+
+  // Shows a draft the assistant creates while the page is open.
+  useEffect(() => {
+    if (arrivedCount === shownCountRef.current || !canShowArrived) {
+      return;
+    }
+
+    let isOutdated = false;
+    loadCustomerMessage({ type: ticket.type, id: ticket.id }).then(
+      (arrived) => {
+        if (!isOutdated) {
+          shownCountRef.current = arrivedCount;
+          setChangedMessage({ message: arrived });
+        }
+      },
+      // The next reload of the page shows it.
+      () => undefined,
+    );
+
+    return () => {
+      isOutdated = true;
+    };
+  }, [arrivedCount, canShowArrived, ticket.type, ticket.id]);
 
   const isConversationTooLong = conversation.data?.isTooLongForAi ?? false;
 

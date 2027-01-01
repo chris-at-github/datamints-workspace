@@ -23,6 +23,10 @@ class TicketNote extends OutgoingMessage
     #[ORM\Column]
     private array $assistantFiles = [];
 
+    // The stage Claude sent with it. The target stage is forgotten once it was tried.
+    #[ORM\Column(nullable: true)]
+    private ?int $assistantStageId = null;
+
     public function getKind(): MessageKind
     {
         return MessageKind::Note;
@@ -31,8 +35,9 @@ class TicketNote extends OutgoingMessage
     /**
      * @param list<int> $files ids of the uploads
      */
-    public function markAsWrittenByClaude(string $textHash, array $files): void
+    public function markAsWrittenByClaude(string $textHash, array $files, ?int $stageId): void
     {
+        $this->assistantStageId = $stageId;
         $this->assistantFiles = $files;
         $this->assistantTextHash = $textHash;
     }
@@ -48,6 +53,11 @@ class TicketNote extends OutgoingMessage
     public function getAssistantFiles(): array
     {
         return $this->assistantFiles;
+    }
+
+    public function getAssistantStageId(): ?int
+    {
+        return $this->assistantStageId;
     }
 
     public function getAssistantTextHash(): ?string

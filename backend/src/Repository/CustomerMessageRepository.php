@@ -51,6 +51,39 @@ final class CustomerMessageRepository extends ServiceEntityRepository implements
             ->getResult());
     }
 
+    /**
+     * @return CustomerMessage|null also one that is sent by now
+     */
+    public function findOneOfAssistant(User $user, Ticket $ticket, string $hash, \DateTimeImmutable $since): ?CustomerMessage
+    {
+        return $this->createQueryBuilder('message')
+            ->where('message.user = :user AND message.ticket = :ticket AND message.assistantHash = :hash AND message.createdAt >= :since')
+            ->setParameter('user', $user)
+            ->setParameter('ticket', $ticket)
+            ->setParameter('hash', $hash)
+            ->setParameter('since', $since)
+            ->orderBy('message.id', \SortDirection::Descending)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
+     * @return list<CustomerMessage> the latest first, also those that are sent by now
+     */
+    public function findCreatedByAssistant(User $user, \DateTimeImmutable $since): array
+    {
+        return array_values($this->createQueryBuilder('message')
+            ->addSelect('ticket')
+            ->join('message.ticket', 'ticket')
+            ->where('message.user = :user AND message.assistantHash IS NOT NULL AND message.createdAt >= :since')
+            ->setParameter('user', $user)
+            ->setParameter('since', $since)
+            ->orderBy('message.id', \SortDirection::Descending)
+            ->getQuery()
+            ->getResult());
+    }
+
     public function findOneOfUser(User $user, int $id): ?CustomerMessage
     {
         return $this->findOneBy(['user' => $user, 'id' => $id]);

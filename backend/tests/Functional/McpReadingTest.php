@@ -37,6 +37,7 @@ final class McpReadingTest extends ApiTestCase
 
             - Number: 7001 (project task)
             - Stage: In progress
+            - Stages for post_note (seenStage 10): 11 Backlog, 13 Review
             - Project: Shop Relaunch
             - Link: https://odoo.test/odoo/project.task/7001
             - Versions for change_ticket: title a9c4a14dbbfb, description d752f73dad1f, internalDescription 4fcf67b44b9d
@@ -231,7 +232,7 @@ final class McpReadingTest extends ApiTestCase
         $result = $this->callTool($this->token, 'read_ticket_attachment', ['number' => '7001', 'attachment' => 801]);
 
         self::assertTrue($result['isError']);
-        self::assertSame('The ticket has no attachment 801.', $result['content'][0]['text']);
+        self::assertSame('The ticket has no attachment 801. The ids are in read_ticket.', $result['content'][0]['text']);
     }
 
     public function testErrorsOfOdooTellWhatToDo(): void

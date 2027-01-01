@@ -1,6 +1,6 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createRoutesStub } from "react-router";
+import { createRoutesStub, useParams } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast/Toast";
 import type { ReleaseRequest } from "@/lib/release-requests";
@@ -20,13 +20,19 @@ let api: ReturnType<typeof createFakeApi>;
 beforeEach(() => {
   api = createFakeApi();
   api.answer("GET /me", profile);
-  api.answer("GET /notifications", { requests: [request], drafts: [] });
+  api.answer("GET /notifications", { requests: [request], drafts: [], messages: [] });
 });
 
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
+
+function ShownTicket() {
+  const { type, id } = useParams();
+
+  return <p>{`Page of ${type} ${id}`}</p>;
+}
 
 function renderRequests(path = "/") {
   const Stub = createRoutesStub([
@@ -38,6 +44,7 @@ function renderRequests(path = "/") {
         { path: "/", Component: ReleaseRequests },
         { path: "/tickets", Component: Tickets as never, loader: ticketsLoader },
         { path: "/tickets/drafts/:id", Component: () => <p>Draft page</p> },
+        { path: "/tickets/:type/:id", Component: ShownTicket },
       ],
     },
   ]);
@@ -57,7 +64,7 @@ it("releases the ticket Claude asks for", async () => {
   expect(await screen.findByText("Relaunch")).toBeInTheDocument();
   expect(within(screen.getByRole("navigation")).getByLabelText("1 request of Claude")).toHaveTextContent("1");
 
-  api.answer("GET /notifications", { requests: [], drafts: [] });
+  api.answer("GET /notifications", { requests: [], drafts: [], messages: [] });
   await userEvent.click(screen.getByRole("button", { name: "Release 8797" }));
 
   await waitFor(() => expect(screen.queryByText("Relaunch")).not.toBeInTheDocument());
@@ -70,7 +77,7 @@ it("rejects a request", async () => {
   renderRequests();
   const reject = await screen.findByRole("button", { name: "Reject 8797" });
 
-  api.answer("GET /notifications", { requests: [], drafts: [] });
+  api.answer("GET /notifications", { requests: [], drafts: [], messages: [] });
   await userEvent.click(reject);
 
   await waitFor(() => expect(screen.queryByText("Relaunch")).not.toBeInTheDocument());
@@ -79,7 +86,7 @@ it("rejects a request", async () => {
 });
 
 it("lets the user choose if two tickets share the number", async () => {
-  api.answer("GET /notifications", { requests: [{ ...request, tickets: [task, helpdeskTicket] }], drafts: [] });
+  api.answer("GET /notifications", { requests: [{ ...request, tickets: [task, helpdeskTicket] }], drafts: [], messages: [] });
   api.answer("POST /release-requests/3/release", undefined, 204);
   renderRequests();
   const release = await screen.findByRole("button", { name: "Release 8797" });
@@ -96,7 +103,7 @@ it("removes a request that was already answered", async () => {
   renderRequests();
   const release = await screen.findByRole("button", { name: "Release 8797" });
 
-  api.answer("GET /notifications", { requests: [], drafts: [] });
+  api.answer("GET /notifications", { requests: [], drafts: [], messages: [] });
   await userEvent.click(release);
 
   expect(await screen.findByText("The request has expired or was already answered.")).toBeInTheDocument();
@@ -105,7 +112,7 @@ it("removes a request that was already answered", async () => {
 
 it("asks again until the login has ended", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  api.answer("GET /notifications", { requests: [], drafts: [] });
+  api.answer("GET /notifications", { requests: [], drafts: [], messages: [] });
   renderRequests();
   await waitFor(() => expect(countPolls()).toBe(1));
 
@@ -114,7 +121,7 @@ it("asks again until the login has ended", async () => {
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
   expect(countPolls()).toBe(2);
 
-  api.answer("GET /notifications", { requests: [request], drafts: [] });
+  api.answer("GET /notifications", { requests: [request], drafts: [], messages: [] });
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
   expect(screen.getByText("Relaunch")).toBeInTheDocument();
 
@@ -159,7 +166,7 @@ it("notifies once about a new request, not about the ones that were open before"
   await screen.findByText("Relaunch");
   expect(shown).toHaveLength(0);
 
-  api.answer("GET /notifications", { requests: [{ ...request, id: 4, number: "5218", tickets: [helpdeskTicket] }, request], drafts: [] });
+  api.answer("GET /notifications", { requests: [{ ...request, id: 4, number: "5218", tickets: [helpdeskTicket] }, request], drafts: [], messages: [] });
   await act(() => vi.advanceTimersByTimeAsync(2 * POLL_INTERVAL));
 
   expect(shown).toHaveLength(1);
@@ -170,7 +177,7 @@ it("notifies once about a new request, not about the ones that were open before"
 it("notifies about a new draft, updates the open list and opens the draft with a click", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const { shown } = stubNotifications("granted");
-  api.answer("GET /notifications", { requests: [], drafts: [{ id: 7, title: "Known" }] });
+  api.answer("GET /notifications", { requests: [], drafts: [{ id: 7, title: "Known" }], messages: [] });
   api.answer("GET /tickets", { tickets: [], drafts: [], refreshError: null });
   renderRequests("/tickets");
   await screen.findByText("No tickets in your list.");
@@ -178,7 +185,7 @@ it("notifies about a new draft, updates the open list and opens the draft with a
   expect(countLists()).toBe(1);
 
   const draft = { id: 8, title: "Login fails", state: "open", target: null, parent: null, archived: false, byAssistant: true, lastActivityAt: "2026-12-01T09:00:00+01:00" };
-  api.answer("GET /notifications", { requests: [], drafts: [{ id: 8, title: "Login fails" }, { id: 7, title: "Known" }] });
+  api.answer("GET /notifications", { requests: [], drafts: [{ id: 8, title: "Login fails" }, { id: 7, title: "Known" }], messages: [] });
   api.answer("GET /tickets", { tickets: [], drafts: [draft], refreshError: null });
   await act(() => vi.advanceTimersByTimeAsync(3 * POLL_INTERVAL));
 
@@ -190,13 +197,32 @@ it("notifies about a new draft, updates the open list and opens the draft with a
   expect(await screen.findByText("Draft page")).toBeInTheDocument();
 });
 
+it("notifies once about a new message draft, updates the open list and opens the ticket with a click", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { shown } = stubNotifications("granted");
+  const known = { id: 4, ticket: task };
+  api.answer("GET /notifications", { requests: [], drafts: [], messages: [known] });
+  api.answer("GET /tickets", { tickets: [], drafts: [], refreshError: null });
+  renderRequests("/tickets");
+  await screen.findByText("No tickets in your list.");
+
+  api.answer("GET /notifications", { requests: [], drafts: [], messages: [{ id: 5, ticket: helpdeskTicket }, known] });
+  await act(() => vi.advanceTimersByTimeAsync(3 * POLL_INTERVAL));
+
+  expect(shown.map(({ title, options }) => [title, options])).toEqual([["New message draft", { body: "Excel export fails", tag: "message-5" }]]);
+  expect(api.requests.filter(({ name }) => name === "GET /tickets")).toHaveLength(2);
+
+  await act(async () => shown[0].onclick?.());
+  expect(await screen.findByText("Page of helpdesk 7001")).toBeInTheDocument();
+});
+
 it("shows no notification without the permission", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   const { shown } = stubNotifications("denied");
   renderRequests();
   await screen.findByText("Relaunch");
 
-  api.answer("GET /notifications", { requests: [{ ...request, id: 4 }], drafts: [] });
+  api.answer("GET /notifications", { requests: [{ ...request, id: 4 }], drafts: [], messages: [] });
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
 
   expect(shown).toHaveLength(0);

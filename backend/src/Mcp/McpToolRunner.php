@@ -52,6 +52,14 @@ final readonly class McpToolRunner
         'draft_outdated' => 'Nothing was changed. Read the draft again and work on its current version. If your last call failed, its change may already be there.',
         'draft_exists' => 'Change that draft with change_draft, or use another title if the user wants a second ticket.',
         'ticket_not_read' => 'Send exactly the same again later, this does not create a second one.',
+        'message_exists' => 'Nothing was created. Read it with read_customer_message. Change it only if you wrote it or the user asks for it.',
+        'message_outdated' => 'Nothing was changed. Read it again with read_customer_message and work on its current text. If the user has changed it, ask them first.',
+        'message_locked' => 'Nothing was changed. The user is sending it, or has to check in the workspace whether it arrived.',
+        'message_format' => 'Nothing was saved. Possible are paragraphs, lists, bold, italic and links.',
+        'attachment_internal' => 'Nothing was saved. Set acceptInternalAttachments only if the user named this file.',
+        'attachment_not_found' => 'The ids are in read_ticket.',
+        'stage_unavailable' => 'Nothing was written. read_ticket and read_customer_message name the possible stages.',
+        'stage_differs' => 'Nothing was written. Repeat the note with its first stage, or write another text. A stage alone cannot be changed here.',
         'revision_not_found' => 'Texts are kept for a day.',
     ];
 
