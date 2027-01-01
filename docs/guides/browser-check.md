@@ -49,8 +49,9 @@ node -e 'const net = require("net"); net.createServer((c) => { const s = net.con
 **Vorgehen:** Jede neue oder geänderte Seite durchgehen:
 
 - Bei 375 px und 1200 px, ohne seitliches Scrollen und mit langen Titeln.
-- Mit der Tastatur: Fokus sichtbar, Esc schließt, Fokus kehrt zum Auslöser zurück und geht nach einer Aktion nicht verloren.
+- Mit der Tastatur: Fokus sichtbar, Esc schließt, Fokus kehrt zum Auslöser zurück und geht nach einer Aktion nicht verloren. Besonders prüfen, wenn ein Button während der Aktion gesperrt wird: Der Browser nimmt ihm dann den Fokus, die Testumgebung von Vitest nicht. Ein Test dafür wäre auch mit dem Fehler grün.
 - Lade-, Leer- und Fehlerzustand. Odoo nicht erreichbar: `touch .tmp/odoo-down`, danach die Datei wieder löschen. Bei der KI genauso mit `.tmp/ai-down`. Fehlender Key: vor dem Speichern des Keys prüfen.
+- Phasenvorschlag der KI: `echo waiting > .tmp/ai-stage` legt fest, was die Fake-KI vorschlägt. Möglich sind `in_progress`, `acceptance`, `waiting` und `unchanged`, ohne die Datei gilt `unchanged`.
 - Änderung durch einen Kollegen: `echo '<p>Changed by Ben.</p>' > .tmp/odoo-change` ändert bei der nächsten Anfrage einmalig die Beschreibung von Ticket 100 (Nummer 7001). Vor dem Speichern ausführen, um den Konflikt-Dialog zu sehen.
 - Browser-Konsole ohne unerwartete Fehler. Fehlerantworten der API (401, 404, 422) stehen dort immer.
 - Neue Komponenten zusätzlich auf <https://datamints-workspace.ddev.site:5173/components>. Die Seite gibt es nur im Dev-Server.
@@ -60,5 +61,17 @@ node -e 'const net = require("net"); net.createServer((c) => { const s = net.con
 **Vorgehen:** Beide Terminals mit Strg+C beenden, dann die eigenen Dateien löschen:
 
 ```bash
-rm -f .tmp/odoo-state .tmp/odoo-change .tmp/odoo-down .tmp/ai-down
+rm -f .tmp/odoo-state .tmp/odoo-change .tmp/odoo-down .tmp/ai-down .tmp/ai-stage
+```
+
+**Hinweis:** Der PHP-Server kann im Container weiterlaufen, obwohl der Befehl auf dem Host beendet ist. Prüfen, ob er noch läuft:
+
+```bash
+ddev exec "pgrep -af '^php -S 0.0.0.0:8099' || echo beendet"
+```
+
+Falls ja, beenden:
+
+```bash
+ddev exec "pkill -f '^php -S 0.0.0.0:8099'"
 ```
