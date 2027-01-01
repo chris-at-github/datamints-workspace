@@ -107,7 +107,8 @@ Unteraufgabe), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freig
 mit dem Text „Release for Claude“. Den Zähler neben „Tickets“ füllt `useNotifications()`.
 
 `StageChoice` (Modul `TicketStage`) wählt die Phase, die sich mit einer Nachricht oder Notiz ändert. Bis vier Optionen
-als `Segmented`, sonst als `Choice`. `StageProblemNotice` zeigt, wenn nur die Phase nicht geklappt hat.
+als `Segmented`, sonst als `Choice`. Schließt die gewählte Phase das Ticket und sind Unteraufgaben offen, steht darunter
+ein Hinweis mit ihrer Anzahl. `StageProblemNotice` zeigt, wenn nur die Phase nicht geklappt hat.
 
 `AiPanel` nimmt die letzte Änderung der KI oder von Claude zurück, `undoable` bestimmt den Text des Buttons.
 Wurde ein Entwurf inzwischen anderswo geändert, speichert die Seite nicht: `Alert` im Seitenkopf mit „Keep my text“

@@ -18,9 +18,11 @@ use App\Exception\Odoo\OdooException;
 use App\Service\Ai\AiClient;
 use App\Service\Ai\AiUsageLog;
 use App\Service\Odoo\OdooAccount;
+use App\Service\Odoo\OdooClient;
 use App\Service\Odoo\OdooConfiguration;
 use App\Service\Ticket\OdooTicketReader;
 use App\Service\Ticket\Stage\OdooStageReader;
+use App\Service\Ticket\Stage\OpenSubtasks;
 use App\Service\Ticket\Stage\StageChoice;
 use App\Service\Ticket\Stage\StagePrompt;
 use App\Service\Ticket\TicketEditor;
@@ -43,6 +45,7 @@ final readonly class TicketNoteAssistant
         private OdooStageReader $stageReader,
         private StagePrompt $stagePrompt,
         private StageChoice $stageChoice,
+        private OpenSubtasks $openSubtasks,
     ) {
     }
 
@@ -72,16 +75,16 @@ final readonly class TicketNoteAssistant
         $answer = $this->aiClient->ask($this->prompt->getInstructions(), $input, TicketNotePrompt::SCHEMA);
         $this->usageLog->record($user, $type->value.' '.$odooId, $answer, (hrtime(true) - $startedAt) / 1e9);
 
-        return $this->prompt->readAnswer($answer->data, $stage instanceof OdooTicketStage ? $this->select($answer->data, $stage) : null);
+        return $this->prompt->readAnswer($answer->data, $stage instanceof OdooTicketStage ? $this->select($client, $type, $odooId, $answer->data, $stage) : null);
     }
 
     /**
      * @param array<array-key, mixed> $answer
      */
-    private function select(array $answer, OdooTicketStage $stage): ?StageSelection
+    private function select(OdooClient $client, TicketType $type, int $odooId, array $answer, OdooTicketStage $stage): ?StageSelection
     {
         $proposal = $this->stagePrompt->readAnswer($answer, $stage);
 
-        return $proposal instanceof KnownStage ? $this->stageChoice->select($stage, $proposal) : null;
+        return $proposal instanceof KnownStage ? $this->stageChoice->select($stage, $proposal, $this->openSubtasks->count($client, $type, $odooId, $stage)) : null;
     }
 }

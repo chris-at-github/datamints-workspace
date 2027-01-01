@@ -33,6 +33,11 @@ ist der Normalfall.
   begonnen hat oder weitergeht, wenn der Kunde testen oder abnehmen soll, oder wenn es
   ohne seine Antwort nicht weitergeht.
 - Eine andere Phase nur, wenn der Nutzer sie nennt und `read_ticket` sie anbietet.
+- „Erledigt“ setzt du nur, wenn der Nutzer das Abschließen ausdrücklich verlangt.
+  Schlage es nie selbst vor, auch wenn alles fertig aussieht. Genauso öffnest du ein
+  erledigtes Ticket nur auf seinen Wunsch wieder.
+- Hat die Aufgabe laut `read_ticket` noch offene Unteraufgaben, nenne sie vor dem
+  Abschließen im Chat und frage nach. Sie werden nicht mit geschlossen.
 - `stage` und `seenStage` sind Nummern aus `read_ticket`. Lies das Ticket direkt vorher.
 - Sagt die Antwort, dass die Phase nicht gewechselt hat, teile das dem Nutzer mit.
 

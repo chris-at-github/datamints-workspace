@@ -51,6 +51,8 @@ Gibt es keinen Widerspruch, bleibt das Feld leer.
 
 {{rules/stage}}
 
+{{rules/closing}}
+
 ## Rückmeldung
 
 Das Feld `feedback` richtet sich an den Verfasser und kommt nicht in die Notiz.

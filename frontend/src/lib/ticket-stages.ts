@@ -8,10 +8,14 @@ export type StageSelection = {
   options: StageOption[];
   // The option the AI proposes, null to keep the stage.
   proposed: number | null;
+  // The option that closes the ticket.
+  closing: number | null;
+  // Null if Odoo did not tell.
+  openSubtasks: number | null;
 };
 
 // What the AI can propose, independent of the names in Odoo.
-export type KnownStage = "in_progress" | "acceptance" | "waiting";
+export type KnownStage = "in_progress" | "acceptance" | "waiting" | "done";
 
 // Why the stage did not change, although the text is in Odoo.
 export type StageProblem = "changed_meanwhile" | "unavailable" | "failed";

@@ -82,11 +82,28 @@ final readonly class TicketMarkdownWriter
             return '- Stages for post_note: none, the stage cannot be changed here';
         }
 
-        return \sprintf(
-            '- Stages for post_note (seenStage %d): %s',
-            $stage->current->id,
-            implode(', ', array_map(static fn (StageOption $option): string => $option->id.' '.$option->name, $stage->options)),
-        );
+        $options = [];
+        $guarded = [];
+
+        foreach ($stage->options as $option) {
+            $line = $option->id.' '.$option->name;
+
+            if ($stage->isClosed || $option->id === $stage->closing) {
+                $guarded[] = $line;
+            } else {
+                $options[] = $line;
+            }
+        }
+
+        return implode("\n", [
+            ...([] === $options ? [] : [\sprintf('- Stages for post_note (seenStage %d): %s', $stage->current->id, implode(', ', $options))]),
+            ...([] === $guarded ? [] : [\sprintf(
+                '- Stage to %s the ticket with post_note, only if the user explicitly asks for it (seenStage %d): %s',
+                $stage->isClosed ? 'reopen' : 'close',
+                $stage->current->id,
+                implode(', ', $guarded),
+            )]),
+        ]);
     }
 
     /**

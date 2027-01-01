@@ -46,7 +46,7 @@ const sending: MessageSending = {
   ],
   attachments: [],
   files: [],
-  stage: { current: { id: 1, name: "New" }, options: [{ id: 6, name: "Zur Abnahme" }, { id: 5, name: "Warten" }], proposed: 6 },
+  stage: { current: { id: 1, name: "New" }, options: [{ id: 6, name: "Zur Abnahme" }, { id: 5, name: "Warten" }], proposed: 6, closing: null, openSubtasks: 0 },
 };
 
 let api: ReturnType<typeof createFakeApi>;
@@ -174,6 +174,20 @@ it("can keep the stage", async () => {
 
   await screen.findByText("Message sent");
   expect(changes()).toEqual([{ name: SEND, body: { state: "seen-1", stage: null } }]);
+});
+
+it("closes the ticket with the message and warns about open subtasks", async () => {
+  const options = [{ id: 6, name: "Zur Abnahme" }, { id: 7, name: "Erledigt" }];
+  api.answer("GET /customer-messages/4/sending", { ...sending, stage: { ...sending.stage, options, closing: 7, openSubtasks: 1 } });
+  const dialog = await openSending();
+  expect(dialog.queryByText(/still open/)).not.toBeInTheDocument();
+
+  await userEvent.click(dialog.getByRole("radio", { name: "Erledigt" }));
+  expect(dialog.getByText("1 subtask is still open.")).toBeInTheDocument();
+  await userEvent.click(dialog.getByRole("button", { name: "Send" }));
+
+  await screen.findByText("Message sent");
+  expect(changes()).toEqual([{ name: SEND, body: { state: "seen-1", stage: 7 } }]);
 });
 
 it("saves the text before the dialog opens", async () => {

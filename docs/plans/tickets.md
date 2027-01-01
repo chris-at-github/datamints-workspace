@@ -19,7 +19,7 @@ This document collects the decisions for the whole area. Each work package gets 
 7. **Customer messages and stages**, in two parts:
     - **7a In the UI:** prepare, check and send messages, stages with messages and notes (`archive/ticket-customer-messages.md`).
     - **7b Through MCP:** the same for the assistant, without sending (`archive/ticket-mcp-messages.md`).
-8. **Closing tickets:** set "Erledigt" with a note if the user explicitly asks for it. "Storniert" and "Archiv" stay excluded. Changes the decision of package 7a that closed stages are never offered.
+8. **Closing tickets:** set "Erledigt" with a note or message if the user explicitly asks for it, and open it again (`archive/ticket-closing.md`). "Storniert" and "Archiv" stay excluded. Changes the decision of package 7a that closed stages are never offered.
 
 ## Non-Goals
 - Changes to `datamints-coworker` or taking over its data, the workspace starts empty.
@@ -63,6 +63,9 @@ Given per work package in its own plan. For the whole area:
 ### Decided when the package starts
 - **Tokens in the text for the AI:** AI preparation and notes send the links of a ticket to the AI with their tokens. Cleaning needs care, because the answer of the AI can be written to Odoo. Not assigned to a package yet.
 - **Markdown editor:** possibly later, an editor with toolbar and preview instead of a plain text field. Not assigned to a package yet; packages 2 and 5 start with a plain field.
+- **Cleaning up `state` of closed tasks:** possibly later and separate from package 8. On 2027-01-02, 691 tasks in a stage "Erledigt" still had the `state` "In Bearbeitung" in Odoo. Extent and way are open. It would change many tasks in the live Odoo, so it needs its own question round and approval.
+    - Side effects, only assumed so far: the new `state` could notify followers or create the next task of a recurring one. Check this with a single test task first.
+    - New cases: as long as only the stage is set, more tasks are added. A single cleanup only lasts if the workspace sets `state` as well from then on, and whoever closes a task directly in Odoo still has to set it themselves.
 - **Paste from the clipboard:** HTML and images, a package of its own after package 3.
 
 ## Checklist
@@ -77,4 +80,4 @@ Given per work package in its own plan. For the whole area:
 - [x] 6c. Drafts and files through MCP
 - [x] 7a. Customer messages and stages in the UI
 - [x] 7b. Customer messages and stages through MCP
-- [ ] 8. Closing tickets
+- [x] 8. Closing tickets

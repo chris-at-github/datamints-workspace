@@ -24,6 +24,7 @@ use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\OdooHtmlCleaner;
 use App\Service\Ticket\Outgoing\OutgoingMessagePoster;
 use App\Service\Ticket\Stage\OdooStageReader;
+use App\Service\Ticket\Stage\OpenSubtasks;
 use App\Service\Ticket\Stage\StageChoice;
 use App\Service\Ticket\TicketEditor;
 use App\Service\Ticket\TicketViewer;
@@ -44,6 +45,7 @@ final readonly class CustomerMessageSender
         private OdooRecipientReader $recipientReader,
         private OdooStageReader $stageReader,
         private StageChoice $stageChoice,
+        private OpenSubtasks $openSubtasks,
         private TicketViewer $viewer,
         private TicketEditor $editor,
         private OutgoingMessagePoster $poster,
@@ -163,7 +165,8 @@ final readonly class CustomerMessageSender
         $html = $this->htmlCleaner->clean($this->htmlWriter->fromMarkdown($message->getText()));
         $recipients = $this->recipientReader->read($client, $type, $odooId);
         $files = $this->messages->getFiles($message);
-        $stage = $this->stageChoice->select($this->stageReader->read($client, $type, $odooId), $message->getProposedStage());
+        $ticketStage = $this->stageReader->read($client, $type, $odooId);
+        $stage = $this->stageChoice->select($ticketStage, $message->getProposedStage(), $this->openSubtasks->count($client, $type, $odooId, $ticketStage));
         $state = hash('sha256', json_encode([$message->getVersion(), $html, $recipients, $attachments, $files, $stage], \JSON_THROW_ON_ERROR));
 
         return new MessageSending($state, $html, $recipients, $attachments, $files, $stage);

@@ -14,7 +14,7 @@ final readonly class StagePrompt
 {
     private const string UNCHANGED = 'unchanged';
 
-    public const array SCHEMA = ['type' => 'string', 'enum' => [self::UNCHANGED, KnownStage::InProgress->value, KnownStage::Acceptance->value, KnownStage::Waiting->value]];
+    public const array SCHEMA = ['type' => 'string', 'enum' => [self::UNCHANGED, KnownStage::InProgress->value, KnownStage::Acceptance->value, KnownStage::Waiting->value, KnownStage::Done->value]];
 
     public function __construct(
         private StageChoice $choice,

@@ -12,6 +12,7 @@ enum KnownStage: string
     case InProgress = 'in_progress';
     case Acceptance = 'acceptance';
     case Waiting = 'waiting';
+    case Done = 'done';
 
     public function getOdooName(): string
     {
@@ -19,6 +20,7 @@ enum KnownStage: string
             self::InProgress => 'In Bearbeitung',
             self::Acceptance => 'Zur Abnahme',
             self::Waiting => 'Warten auf Kundeninfo',
+            self::Done => 'Erledigt',
         };
     }
 
@@ -31,6 +33,7 @@ enum KnownStage: string
             self::InProgress => 10,
             self::Acceptance => 90,
             self::Waiting => 0,
+            self::Done => 100,
         };
     }
 }

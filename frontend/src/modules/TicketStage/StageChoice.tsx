@@ -28,6 +28,7 @@ export function StageChoice({ label, value: { selection, chosen }, disabled, onC
     ...selection.options.map((option) => ({ value: String(option.id), label: option.name })),
   ];
   const value = chosen === null ? UNCHANGED : String(chosen);
+  const openSubtasks = chosen !== null && chosen === selection.closing ? (selection.openSubtasks ?? 0) : 0;
   const handleChange = (changed: string) => onChange(changed === UNCHANGED ? null : Number(changed));
 
   return (
@@ -51,6 +52,12 @@ export function StageChoice({ label, value: { selection, chosen }, disabled, onC
         </ChoiceGroup>
       )}
       {selection.proposed !== null && <Field.SetHint>Proposed by the AI.</Field.SetHint>}
+      {/* Always there, so a screen reader announces a new text. */}
+      <div role="status">
+        {openSubtasks > 0 && (
+          <Field.SetHint>{openSubtasks === 1 ? "1 subtask is still open." : `${openSubtasks} subtasks are still open.`}</Field.SetHint>
+        )}
+      </div>
     </Field.Set>
   );
 }

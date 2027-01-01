@@ -61,7 +61,7 @@ final readonly class AssistantMessages
             $user->getName(),
             array_map($this->getName(...), $this->recipientReader->read($client, $ticket->getType(), $ticket->getOdooId())),
             $stage->current->name ?? '',
-            $this->stageChoice->findProposable($stage),
+            $this->stageChoice->findProposableByAssistant($stage),
         );
     }
 
@@ -203,7 +203,7 @@ final readonly class AssistantMessages
             return;
         }
 
-        $possible = $this->stageChoice->findProposable($this->stageReader->read($this->odooAccount->createClient($user), $ticket->getType(), $ticket->getOdooId()));
+        $possible = $this->stageChoice->findProposableByAssistant($this->stageReader->read($this->odooAccount->createClient($user), $ticket->getType(), $ticket->getOdooId()));
 
         if (!\in_array($stage, $possible, true)) {
             $names = implode(', ', array_map(static fn (KnownStage $stage): string => $stage->value, $possible));

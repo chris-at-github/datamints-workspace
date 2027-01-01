@@ -36,6 +36,20 @@ final class PromptReaderTest extends TestCase
         self::assertStringEndsWith("\n\n".$message."\n\n".$stage, trim($this->reader->read('claude/message')));
     }
 
+    public function testOnlyTheAiGetsTheRulesForClosing(): void
+    {
+        $closing = trim($this->reader->read('rules/closing'));
+
+        foreach (['ticket-note', 'ticket-message'] as $prompt) {
+            self::assertStringContainsString("\n\n".$closing."\n\n## Rückmeldung", $this->reader->read($prompt));
+        }
+
+        foreach (WritingTask::cases() as $task) {
+            self::assertStringNotContainsString($closing, $this->reader->read('claude/'.$task->value));
+            self::assertStringNotContainsString('`done`', $this->reader->read('claude/'.$task->value));
+        }
+    }
+
     public function testEveryTaskHasCompleteRules(): void
     {
         foreach (WritingTask::cases() as $task) {

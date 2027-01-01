@@ -399,7 +399,7 @@ it("edits a note that is too long only in Odoo", async () => {
   expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
 });
 
-const stage = { current: { id: 1, name: "New" }, options: [{ id: 5, name: "Warten" }, { id: 6, name: "Zur Abnahme" }], proposed: 5 };
+const stage = { current: { id: 1, name: "New" }, options: [{ id: 5, name: "Warten" }, { id: 6, name: "Zur Abnahme" }], proposed: 5, closing: null, openSubtasks: 0 };
 
 it("shows the stage before a second click posts the note", async () => {
   api.answer(SUGGESTION, { text: "Waiting for Kim.", contradiction: "", feedback: "", stage });
@@ -416,6 +416,38 @@ it("shows the stage before a second click posts the note", async () => {
   expect(await screen.findByText(/stage was changed in Odoo meanwhile/)).toBeInTheDocument();
   expect(changes().at(-1)).toEqual({ name: "POST /ticket-notes/4/posting", body: { stage: { id: 6, seen: 1 } } });
   expect(changes().filter(({ name }) => name === SUGGESTION)).toHaveLength(1);
+});
+
+it("stops before it closes the ticket and names open subtasks", async () => {
+  const closing = { ...stage, options: [...stage.options, { id: 7, name: "Erledigt" }], proposed: 7, closing: 7, openSubtasks: 2 };
+  api.answer(SUGGESTION, { text: "All done.", contradiction: "", feedback: "", stage: closing });
+  api.answer("POST /ticket-notes/4/posting", { stageProblem: null });
+  const dialog = await openNewNote({ text: "alles fertig", ai: true });
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(await dialog.findByRole("radio", { name: "Erledigt" })).toBeChecked();
+  expect(dialog.getByText("2 subtasks are still open.")).toBeInTheDocument();
+  expect(changes()).toHaveLength(1);
+
+  await userEvent.click(dialog.getByRole("radio", { name: "New (unchanged)" }));
+  expect(dialog.queryByText(/still open/)).not.toBeInTheDocument();
+  await userEvent.click(dialog.getByRole("radio", { name: "Erledigt" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+  await screen.findByText("Note posted in Odoo");
+  expect(changes().at(-1)).toEqual({ name: "POST /ticket-notes/4/posting", body: { stage: { id: 7, seen: 1 } } });
+});
+
+it("opens a closed ticket again", async () => {
+  const reopening = { current: { id: 7, name: "Erledigt" }, options: [{ id: 4, name: "In Bearbeitung" }], proposed: 4, closing: null, openSubtasks: 0 };
+  api.answer(SUGGESTION, { text: "Kim found a bug.", contradiction: "", feedback: "", stage: reopening });
+  api.answer("POST /ticket-notes/4/posting", { stageProblem: null });
+  const dialog = await openNewNote({ text: "geht weiter", ai: true });
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(await dialog.findByRole("radio", { name: "In Bearbeitung" })).toBeChecked();
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+  await screen.findByText("Note posted in Odoo");
+  expect(changes().at(-1)).toEqual({ name: "POST /ticket-notes/4/posting", body: { stage: { id: 4, seen: 7 } } });
 });
 
 it("posts without the stage, or goes back to the text", async () => {

@@ -18,6 +18,12 @@ final readonly class StageSelection
         public array $options,
         // Id of the option the AI proposes, null to keep the stage.
         public ?int $proposed,
+        // Id of the option that closes the ticket, null if it cannot be closed.
+        public ?int $closing = null,
+        // The ticket is closed, the only option opens it again.
+        public bool $isClosed = false,
+        // To warn before closing a task. Null if Odoo did not tell.
+        public ?int $openSubtasks = 0,
     ) {
     }
 }

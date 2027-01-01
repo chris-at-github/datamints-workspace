@@ -36,11 +36,14 @@ final class StageChoiceTest extends TestCase
      */
     public static function provideOptions(): iterable
     {
-        yield 'only known stages' => [self::TEAM, 'Neu ohne Mail', ['🔵 In Bearbeitung', 'Warten auf Kundeninfo', 'Zur Abnahme']];
-        yield 'without the current one' => [self::TEAM, 'Zur Abnahme', ['🔵 In Bearbeitung', 'Warten auf Kundeninfo']];
-        yield 'every open stage without a known one for the customer' => [['Backlog', 'In Bearbeitung', 'Review', 'Erledigt'], 'Backlog', ['In Bearbeitung', 'Review']];
+        yield 'only known stages' => [self::TEAM, 'Neu ohne Mail', ['🔵 In Bearbeitung', 'Warten auf Kundeninfo', 'Zur Abnahme', 'Erledigt']];
+        yield 'without the current one' => [self::TEAM, 'Zur Abnahme', ['🔵 In Bearbeitung', 'Warten auf Kundeninfo', 'Erledigt']];
+        yield 'every open stage without a known one for the customer' => [['Backlog', 'In Bearbeitung', 'Review', 'Erledigt'], 'Backlog', ['In Bearbeitung', 'Review', 'Erledigt']];
         yield 'similar names are others' => [['Backlog', 'Abnahme', 'Archiv'], 'Backlog', ['Abnahme']];
-        yield 'closed by name' => [['Backlog', 'In Bearbeitung', 'Erledigt'], 'Erledigt', []];
+        yield 'open again' => [self::TEAM, 'Erledigt', ['🔵 In Bearbeitung']];
+        yield 'nowhere to open it again' => [['Backlog', 'Review', 'Erledigt'], 'Erledigt', []];
+        yield 'other closed stages' => [['Backlog', 'In Bearbeitung', 'Storniert', 'Archiv'], 'Backlog', ['In Bearbeitung']];
+        yield 'cancelled stays cancelled' => [['Backlog', 'In Bearbeitung', 'Storniert', 'Erledigt'], 'Storniert', []];
         yield 'stage of another team' => [self::TEAM, 'Somewhere else', []];
     }
 
@@ -54,6 +57,22 @@ final class StageChoiceTest extends TestCase
         self::assertSame([], $choice->findOptions(new OdooTicketStage(null, $stages, 0)));
     }
 
+    public function testClosesWithAFoldedStageButNotIfItContactsTheCustomer(): void
+    {
+        $current = new OdooReference(1, 'Backlog');
+        $folded = new OdooStage(2, '🟢 Erledigt', isFolded: true);
+        $choice = new StageChoice();
+
+        $selection = $choice->select(new OdooTicketStage($current, [new OdooStage(1, 'Backlog'), $folded], 0), KnownStage::Done, 3);
+        self::assertSame([2, 2, 3, false], [$selection->closing, $selection->proposed, $selection->openSubtasks, $selection->isClosed]);
+
+        $mailing = new OdooStage(2, 'Erledigt', contactsCustomer: true);
+        self::assertNull($choice->findClosing(new OdooTicketStage($current, [new OdooStage(1, 'Backlog'), $mailing], 0)));
+        $closed = new OdooTicketStage(new OdooReference(2, 'Erledigt'), [new OdooStage(1, 'In Bearbeitung', contactsCustomer: true), $folded], 100);
+        self::assertSame([], $choice->findOptions($closed));
+        self::assertTrue($choice->select($closed, null)->isClosed);
+    }
+
     /**
      * @param list<KnownStage> $expected
      */
@@ -64,6 +83,8 @@ final class StageChoiceTest extends TestCase
         $choice = new StageChoice();
 
         self::assertSame($expected, $choice->findProposable($ticket));
+        // Neither closing nor opening again.
+        self::assertSame('Erledigt' === $current ? [] : array_slice($expected, 0, -1), $choice->findProposableByAssistant($ticket));
 
         foreach (KnownStage::cases() as $stage) {
             self::assertSame(\in_array($stage, $expected, true), null !== $choice->select($ticket, $stage)->proposed);
@@ -75,12 +96,12 @@ final class StageChoiceTest extends TestCase
      */
     public static function provideProposals(): iterable
     {
-        yield 'early stage' => ['Neu ohne Mail', [KnownStage::InProgress, KnownStage::Acceptance, KnownStage::Waiting]];
-        yield 'in progress' => ['🔵 In Bearbeitung', [KnownStage::Acceptance, KnownStage::Waiting]];
-        yield 'back from waiting' => ['Warten auf Kundeninfo', [KnownStage::InProgress, KnownStage::Acceptance]];
-        yield 'back from acceptance' => ['Zur Abnahme', [KnownStage::InProgress, KnownStage::Waiting]];
-        yield 'later stage is not set back' => ['Testen', [KnownStage::Acceptance, KnownStage::Waiting]];
-        yield 'closed' => ['Erledigt', []];
+        yield 'early stage' => ['Neu ohne Mail', [KnownStage::InProgress, KnownStage::Acceptance, KnownStage::Waiting, KnownStage::Done]];
+        yield 'in progress' => ['🔵 In Bearbeitung', [KnownStage::Acceptance, KnownStage::Waiting, KnownStage::Done]];
+        yield 'back from waiting' => ['Warten auf Kundeninfo', [KnownStage::InProgress, KnownStage::Acceptance, KnownStage::Done]];
+        yield 'back from acceptance' => ['Zur Abnahme', [KnownStage::InProgress, KnownStage::Waiting, KnownStage::Done]];
+        yield 'later stage is not set back' => ['Testen', [KnownStage::Acceptance, KnownStage::Waiting, KnownStage::Done]];
+        yield 'closed' => ['Erledigt', [KnownStage::InProgress]];
     }
 
     /**
