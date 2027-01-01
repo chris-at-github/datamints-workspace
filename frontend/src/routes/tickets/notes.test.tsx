@@ -39,11 +39,11 @@ const ownNote: TicketMessage = {
   html: "<p>Checked the log</p>",
   attachments: ["error.log"],
   editable: true,
-  byClaude: false,
+  byAssistant: false,
 };
 
 const file: WaitingFile = { id: 7, name: "error.log", mimeType: "text/plain", size: 10, state: "waiting" };
-const unposted: UnpostedNote = { id: 4, text: "Waiting note", state: "waiting", createdAt: "2026-12-01T09:00:00+01:00", files: [file], byClaude: false };
+const unposted: UnpostedNote = { id: 4, text: "Waiting note", state: "waiting", createdAt: "2026-12-01T09:00:00+01:00", files: [file], byAssistant: false };
 const loaded: TicketText = { text: "Checked the log", hash: "note-1", losses: [] };
 
 let api: ReturnType<typeof createFakeApi>;
@@ -224,8 +224,8 @@ it("discards a note after a question", async () => {
 });
 
 it("marks notes Claude wrote", async () => {
-  api.answer(`GET ${PATH}/conversation`, { messages: [{ ...ownNote, byClaude: true }, { ...ownNote, id: 502 }], attachments: [], isTooLongForAi: false });
-  api.answer(`GET ${PATH}/notes`, [{ ...unposted, state: "unclear", byClaude: true }]);
+  api.answer(`GET ${PATH}/conversation`, { messages: [{ ...ownNote, byAssistant: true }, { ...ownNote, id: 502 }], attachments: [], isTooLongForAi: false });
+  api.answer(`GET ${PATH}/notes`, [{ ...unposted, state: "unclear", byAssistant: true }]);
   renderPage();
 
   const [marked, other] = await screen.findAllByRole("article");

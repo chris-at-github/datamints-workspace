@@ -62,8 +62,8 @@ final class McpSubtaskTest extends ApiTestCase
         $this->assertToolError('The user has to say in the workspace', $this->create('Part'));
         $this->odoo->losesCreateAnswer = false;
         $draft = $this->get('/api/tickets')['drafts'][0];
-        self::assertSame(['unclear', true], [$draft['state'], $draft['byClaude']]);
-        self::assertTrue($this->get('/api/ticket-drafts/'.$draft['id'])['byClaude']);
+        self::assertSame(['unclear', true], [$draft['state'], $draft['byAssistant']]);
+        self::assertTrue($this->get('/api/ticket-drafts/'.$draft['id'])['byAssistant']);
 
         // Neither again nor under another title.
         self::mockTime('2027-01-01 15:00:00');

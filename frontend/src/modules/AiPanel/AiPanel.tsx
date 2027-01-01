@@ -9,7 +9,7 @@ import { Field } from "@/components/Field";
 import { Loading } from "@/components/Loading/Loading";
 import { Panel } from "@/components/Panel/Panel";
 import { Section, SectionHeading } from "@/components/Section/Section";
-import { MAX_INSTRUCTION_LENGTH } from "@/lib/ticket-drafts";
+import { type DraftEditor, MAX_INSTRUCTION_LENGTH } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import styles from "./AiPanel.module.css";
 
@@ -28,7 +28,8 @@ export type AiPanelProps = {
   options?: ReactNode;
   // The buttons that start a run.
   children: ReactNode;
-  canUndo: boolean;
+  // Whose last change can be undone.
+  undoable: DraftEditor | null;
   isUndoing?: boolean;
   onUndo: (discardChanges?: boolean) => void;
   // Asks before an undo discards changes made by hand.
@@ -47,7 +48,7 @@ export function AiPanel({
   isLocked,
   options,
   children,
-  canUndo,
+  undoable,
   isUndoing,
   onUndo,
   isConfirmingUndo,
@@ -57,9 +58,10 @@ export function AiPanel({
   const undoRef = useRef<HTMLButtonElement>(null);
   const composerRef = useRef<HTMLDivElement>(null);
   const wasRunningRef = useRef(false);
+  const canUndo = undoable !== null;
   const hadUndoRef = useRef(canUndo);
   const isRunning = progress !== null;
-  const shownFeedback = feedback || (canUndo ? "No open points." : "");
+  const shownFeedback = feedback || (undoable === "ai" ? "No open points." : "");
 
   // The button that had the focus was disabled during the run, so the browser took the focus away.
   useEffect(() => {
@@ -121,7 +123,7 @@ export function AiPanel({
                   disabled={isLocked}
                   onClick={() => onUndo()}
                 >
-                  Undo AI change
+                  {undoable === "assistant" ? "Undo change by Claude" : "Undo AI change"}
                 </Button>
               </>
             )}
@@ -132,7 +134,7 @@ export function AiPanel({
         {/* Without the button the first field of the group gets the focus. */}
         <AlertDialog.Popup finalFocus={() => undoRef.current ?? composerRef.current}>
           <AlertDialog.Header>
-            <AlertDialog.Title>Undo the AI change?</AlertDialog.Title>
+            <AlertDialog.Title>{undoable === "assistant" ? "Undo the change by Claude?" : "Undo the AI change?"}</AlertDialog.Title>
             <AlertDialog.Description>Your changes since then will be lost.</AlertDialog.Description>
             <AlertDialog.Close />
           </AlertDialog.Header>

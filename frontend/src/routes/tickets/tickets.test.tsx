@@ -269,7 +269,7 @@ it("names what Claude changed", async () => {
 
 it("marks subtasks of Claude that are not confirmed", async () => {
   const draft = { id: 3, state: "unclear", title: "Part", type: "project", group: "Shop", parent: null, lastActivityAt: "2026-12-01T09:00:00+01:00" };
-  api.answer("GET /tickets", { tickets: [], drafts: [{ ...draft, byClaude: true }, { ...draft, id: 4, byClaude: false }], refreshError: null });
+  api.answer("GET /tickets", { tickets: [], drafts: [{ ...draft, byAssistant: true }, { ...draft, id: 4, byAssistant: false }], refreshError: null });
   renderPage("/tickets");
   const [marked, other] = await screen.findAllByRole("listitem");
 

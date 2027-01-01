@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Dto\Ticket\PreparedTexts;
 use App\Dto\Ticket\TicketDraftChange;
 use App\Dto\Ticket\TicketDraftTexts;
+use App\Enum\DraftEditor;
 use App\Enum\TicketDraftState;
 use App\Enum\TicketType;
 use App\Repository\TicketDraftRepository;
@@ -48,18 +49,22 @@ class TicketDraft
     #[ORM\Column(type: Types::TEXT, length: self::TEXT_LENGTH)]
     private string $aiFeedback = '';
 
-    /** @var array{title: string, description: string, internalDescription: string, feedback: string}|null */
-    // From before the last AI run, null if there is nothing to undo.
+    /** @var array{title: string, description: string, internalDescription: string, feedback: string, byAssistant?: bool, hasOtherTarget?: bool}|null */
+    // From before the last change of the AI or Claude, null if there is nothing to undo.
     #[ORM\Column(nullable: true)]
     private ?array $previousTexts = null;
 
-    // Whether a text was changed by hand since the last AI run. An undo would lose the change.
+    // Whether something was changed by hand since then that an undo would lose.
     #[ORM\Column]
     private bool $changedSinceAi = false;
 
     // Not used for a subtask, it belongs to the project of its parent.
     #[ORM\ManyToOne]
     private ?TicketGroup $targetGroup = null;
+
+    // Belongs to the previous texts, only used if Claude chose another target.
+    #[ORM\ManyToOne]
+    private ?TicketGroup $previousTargetGroup = null;
 
     // Only changed within a TicketDraftLock, so two requests cannot create the ticket twice.
     #[ORM\Column(length: 16)]
@@ -76,7 +81,15 @@ class TicketDraft
     private ?Ticket $ticket = null;
 
     #[ORM\Column]
-    private bool $byClaude = false;
+    private bool $byAssistant = false;
+
+    // Of the call that created the draft, finds it if Claude sends the same again.
+    #[ORM\Column(length: 64, nullable: true)]
+    private ?string $assistantHash = null;
+
+    // Grows with every change of what becomes the ticket, so nobody changes a draft they have not read.
+    #[ORM\Column]
+    private int $version = 1;
 
     #[ORM\Column]
     private \DateTimeImmutable $lastActivityAt;
@@ -107,14 +120,20 @@ class TicketDraft
      */
     public function change(TicketDraftChange $change, ?TicketGroup $targetGroup, \DateTimeImmutable $now): void
     {
+        if ($this->isChangedBy($change, $targetGroup)) {
+            ++$this->version;
+        }
+
         $before = $this->getTexts();
+        $targetBefore = $this->targetGroup;
         $this->title = $change->title ?? $this->title;
         $this->description = $change->description ?? $this->description;
         $this->internalDescription = $change->internalDescription ?? $this->internalDescription;
-        $this->changedSinceAi = $this->changedSinceAi || (null !== $this->previousTexts && !$this->getTexts()->equals($before));
         $this->includeRawText = $change->includeRawText ?? $this->includeRawText;
         $this->releaseTicket = $change->releaseTicket ?? $this->releaseTicket;
         $this->targetGroup = $targetGroup ?? $this->targetGroup;
+        $losesTarget = ($this->previousTexts['hasOtherTarget'] ?? false) && $this->targetGroup !== $targetBefore;
+        $this->changedSinceAi = $this->changedSinceAi || $losesTarget || (null !== $this->previousTexts && !$this->getTexts()->equals($before));
 
         if (true === $change->archived) {
             $this->archivedAt ??= $now;
@@ -128,22 +147,46 @@ class TicketDraft
     }
 
     /**
+     * Whether anything but the archive would be another afterwards.
+     */
+    public function isChangedBy(TicketDraftChange $change, ?TicketGroup $targetGroup): bool
+    {
+        return ($change->title ?? $this->title) !== $this->title
+            || ($change->description ?? $this->description) !== $this->description
+            || ($change->internalDescription ?? $this->internalDescription) !== $this->internalDescription
+            || ($change->includeRawText ?? $this->includeRawText) !== $this->includeRawText
+            || ($change->releaseTicket ?? $this->releaseTicket) !== $this->releaseTicket
+            || ($targetGroup ?? $this->targetGroup) !== $this->targetGroup;
+    }
+
+    /**
      * Takes over the texts of the AI and keeps the current ones for an undo.
      */
     public function prepare(PreparedTexts $prepared, \DateTimeImmutable $now): void
     {
-        $this->previousTexts = [
-            'title' => $this->title,
-            'description' => $this->description,
-            'internalDescription' => $this->internalDescription,
-            'feedback' => $this->aiFeedback,
-        ];
+        $this->keepForUndo(false, false);
         $this->title = $prepared->texts->title;
         $this->description = $prepared->texts->description;
         $this->internalDescription = $prepared->texts->internalDescription;
         $this->aiFeedback = $prepared->feedback;
+        ++$this->version;
         $this->changedSinceAi = false;
         $this->lastActivityAt = $now;
+    }
+
+    /**
+     * Takes over a change of Claude, which can be undone like one of the AI.
+     */
+    public function changeByClaude(TicketDraftChange $change, ?TicketGroup $targetGroup, \DateTimeImmutable $now): void
+    {
+        // An older change can still be undone.
+        if (!$this->isChangedBy($change, $targetGroup)) {
+            return;
+        }
+
+        $this->keepForUndo(true, $targetGroup instanceof TicketGroup && $targetGroup !== $this->targetGroup);
+        $this->change($change, $targetGroup, $now);
+        $this->changedSinceAi = false;
     }
 
     /**
@@ -159,7 +202,14 @@ class TicketDraft
         $this->description = $this->previousTexts['description'];
         $this->internalDescription = $this->previousTexts['internalDescription'];
         $this->aiFeedback = $this->previousTexts['feedback'];
+
+        if ($this->previousTexts['hasOtherTarget'] ?? false) {
+            $this->targetGroup = $this->previousTargetGroup;
+        }
+
+        $this->previousTargetGroup = null;
         $this->previousTexts = null;
+        ++$this->version;
         $this->changedSinceAi = false;
         $this->lastActivityAt = $now;
 
@@ -240,12 +290,27 @@ class TicketDraft
 
     public function markAsWrittenByClaude(): void
     {
-        $this->byClaude = true;
+        $this->byAssistant = true;
+    }
+
+    public function setAssistantHash(string $assistantHash): void
+    {
+        $this->assistantHash = $assistantHash;
+    }
+
+    public function getAssistantHash(): ?string
+    {
+        return $this->assistantHash;
     }
 
     public function isWrittenByClaude(): bool
     {
-        return $this->byClaude;
+        return $this->byAssistant;
+    }
+
+    public function getVersion(): int
+    {
+        return $this->version;
     }
 
     public function getId(): ?int
@@ -288,9 +353,16 @@ class TicketDraft
         return $this->aiFeedback;
     }
 
-    public function canUndoPreparation(): bool
+    /**
+     * @return DraftEditor|null whose change can be undone
+     */
+    public function getUndoableEditor(): ?DraftEditor
     {
-        return null !== $this->previousTexts;
+        return match (true) {
+            null === $this->previousTexts => null,
+            $this->previousTexts['byAssistant'] ?? false => DraftEditor::Assistant,
+            default => DraftEditor::Ai,
+        };
     }
 
     public function isChangedSinceAi(): bool
@@ -346,5 +418,18 @@ class TicketDraft
     public function isArchived(): bool
     {
         return $this->archivedAt instanceof \DateTimeImmutable;
+    }
+
+    private function keepForUndo(bool $byAssistant, bool $hasOtherTarget): void
+    {
+        $this->previousTexts = [
+            'title' => $this->title,
+            'description' => $this->description,
+            'internalDescription' => $this->internalDescription,
+            'feedback' => $this->aiFeedback,
+            'byAssistant' => $byAssistant,
+            'hasOtherTarget' => $hasOtherTarget,
+        ];
+        $this->previousTargetGroup = $hasOtherTarget ? $this->targetGroup : null;
     }
 }

@@ -8,6 +8,7 @@ use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketFile;
 use App\Entity\TicketGroup;
+use App\Enum\DraftEditor;
 use App\Enum\TicketDraftState;
 
 final readonly class TicketDraftDetails
@@ -37,8 +38,11 @@ final readonly class TicketDraftDetails
         public ?TicketReference $ticket,
         public array $files,
         public string $aiFeedback,
-        public bool $canUndoAi,
-        public bool $byClaude,
+        // Whose last change can be undone.
+        public ?DraftEditor $undoable,
+        public bool $byAssistant,
+        // Needed to change the draft.
+        public int $version,
     ) {
     }
 
@@ -66,8 +70,9 @@ final readonly class TicketDraftDetails
             $draft->getTicket() instanceof Ticket ? TicketReference::fromTicket($draft->getTicket()) : null,
             array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $files),
             $draft->getAiFeedback(),
-            $draft->canUndoPreparation(),
+            $draft->getUndoableEditor(),
             $draft->isWrittenByClaude(),
+            $draft->getVersion(),
         );
     }
 }

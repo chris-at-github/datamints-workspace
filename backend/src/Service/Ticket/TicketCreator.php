@@ -17,6 +17,7 @@ use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Exception\Odoo\OdooRejectedException;
 use App\Exception\Odoo\OdooUnauthorizedException;
+use App\Repository\McpCallRepository;
 use App\Repository\TicketDraftRepository;
 use App\Repository\TicketFileRepository;
 use App\Service\Odoo\OdooAccount;
@@ -49,6 +50,7 @@ final readonly class TicketCreator
         private TicketDraftLock $lock,
         private TicketDraftRepository $draftRepository,
         private TicketFileRepository $fileRepository,
+        private McpCallRepository $callRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -58,17 +60,19 @@ final readonly class TicketCreator
     /**
      * If the ticket was created before but could not be read, only the rest is done.
      *
+     * @param int $version of the draft that was read, so no ticket gets texts nobody has seen
+     *
      * @throws ApiProblemException
      * @throws OdooException
      */
-    public function create(User $user, int $draftId): CreatedTicket
+    public function create(User $user, int $draftId, int $version): CreatedTicket
     {
         $this->configuration->requireWriting();
         $draft = $this->drafts->get($user, $draftId);
         $client = $this->odooAccount->createClient($user);
 
         if (TicketDraftState::Created !== $draft->getState($this->clock->now())) {
-            $this->createInOdoo($client, $draft);
+            $this->createInOdoo($client, $draft, $version);
         }
 
         return $this->finish($client, $draft);
@@ -148,9 +152,9 @@ final readonly class TicketCreator
         }
     }
 
-    private function createInOdoo(OdooClient $client, TicketDraft $draft): void
+    private function createInOdoo(OdooClient $client, TicketDraft $draft, int $version): void
     {
-        $startedAt = $this->start($draft);
+        $startedAt = $this->start($draft, $version);
 
         try {
             $type = $draft->getTargetType() ?? throw new ApiProblemException(Response::HTTP_UNPROCESSABLE_ENTITY, 'draft_without_target', 'The draft needs a team or a project.');
@@ -190,13 +194,13 @@ final readonly class TicketCreator
     /**
      * @return \DateTimeImmutable the start time, which identifies this attempt
      */
-    private function start(TicketDraft $draft): \DateTimeImmutable
+    private function start(TicketDraft $draft, int $version): \DateTimeImmutable
     {
-        return $this->lock->run($draft, function (TicketDraft $draft): ?\DateTimeImmutable {
-            $now = $this->clock->now();
+        $result = $this->drafts->whileOpen($draft, fn (TicketDraft $draft): \DateTimeImmutable|ApiProblemException => $version === $draft->getVersion()
+            ? $draft->startCreation($this->clock->now())
+            : $this->drafts->createOutdatedException());
 
-            return TicketDraftState::Open === $draft->getState($now) ? $draft->startCreation($now) : null;
-        }) ?? throw $this->createLockedException();
+        return $result instanceof ApiProblemException ? throw $result : $result;
     }
 
     /**
@@ -303,6 +307,7 @@ final readonly class TicketCreator
         }
 
         $this->entityManager->flush();
+        $this->callRepository->moveToTicket($draft, $createdTicket);
 
         return new CreatedTicket($type, $odooId, $warnings);
     }

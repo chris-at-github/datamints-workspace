@@ -57,17 +57,18 @@ final readonly class TicketWritingTools
      * @param string          $number Ticket number as written, e.g. "O-8797" or "8797"
      * @param string          $text   Markdown, in German
      * @param TicketType|null $type   Only needed if a helpdesk ticket and a project task share the number
+     * @param list<int>       $files  Numbers of uploads from prepare_upload, after the files were sent
      *
      * @return array{message: int}
      */
     #[McpTool(
         name: 'post_note',
-        description: 'Posts an internal note to a released Odoo ticket, invisible to the customer. Follow the rules of get_writing_rules for "note". The same text is never posted twice, so repeat it unchanged if a call failed.',
+        description: 'Posts an internal note to a released Odoo ticket, invisible to the customer. Follow the rules of get_writing_rules for "note". The same text is never posted twice, so repeat it unchanged, with the same files, if a call failed.',
         annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true),
     )]
-    public function postNote(string $number, string $text, ?TicketType $type = null): array
+    public function postNote(string $number, string $text, ?TicketType $type = null, #[Schema(items: ['type' => 'integer'])] array $files = []): array
     {
-        return $this->runner->runWriting('post_note', $number, $type, fn (User $user, TicketEntry $entry): array => ['message' => $this->notes->post($entry, $text)]);
+        return $this->runner->runWriting('post_note', $number, $type, fn (User $user, TicketEntry $entry): array => ['message' => $this->notes->post($entry, $text, $files)]);
     }
 
     /**

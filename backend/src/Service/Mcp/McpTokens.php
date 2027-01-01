@@ -7,13 +7,14 @@ namespace App\Service\Mcp;
 use App\Dto\NewMcpToken;
 use App\Entity\McpToken;
 use App\Entity\User;
+use App\Repository\FileUploadRepository;
 use App\Repository\McpTokenRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The personal token of a user for Claude Code. A new one replaces the old one.
+ * The personal token of a user for Claude Code. A new one replaces the old one. Open upload addresses end with it.
  */
 final readonly class McpTokens
 {
@@ -22,6 +23,7 @@ final readonly class McpTokens
 
     public function __construct(
         private McpTokenRepository $tokenRepository,
+        private FileUploadRepository $uploadRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         #[Autowire(env: 'MCP_SERVER_NAME')]
@@ -42,6 +44,7 @@ final readonly class McpTokens
     {
         $token = self::PREFIX.rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $existing = $this->find($user);
+        $this->uploadRepository->deleteUnused($user);
 
         if ($existing instanceof McpToken) {
             $existing->replace($this->hash($token), $this->clock->now());
@@ -57,6 +60,7 @@ final readonly class McpTokens
     public function revoke(User $user): void
     {
         $token = $this->find($user);
+        $this->uploadRepository->deleteUnused($user);
 
         if ($token instanceof McpToken) {
             $this->entityManager->remove($token);

@@ -31,6 +31,12 @@ class McpCall
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     private ?Ticket $ticket = null;
 
+    // Stays when the draft became the ticket above.
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
+    private ?TicketDraft $draft = null;
+
+    // As Claude wrote it, or "draft" with the id.
     #[ORM\Column(length: self::MAX_LENGTH)]
     private string $number;
 
@@ -60,6 +66,11 @@ class McpCall
     public function setTicket(Ticket $ticket): void
     {
         $this->ticket = $ticket;
+    }
+
+    public function setDraft(TicketDraft $draft): void
+    {
+        $this->draft = $draft;
     }
 
     public function setResult(string $result): void
@@ -96,6 +107,11 @@ class McpCall
     public function getTicket(): ?Ticket
     {
         return $this->ticket;
+    }
+
+    public function getDraft(): ?TicketDraft
+    {
+        return $this->draft;
     }
 
     public function getTool(): string

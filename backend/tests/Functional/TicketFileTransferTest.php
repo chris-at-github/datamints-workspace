@@ -32,10 +32,10 @@ final class TicketFileTransferTest extends ApiTestCase
     {
         $this->send('POST', '/api/ticket-drafts', ['title' => 'Login fails']);
         $draft = '/api/ticket-drafts/'.$this->json()['id'];
-        $this->send('PATCH', $draft, ['target' => $target]);
+        $this->sendToDraft('PATCH', $draft, '', ['target' => $target]);
         $this->upload($draft.'/files', 'first.txt', 'One');
         $this->upload($draft.'/files', 'second.txt', 'Two!');
-        $this->send('POST', $draft.'/ticket');
+        $this->sendToDraft('POST', $draft, '/ticket');
         self::assertResponseIsSuccessful();
 
         // They wait on the ticket, also if the browser was closed now.

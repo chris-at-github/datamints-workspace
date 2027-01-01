@@ -6,6 +6,7 @@ namespace App\Controller;
 
 use App\Dto\Odoo\OdooRecord;
 use App\Dto\Ticket\DraftMatchRequest;
+use App\Dto\Ticket\DraftVersionRequest;
 use App\Dto\Ticket\MarkdownPreviewRequest;
 use App\Dto\Ticket\TicketDraftChange;
 use App\Dto\Ticket\TicketDraftRequest;
@@ -61,9 +62,9 @@ final class TicketDraftController extends AbstractController
     }
 
     #[Route('/{id}/ticket', name: 'ticket_create', methods: ['POST'])]
-    public function createTicket(#[CurrentUser] User $user, int $id): JsonResponse
+    public function createTicket(#[CurrentUser] User $user, int $id, #[MapRequestPayload] DraftVersionRequest $request): JsonResponse
     {
-        return $this->json($this->creator->create($user, $id));
+        return $this->json($this->creator->create($user, $id, $request->version));
     }
 
     #[Route('/{id}/matches', name: 'matches', methods: ['GET'])]

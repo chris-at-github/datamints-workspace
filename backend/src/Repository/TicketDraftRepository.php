@@ -52,12 +52,29 @@ final class TicketDraftRepository extends ServiceEntityRepository
     public function findSubtasksOfClaude(User $user, Ticket $parent, \DateTimeImmutable $activeSince): array
     {
         return array_values($this->createQueryBuilder('draft')
-            ->where('draft.user = :user AND draft.parent = :parent AND draft.byClaude = true')
+            ->where('draft.user = :user AND draft.parent = :parent AND draft.byAssistant = true')
             ->andWhere('draft.state IN (:unconfirmed) OR draft.lastActivityAt >= :since')
             ->setParameter('user', $user)
             ->setParameter('parent', $parent)
             ->setParameter('unconfirmed', [TicketDraftState::Creating, TicketDraftState::Unclear])
             ->setParameter('since', $activeSince)
+            ->orderBy('draft.id', \SortDirection::Descending)
+            ->getQuery()
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult());
+    }
+
+    /**
+     * New tickets Claude has prepared since then.
+     *
+     * @return list<TicketDraft> the latest first
+     */
+    public function findCreatedByAssistant(User $user, \DateTimeImmutable $since): array
+    {
+        return array_values($this->createQueryBuilder('draft')
+            ->where('draft.user = :user AND draft.assistantHash IS NOT NULL AND draft.createdAt >= :since')
+            ->setParameter('user', $user)
+            ->setParameter('since', $since)
             ->orderBy('draft.id', \SortDirection::Descending)
             ->getQuery()
             ->setHint(Query::HINT_REFRESH, true)

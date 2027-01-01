@@ -12,4 +12,5 @@ enum WritingTask: string
     case Note = 'note';
     case Change = 'change';
     case Subtask = 'subtask';
+    case Draft = 'draft';
 }

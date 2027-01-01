@@ -32,12 +32,12 @@ final class TicketDraftPreparationController extends AbstractController
         // The AI needs several seconds.
         $this->sessionReleaser->release($request);
 
-        return $this->json($this->preparer->prepare($user, $id, $preparation->instruction));
+        return $this->json($this->preparer->prepare($user, $id, $preparation->version, $preparation->instruction));
     }
 
     #[Route('', name: 'undo', methods: ['DELETE'])]
-    public function undo(#[CurrentUser] User $user, int $id, #[MapQueryParameter] bool $discardChanges = false): JsonResponse
+    public function undo(#[CurrentUser] User $user, int $id, #[MapQueryParameter] int $version, #[MapQueryParameter] bool $discardChanges = false): JsonResponse
     {
-        return $this->json($this->preparer->undo($user, $id, $discardChanges));
+        return $this->json($this->preparer->undo($user, $id, $version, $discardChanges));
     }
 }

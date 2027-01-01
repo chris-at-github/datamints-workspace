@@ -4,9 +4,10 @@ import { createRoutesStub } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ToastProvider } from "@/components/Toast/Toast";
 import type { ReleaseRequest } from "@/lib/release-requests";
-import { POLL_INTERVAL } from "@/lib/use-release-requests";
+import { POLL_INTERVAL } from "@/lib/use-notifications";
 import { createFakeApi, profile } from "@/test/fake-api";
 import Protected, { clientLoader } from "@/routes/protected/protected";
+import Tickets, { clientLoader as ticketsLoader } from "@/routes/tickets/tickets";
 import { NotificationNotice } from "@/modules/NotificationNotice/NotificationNotice";
 import { ReleaseRequests } from "./ReleaseRequests";
 
@@ -19,7 +20,7 @@ let api: ReturnType<typeof createFakeApi>;
 beforeEach(() => {
   api = createFakeApi();
   api.answer("GET /me", profile);
-  api.answer("GET /release-requests", [request]);
+  api.answer("GET /notifications", { requests: [request], drafts: [] });
 });
 
 afterEach(() => {
@@ -27,24 +28,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderRequests() {
+function renderRequests(path = "/") {
   const Stub = createRoutesStub([
     {
       Component: Protected as never,
       loader: clientLoader,
       HydrateFallback: () => null,
-      children: [{ path: "/", Component: ReleaseRequests }],
+      children: [
+        { path: "/", Component: ReleaseRequests },
+        { path: "/tickets", Component: Tickets as never, loader: ticketsLoader },
+        { path: "/tickets/drafts/:id", Component: () => <p>Draft page</p> },
+      ],
     },
   ]);
 
   render(
     <ToastProvider>
-      <Stub />
+      <Stub initialEntries={[path]} />
     </ToastProvider>,
   );
 }
 
-const countPolls = () => api.requests.filter(({ name }) => name === "GET /release-requests").length;
+const countPolls = () => api.requests.filter(({ name }) => name === "GET /notifications").length;
 
 it("releases the ticket Claude asks for", async () => {
   api.answer("POST /release-requests/3/release", undefined, 204);
@@ -52,7 +57,7 @@ it("releases the ticket Claude asks for", async () => {
   expect(await screen.findByText("Relaunch")).toBeInTheDocument();
   expect(within(screen.getByRole("navigation")).getByLabelText("1 request of Claude")).toHaveTextContent("1");
 
-  api.answer("GET /release-requests", []);
+  api.answer("GET /notifications", { requests: [], drafts: [] });
   await userEvent.click(screen.getByRole("button", { name: "Release 8797" }));
 
   await waitFor(() => expect(screen.queryByText("Relaunch")).not.toBeInTheDocument());
@@ -65,7 +70,7 @@ it("rejects a request", async () => {
   renderRequests();
   const reject = await screen.findByRole("button", { name: "Reject 8797" });
 
-  api.answer("GET /release-requests", []);
+  api.answer("GET /notifications", { requests: [], drafts: [] });
   await userEvent.click(reject);
 
   await waitFor(() => expect(screen.queryByText("Relaunch")).not.toBeInTheDocument());
@@ -74,7 +79,7 @@ it("rejects a request", async () => {
 });
 
 it("lets the user choose if two tickets share the number", async () => {
-  api.answer("GET /release-requests", [{ ...request, tickets: [task, helpdeskTicket] }]);
+  api.answer("GET /notifications", { requests: [{ ...request, tickets: [task, helpdeskTicket] }], drafts: [] });
   api.answer("POST /release-requests/3/release", undefined, 204);
   renderRequests();
   const release = await screen.findByRole("button", { name: "Release 8797" });
@@ -91,7 +96,7 @@ it("removes a request that was already answered", async () => {
   renderRequests();
   const release = await screen.findByRole("button", { name: "Release 8797" });
 
-  api.answer("GET /release-requests", []);
+  api.answer("GET /notifications", { requests: [], drafts: [] });
   await userEvent.click(release);
 
   expect(await screen.findByText("The request has expired or was already answered.")).toBeInTheDocument();
@@ -100,20 +105,20 @@ it("removes a request that was already answered", async () => {
 
 it("asks again until the login has ended", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  api.answer("GET /release-requests", []);
+  api.answer("GET /notifications", { requests: [], drafts: [] });
   renderRequests();
   await waitFor(() => expect(countPolls()).toBe(1));
 
   // An error does not end it.
-  api.fail("GET /release-requests", 500, "broken");
+  api.fail("GET /notifications", 500, "broken");
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
   expect(countPolls()).toBe(2);
 
-  api.answer("GET /release-requests", [request]);
+  api.answer("GET /notifications", { requests: [request], drafts: [] });
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
   expect(screen.getByText("Relaunch")).toBeInTheDocument();
 
-  api.fail("GET /release-requests", 401, "not_authenticated");
+  api.fail("GET /notifications", 401, "not_authenticated");
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
   const count = countPolls();
   await act(() => vi.advanceTimersByTimeAsync(3 * POLL_INTERVAL));
@@ -154,12 +159,35 @@ it("notifies once about a new request, not about the ones that were open before"
   await screen.findByText("Relaunch");
   expect(shown).toHaveLength(0);
 
-  api.answer("GET /release-requests", [{ ...request, id: 4, number: "5218", tickets: [helpdeskTicket] }, request]);
+  api.answer("GET /notifications", { requests: [{ ...request, id: 4, number: "5218", tickets: [helpdeskTicket] }, request], drafts: [] });
   await act(() => vi.advanceTimersByTimeAsync(2 * POLL_INTERVAL));
 
   expect(shown).toHaveLength(1);
   expect(shown[0].title).toBe("Claude asks for 5218");
   expect(shown[0].options).toEqual({ body: "Excel export fails", tag: "release-request-4" });
+});
+
+it("notifies about a new draft, updates the open list and opens the draft with a click", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { shown } = stubNotifications("granted");
+  api.answer("GET /notifications", { requests: [], drafts: [{ id: 7, title: "Known" }] });
+  api.answer("GET /tickets", { tickets: [], drafts: [], refreshError: null });
+  renderRequests("/tickets");
+  await screen.findByText("No tickets in your list.");
+  const countLists = () => api.requests.filter(({ name }) => name === "GET /tickets").length;
+  expect(countLists()).toBe(1);
+
+  const draft = { id: 8, title: "Login fails", state: "open", target: null, parent: null, archived: false, byAssistant: true, lastActivityAt: "2026-12-01T09:00:00+01:00" };
+  api.answer("GET /notifications", { requests: [], drafts: [{ id: 8, title: "Login fails" }, { id: 7, title: "Known" }] });
+  api.answer("GET /tickets", { tickets: [], drafts: [draft], refreshError: null });
+  await act(() => vi.advanceTimersByTimeAsync(3 * POLL_INTERVAL));
+
+  expect(screen.getByText("Login fails")).toBeInTheDocument();
+  expect(countLists()).toBe(2);
+  expect(shown.map(({ title, options }) => [title, options])).toEqual([["New draft", { body: "Login fails", tag: "draft-8" }]]);
+
+  await act(async () => shown[0].onclick?.());
+  expect(await screen.findByText("Draft page")).toBeInTheDocument();
 });
 
 it("shows no notification without the permission", async () => {
@@ -168,7 +196,7 @@ it("shows no notification without the permission", async () => {
   renderRequests();
   await screen.findByText("Relaunch");
 
-  api.answer("GET /release-requests", [{ ...request, id: 4 }]);
+  api.answer("GET /notifications", { requests: [{ ...request, id: 4 }], drafts: [] });
   await act(() => vi.advanceTimersByTimeAsync(POLL_INTERVAL));
 
   expect(shown).toHaveLength(0);

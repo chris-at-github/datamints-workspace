@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router";
-import { notifyAboutRequest } from "@/lib/notifications";
+import { notifyAboutDraft, notifyAboutRequest } from "@/lib/notifications";
 import { hasSessionExpired, isNotAuthenticated, loadProfile, type LoginState } from "@/lib/session";
-import { ReleaseRequestsContext, usePolledReleaseRequests } from "@/lib/use-release-requests";
+import { NotificationsContext, usePolledNotifications } from "@/lib/use-notifications";
 import { AppShell } from "@/modules/AppShell/AppShell";
 import { ErrorPage } from "@/modules/ErrorPage/ErrorPage";
 import { OdooKeyNotice } from "@/modules/OdooKeyNotice/OdooKeyNotice";
@@ -22,18 +22,19 @@ export function shouldRevalidate() {
 
 export default function Protected({ loaderData: { profile } }: Route.ComponentProps) {
   const navigate = useNavigate();
-  const releaseRequests = usePolledReleaseRequests((request) =>
-    notifyAboutRequest(request, () => void navigate("/tickets")),
-  );
+  const notifications = usePolledNotifications({
+    onRequest: (request) => notifyAboutRequest(request, () => void navigate("/tickets")),
+    onDraft: (draft) => notifyAboutDraft(draft, () => void navigate(`/tickets/drafts/${draft.id}`)),
+  });
 
   return (
-    <ReleaseRequestsContext value={releaseRequests}>
+    <NotificationsContext value={notifications}>
       <AppShell profile={profile}>
         {!profile.odooWritingEnabled && <OdooWritingNotice />}
         <OdooKeyNotice status={profile.odooKeyStatus} />
         <Outlet context={profile} />
       </AppShell>
-    </ReleaseRequestsContext>
+    </NotificationsContext>
   );
 }
 

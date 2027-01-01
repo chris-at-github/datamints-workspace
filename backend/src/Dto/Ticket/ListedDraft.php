@@ -24,7 +24,7 @@ final readonly class ListedDraft
         // The parent task of a subtask.
         public ?TicketReference $parent,
         public \DateTimeImmutable $lastActivityAt,
-        public bool $byClaude,
+        public bool $byAssistant,
     ) {
     }
 

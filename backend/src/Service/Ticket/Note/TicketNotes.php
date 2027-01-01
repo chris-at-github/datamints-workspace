@@ -84,13 +84,21 @@ final readonly class TicketNotes
     }
 
     /**
+     * @param bool $keepsFiles for the next note of Claude
+     *
      * @throws ApiProblemException if the note is unknown or may be in Odoo
      */
-    public function discard(User $user, int $id): void
+    public function discard(User $user, int $id, bool $keepsFiles = false): void
     {
         $storageNames = [];
-        $this->change($user, $id, function (TicketNote $note) use (&$storageNames): void {
+        $this->change($user, $id, function (TicketNote $note) use ($keepsFiles, &$storageNames): void {
             foreach ($this->fileRepository->findOfNote($note) as $file) {
+                if ($keepsFiles) {
+                    $file->setNote(null);
+
+                    continue;
+                }
+
                 $storageNames[] = $file->getStorageName();
                 $this->entityManager->remove($file);
             }

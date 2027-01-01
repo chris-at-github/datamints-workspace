@@ -53,6 +53,7 @@ const MESSAGES: Record<string, string> = {
   ai_error: "The AI answered with an error.",
   nothing_to_prepare: "Enter a description or an instruction first.",
   nothing_to_undo: "There is nothing to undo anymore.",
+  draft_outdated: "The draft was changed elsewhere. Check the current version.",
   draft_changed: "The draft was changed meanwhile, so the answer of the AI was discarded.",
   transfer_unclear: "Odoo did not confirm whether the files arrived. Try again in a minute.",
 };

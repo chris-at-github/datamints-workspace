@@ -31,7 +31,7 @@ final class ReleaseRequestTest extends ApiTestCase
 
         // Nothing else about a ticket that is not released.
         self::assertSame(['status' => 'pending', 'tickets' => [self::FORM], 'url' => 'https://datamints-workspace.ddev.site:5173/tickets'], $answer);
-        $requests = $this->get(self::REQUESTS);
+        $requests = $this->getRequests();
         self::assertSame(['7010'], array_column($requests, 'number'));
         self::assertSame([['type' => 'project', 'id' => 7010, 'number' => '7010', 'title' => 'Payment form', 'group' => 'Shop Relaunch']], $requests[0]['tickets']);
         self::assertTrue($this->callTool($this->token, 'read_ticket', ['number' => '7010'])['isError']);
@@ -40,7 +40,7 @@ final class ReleaseRequestTest extends ApiTestCase
         self::assertResponseStatusCodeSame(204);
 
         self::assertSame('released', $this->ask('7010')['status']);
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
         self::assertSame([7010], array_column($this->get('/api/tickets')['tickets'], 'id'));
     }
 
@@ -51,18 +51,18 @@ final class ReleaseRequestTest extends ApiTestCase
 
         self::assertSame('pending', $this->ask('7010')['status']);
         self::assertSame([], $this->odoo->requestedPaths);
-        self::assertCount(1, $this->get(self::REQUESTS));
+        self::assertCount(1, $this->getRequests());
     }
 
     public function testUserChoosesBetweenTwoTicketsWithTheSameNumber(): void
     {
         self::assertSame(['project', 'helpdesk'], array_column($this->ask('7001')['tickets'], 'type'));
 
-        $this->release($this->get(self::REQUESTS)[0]['id'], self::TASK);
+        $this->release($this->getRequests()[0]['id'], self::TASK);
 
         $answer = $this->ask('7001');
         self::assertSame(['released', ['project']], [$answer['status'], array_column($answer['tickets'], 'type')]);
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
     }
 
     public function testNextToAReleasedTicketTheOtherOneNeedsItsType(): void
@@ -71,7 +71,7 @@ final class ReleaseRequestTest extends ApiTestCase
         self::assertSame('released', $this->ask('7001')['status']);
 
         self::assertSame('pending', $this->ask('7001', 'helpdesk')['status']);
-        self::assertSame(['helpdesk'], array_column($this->get(self::REQUESTS)[0]['tickets'], 'type'));
+        self::assertSame(['helpdesk'], array_column($this->getRequests()[0]['tickets'], 'type'));
     }
 
     public function testRequestForTheOtherTypeOffersBoth(): void
@@ -79,32 +79,32 @@ final class ReleaseRequestTest extends ApiTestCase
         $this->ask('7001', 'helpdesk');
 
         self::assertSame(['project'], array_column($this->ask('7001', 'project')['tickets'], 'type'));
-        self::assertSame([['project', 'helpdesk']], array_map(static fn (array $request): array => array_column($request['tickets'], 'type'), $this->get(self::REQUESTS)));
+        self::assertSame([['project', 'helpdesk']], array_map(static fn (array $request): array => array_column($request['tickets'], 'type'), $this->getRequests()));
     }
 
     public function testRejectedStaysRejectedForADay(): void
     {
         $this->ask('7010');
-        $this->send('POST', self::REQUESTS.'/'.$this->get(self::REQUESTS)[0]['id'].'/rejection');
+        $this->send('POST', self::REQUESTS.'/'.$this->getRequests()[0]['id'].'/rejection');
         self::assertResponseStatusCodeSame(204);
 
         self::mockTime('2027-01-02 12:00:00');
         self::assertSame('rejected', $this->ask('7010')['status']);
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
 
         self::mockTime('2027-01-02 12:00:01');
         self::assertSame('pending', $this->ask('7010')['status']);
-        self::assertCount(1, $this->get(self::REQUESTS));
+        self::assertCount(1, $this->getRequests());
     }
 
     public function testOpenRequestExpires(): void
     {
         $this->ask('7010');
-        $id = $this->get(self::REQUESTS)[0]['id'];
+        $id = $this->getRequests()[0]['id'];
 
         self::mockTime('2027-01-02 12:00:01');
 
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
         $this->release($id, ['type' => 'project', 'id' => 7010]);
         $this->assertProblem(404, 'release_request_not_found');
     }
@@ -113,11 +113,11 @@ final class ReleaseRequestTest extends ApiTestCase
     {
         $this->ask('7010');
         $this->send('PUT', '/api/tickets/project/7010/entry');
-        self::assertCount(1, $this->get(self::REQUESTS));
+        self::assertCount(1, $this->getRequests());
 
         $this->send('PATCH', '/api/tickets/project/7010/entry', ['released' => true]);
 
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
     }
 
     public function testReleaseRestoresAnArchivedTicket(): void
@@ -126,7 +126,7 @@ final class ReleaseRequestTest extends ApiTestCase
         $this->send('PATCH', '/api/tickets/project/7010/entry', ['archived' => true]);
 
         self::assertSame('pending', $this->ask('7010')['status']);
-        $this->release($this->get(self::REQUESTS)[0]['id'], ['type' => 'project', 'id' => 7010]);
+        $this->release($this->getRequests()[0]['id'], ['type' => 'project', 'id' => 7010]);
 
         self::assertSame([true], array_column($this->get('/api/tickets')['tickets'], 'released'));
     }
@@ -137,14 +137,14 @@ final class ReleaseRequestTest extends ApiTestCase
 
         self::assertTrue($result['isError']);
         self::assertSame('Odoo has no ticket O-999999, or the user may not read it.', $result['content'][0]['text']);
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
     }
 
     public function testOnlyAnOfferedTicketCanBeReleased(): void
     {
         $this->ask('7010');
 
-        $this->release($this->get(self::REQUESTS)[0]['id'], self::TASK);
+        $this->release($this->getRequests()[0]['id'], self::TASK);
 
         $this->assertProblem(404, 'release_request_not_found');
         self::assertSame([], $this->get('/api/tickets')['tickets']);
@@ -153,17 +153,17 @@ final class ReleaseRequestTest extends ApiTestCase
     public function testRequestsOfOthersStayHidden(): void
     {
         $this->ask('7010');
-        $id = $this->get(self::REQUESTS)[0]['id'];
+        $id = $this->getRequests()[0]['id'];
 
         $this->signIn('ben');
-        self::assertSame([], $this->get(self::REQUESTS));
+        self::assertSame([], $this->getRequests());
         $this->release($id, ['type' => 'project', 'id' => 7010]);
         $this->assertProblem(404, 'release_request_not_found');
         $this->send('POST', self::REQUESTS.'/'.$id.'/rejection');
         $this->assertProblem(404, 'release_request_not_found');
 
         $this->signIn('anna');
-        self::assertCount(1, $this->get(self::REQUESTS));
+        self::assertCount(1, $this->getRequests());
     }
 
     public function testMissingKeyIsExplainedToClaude(): void
@@ -177,14 +177,22 @@ final class ReleaseRequestTest extends ApiTestCase
 
     public function testPollingDoesNotKeepTheSession(): void
     {
-        $this->get(self::REQUESTS);
+        $this->get('/api/notifications');
         self::mockTime('2027-01-08 12:00:00');
-        $this->get(self::REQUESTS);
+        $this->get('/api/notifications');
 
         self::mockTime('2027-01-08 12:00:01');
-        $this->send('GET', self::REQUESTS);
+        $this->send('GET', '/api/notifications');
 
         $this->assertProblem(401, 'not_authenticated');
+    }
+
+    /**
+     * @return array<mixed>
+     */
+    private function getRequests(): array
+    {
+        return $this->get('/api/notifications')['requests'];
     }
 
     /**

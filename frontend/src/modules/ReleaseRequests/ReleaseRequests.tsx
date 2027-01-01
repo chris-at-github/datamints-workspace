@@ -10,11 +10,11 @@ import { Time } from "@/components/Time/Time";
 import { rejectReleaseRequest, releaseRequestedTicket, type ReleaseRequest } from "@/lib/release-requests";
 import { getTicketKey } from "@/lib/tickets";
 import { useListChange } from "@/lib/use-list-change";
-import { useReleaseRequests } from "@/lib/use-release-requests";
+import { useNotifications } from "@/lib/use-notifications";
 
 // The tickets Claude asks for; nothing without a request.
 export function ReleaseRequests() {
-  const { requests } = useReleaseRequests();
+  const { requests } = useNotifications();
   const ref = useRef<HTMLDivElement>(null);
 
   return (
@@ -43,7 +43,7 @@ type RequestRowProps = {
 };
 
 function RequestRow({ request: { id, number, createdAt, tickets }, onAnswered }: RequestRowProps) {
-  const { reload } = useReleaseRequests();
+  const { reload } = useNotifications();
   const { isPending, run } = useListChange();
   const [chosenKey, setChosenKey] = useState("");
   const isAmbiguous = tickets.length > 1;

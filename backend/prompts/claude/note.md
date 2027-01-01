@@ -18,6 +18,8 @@ Dazu kommt:
   Konversation, kläre das mit dem Nutzer, bevor du sie speicherst.
 - Notizen, die du geschrieben hast, darfst du ändern. Notizen des Nutzers änderst du
   nur, wenn er es ausdrücklich verlangt. Eine frühere Fassung gibt es nicht.
-- Dateien kannst du noch nicht anhängen.
+- Dateien hängst du nur an, wenn der Nutzer sie nennt oder du sie in der Sitzung
+  erstellt hast: erst mit `prepare_upload` hochladen, dann die Notiz mit ihren Nummern
+  schreiben. An eine bestehende Notiz kommen keine Dateien mehr.
 
 {{rules/note}}

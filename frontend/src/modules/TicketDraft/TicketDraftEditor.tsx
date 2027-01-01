@@ -15,6 +15,7 @@ import { Tag } from "@/components/Tag/Tag";
 import { Ticket } from "@/components/Ticket/Ticket";
 import { useToast } from "@/components/Toast/Toast";
 import { ApiError } from "@/lib/api";
+import { loadClaudeCallsOfDraft } from "@/lib/claude";
 import {
   type CreatedTicket,
   createTicketFromDraft,
@@ -29,6 +30,7 @@ import {
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import { transferFiles, uploadDraftFile } from "@/lib/ticket-files";
 import { getTicketPath } from "@/lib/tickets";
+import { ClaudeActivity } from "@/modules/ClaudeActivity/ClaudeActivity";
 import { MarkdownField } from "@/modules/MarkdownField/MarkdownField";
 import { useFileUpload } from "@/modules/TicketFiles/use-file-upload";
 import { DeleteDraft } from "./DeleteDraft";
@@ -39,6 +41,7 @@ import { RawText } from "./RawText";
 import { UnclearDraft } from "./UnclearDraft";
 import { useDraft } from "./use-draft";
 import { usePreparation } from "./use-preparation";
+import styles from "./TicketDraft.module.css";
 
 const WARNINGS: Record<CreatedTicket["warnings"][number], string> = {
   sale_line_missing: "Check the sale order line in Odoo.",
@@ -58,8 +61,9 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
   const { showToast } = useToast();
-  const { draft, error: saveError, edit, save, saveTexts, replaceDraft, replaceTexts, discard } = useDraft(initialDraft);
-  const preparation = usePreparation({ draft, saveTexts, replaceTexts });
+  const { draft, error: saveError, isOutdated, hasEdits, edit, save, saveTexts, getDraft, resolveConflict, replaceDraft, replaceTexts, discard } =
+    useDraft(initialDraft);
+  const preparation = usePreparation({ draft, saveTexts, replaceTexts, getDraft });
   // Apart from the draft: the answer to a save could be older than an upload.
   const [files, setFiles] = useState(initialDraft.files);
   const upload = useFileUpload((file) => uploadDraftFile(initialDraft.id, file));
@@ -68,6 +72,11 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
   const headingId = useId();
   const resultRef = useRef<HTMLDivElement>(null);
   const [failures, setFailures] = useState(0);
+  const textsRef = useRef<HTMLElement>(null);
+  // Claude may have done more meanwhile.
+  const [reloads, setReloads] = useState(0);
+  const saveErrorRef = useRef<HTMLDivElement>(null);
+  const [refusedSaves, setRefusedSaves] = useState(0);
 
   // The button that had the focus was disabled or is gone. After rendering, so the message scrolls into view.
   useEffect(() => {
@@ -75,6 +84,13 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
       resultRef.current?.focus();
     }
   }, [failures]);
+
+  // The message is at the top of the page, far from the button that needed the save.
+  useEffect(() => {
+    if (refusedSaves > 0) {
+      saveErrorRef.current?.focus();
+    }
+  }, [refusedSaves]);
 
   const isOpen = draft.state === "open";
   const isBusy = isPending || preparation.run !== null;
@@ -115,6 +131,8 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
       const isReloaded = await loadDraft(draft.id).then(
         (reloaded) => {
           replaceDraft(reloaded);
+          setFiles(reloaded.files);
+          setReloads((count) => count + 1);
 
           return true;
         },
@@ -153,11 +171,26 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
     } catch {
       // Never create a ticket from an older text; the page shows the error.
       setIsPending(false);
+      setRefusedSaves((count) => count + 1);
 
       return;
     }
 
-    await run(async () => openTicket(await createTicketFromDraft(draft.id)));
+    await run(async () => openTicket(await createTicketFromDraft(getDraft())));
+  }
+
+  async function handleConflict(keepsEdits: boolean) {
+    setIsPending(true);
+    const current = await resolveConflict(keepsEdits);
+
+    if (current !== null) {
+      setFiles(current.files);
+      setReloads((count) => count + 1);
+    }
+
+    setIsPending(false);
+    // The button that had the focus is gone.
+    textsRef.current?.focus({ preventScroll: true });
   }
 
   const handleDelete = () =>
@@ -183,7 +216,7 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
             titleAs="h1"
             titleLang={draft.title.trim() ? "de" : undefined}
             project={group}
-            meta={[<Tag key="draft">Draft</Tag>, draft.byClaude && <Tag key="claude">Claude</Tag>].filter(Boolean)}
+            meta={[<Tag key="draft">Draft</Tag>, draft.byAssistant && <Tag key="claude">Claude</Tag>].filter(Boolean)}
           />
         }
         actions={
@@ -208,9 +241,27 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
           )
         }
       >
-        {saveError !== null && <Alert variant="error">Not saved. {ticketErrorMessage(saveError)}</Alert>}
+        {saveError !== null && (
+          <div ref={saveErrorRef} role="group" aria-label="Not saved" tabIndex={-1} className={styles["save-error"]}>
+            <Alert variant="error">
+              Not saved. {isOutdated ? "The draft was changed elsewhere." : ticketErrorMessage(saveError)}
+            </Alert>
+            {isOutdated && (
+              <ActionBar isStatic>
+                {hasEdits && (
+                  <Button disabled={isBusy} onClick={() => void handleConflict(true)}>
+                    Keep my text
+                  </Button>
+                )}
+                <Button disabled={isBusy} onClick={() => void handleConflict(false)}>
+                  Load new version
+                </Button>
+              </ActionBar>
+            )}
+          </div>
+        )}
       </DetailHeader>
-      <Section aria-label="Texts">
+      <Section ref={textsRef} aria-label="Texts" tabIndex={-1}>
         <Panel>
           <Composer>
             <Field>
@@ -340,6 +391,7 @@ export function TicketDraftEditor({ draft: initialDraft }: { draft: TicketDraft 
           </Composer>
         </Panel>
       </Section>
+      <ClaudeActivity key={reloads} load={() => loadClaudeCallsOfDraft(draft.id)} />
     </>
   );
 }

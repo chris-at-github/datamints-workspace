@@ -3,3 +3,8 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+.save-error {
+  display: grid;
+  gap: var(--spacing-8);
+}

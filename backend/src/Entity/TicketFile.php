@@ -36,6 +36,11 @@ class TicketFile
     #[ORM\Column(nullable: true)]
     private ?int $odooAttachmentId = null;
 
+    // Only for a file Claude sent for a note, which finds it by this.
+    #[ORM\OneToOne]
+    #[ORM\JoinColumn(onDelete: 'SET NULL')]
+    private ?FileUpload $upload = null;
+
     public function __construct(
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -70,6 +75,19 @@ class TicketFile
     {
         $this->draft = null;
         $this->ticket = $ticket;
+    }
+
+    public function setUpload(?FileUpload $upload): void
+    {
+        $this->upload = $upload;
+    }
+
+    /**
+     * A file without an owner waits for the note Claude writes with it.
+     */
+    public function setNote(?TicketNote $note): void
+    {
+        $this->note = $note;
     }
 
     /**

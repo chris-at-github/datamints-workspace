@@ -42,7 +42,7 @@ export function DraftPreparation({ draft, isDisabled, preparation }: DraftPrepar
       instruction={instruction}
       onInstructionChange={setInstruction}
       isLocked={isLocked}
-      canUndo={draft.canUndoAi}
+      undoable={draft.undoable}
       isUndoing={run === "undo"}
       onUndo={(discardChanges) => void undo(discardChanges)}
       isConfirmingUndo={isConfirmingUndo}

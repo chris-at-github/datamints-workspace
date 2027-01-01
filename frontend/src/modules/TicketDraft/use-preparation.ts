@@ -13,21 +13,23 @@ export const PREPARE_ON_OPEN = { prepare: true };
 const TOASTS: Record<PreparationRun, string> = {
   prepare: "Draft prepared",
   refine: "Draft refined",
-  undo: "AI change undone",
+  undo: "Change undone",
 };
 
 // The draft in the database is another one than on the page.
-const ERRORS_OF_OTHER_DRAFT = ["draft_changed", "draft_locked", "nothing_to_undo"];
+const ERRORS_OF_OTHER_DRAFT = ["draft_changed", "draft_outdated", "draft_locked", "nothing_to_undo"];
 
 type PreparationOptions = {
   draft: TicketDraft;
   // Saves open changes first; fails if that is not possible, which the page shows.
   saveTexts: () => Promise<void>;
   replaceTexts: (draft: TicketDraft) => void;
+  // The current draft, after saving also before the page renders again.
+  getDraft: () => TicketDraft;
 };
 
 // Runs of the AI on a draft. The page locks its fields as long as there is a run.
-export function usePreparation({ draft, saveTexts, replaceTexts }: PreparationOptions) {
+export function usePreparation({ draft, saveTexts, replaceTexts, getDraft }: PreparationOptions) {
   const { showToast } = useToast();
   const navigate = useNavigate();
   const { state } = useLocation();
@@ -76,7 +78,7 @@ export function usePreparation({ draft, saveTexts, replaceTexts }: PreparationOp
     }
   }
 
-  const prepare = () => start("prepare", () => prepareDraft(draft.id));
+  const prepare = () => start("prepare", () => prepareDraft(getDraft()));
 
   // The state leaves the history first, so a reload does not start a second run.
   const startOnOpen = useEffectEvent(() => {
@@ -100,7 +102,7 @@ export function usePreparation({ draft, saveTexts, replaceTexts }: PreparationOp
     isConfirmingUndo,
     setIsConfirmingUndo,
     prepare,
-    refine: (instruction: string) => start("refine", () => prepareDraft(draft.id, instruction)),
-    undo: (discardChanges = false) => start("undo", () => undoPreparation(draft.id, discardChanges)),
+    refine: (instruction: string) => start("refine", () => prepareDraft(getDraft(), instruction)),
+    undo: (discardChanges = false) => start("undo", () => undoPreparation(getDraft(), discardChanges)),
   };
 }

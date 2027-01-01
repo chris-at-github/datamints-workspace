@@ -47,7 +47,7 @@ export function TicketConversation({ data, error, action, onEdit }: TicketConver
 type MessageProps = Pick<TicketConversationProps, "onEdit"> & { message: TicketMessage };
 
 function Message({ message, onEdit }: MessageProps) {
-  const { date, author, internal, html, attachments, editable, byClaude } = message;
+  const { date, author, internal, html, attachments, editable, byAssistant } = message;
 
   return (
     <Panel role="article" aria-label={`${internal ? "Internal note" : "Message"} from ${author || "unknown"}`}>
@@ -55,7 +55,7 @@ function Message({ message, onEdit }: MessageProps) {
         <strong className={styles.message__author}>{author || "Unknown"}</strong>
         <Time isoString={date} format="day" />
         {internal && <Tag>Internal note</Tag>}
-        {byClaude && <Tag>Claude</Tag>}
+        {byAssistant && <Tag>Claude</Tag>}
         {editable && onEdit && (
           <Button.Icon
             size="small"

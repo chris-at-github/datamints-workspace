@@ -67,7 +67,7 @@ final readonly class ClaudeSubtasks
         }
 
         try {
-            return $this->creator->create($user, (int) $draft->getId());
+            return $this->creator->create($user, (int) $draft->getId(), $draft->getVersion());
         } catch (\Throwable $exception) {
             // An older one may have been changed by the user.
             if ($isNew) {

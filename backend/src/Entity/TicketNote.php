@@ -39,7 +39,12 @@ class TicketNote
 
     // Only for a note Claude wrote: the hash of its text, which finds the note if Claude sends it again.
     #[ORM\Column(length: 64, nullable: true)]
-    private ?string $claudeTextHash = null;
+    private ?string $assistantTextHash = null;
+
+    /** @var list<int> */
+    // Ids of the uploads Claude sent with it. The files themselves are gone once the note is posted.
+    #[ORM\Column]
+    private array $assistantFiles = [];
 
     public function __construct(
         #[ORM\ManyToOne]
@@ -59,19 +64,31 @@ class TicketNote
     ) {
     }
 
-    public function markAsWrittenByClaude(string $textHash): void
+    /**
+     * @param list<int> $files ids of the uploads
+     */
+    public function markAsWrittenByClaude(string $textHash, array $files): void
     {
-        $this->claudeTextHash = $textHash;
+        $this->assistantFiles = $files;
+        $this->assistantTextHash = $textHash;
     }
 
     public function isWrittenByClaude(): bool
     {
-        return null !== $this->claudeTextHash;
+        return null !== $this->assistantTextHash;
     }
 
-    public function getClaudeTextHash(): ?string
+    /**
+     * @return list<int>
+     */
+    public function getAssistantFiles(): array
     {
-        return $this->claudeTextHash;
+        return $this->assistantFiles;
+    }
+
+    public function getAssistantTextHash(): ?string
+    {
+        return $this->assistantTextHash;
     }
 
     public function changeText(string $text): void

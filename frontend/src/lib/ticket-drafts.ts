@@ -24,8 +24,8 @@ export type ListedDraft = {
   // The parent task of a subtask.
   parent: TicketReference | null;
   lastActivityAt: string;
-  // A subtask Claude wrote.
-  byClaude: boolean;
+  // Written by Claude.
+  byAssistant: boolean;
 };
 
 // The texts of a draft; the descriptions are Markdown.
@@ -34,6 +34,9 @@ export type DraftTexts = {
   description: string;
   internalDescription: string;
 };
+
+// The AI of the workspace or Claude Code.
+export type DraftEditor = "ai" | "assistant";
 
 export type TicketDraft = DraftTexts & {
   id: number;
@@ -55,10 +58,15 @@ export type TicketDraft = DraftTexts & {
   files: WaitingFile[];
   // Notes of the AI for the author, e.g. missing information; never sent to Odoo.
   aiFeedback: string;
-  // Whether the texts from before the last AI run can be restored.
-  canUndoAi: boolean;
-  byClaude: boolean;
+  // Whose last change can be undone.
+  undoable: DraftEditor | null;
+  byAssistant: boolean;
+  // Needed for a change. An outdated one is refused with "draft_outdated".
+  version: number;
 };
+
+// The draft as it was read.
+export type DraftVersion = Pick<TicketDraft, "id" | "version">;
 
 export type DraftChange = Partial<DraftTexts> & {
   includeRawText?: boolean;
@@ -88,17 +96,23 @@ export const createDraft = (draft: { title: string; rawText: string } | { parent
 
 export const loadDraft = (id: number) => apiRequest<TicketDraft>(endpoint(id));
 
-export const changeDraft = (id: number, change: DraftChange) =>
-  apiRequest<TicketDraft>(endpoint(id), { method: "PATCH", body: change });
+export const changeDraft = ({ id, version }: DraftVersion, change: DraftChange) =>
+  apiRequest<TicketDraft>(endpoint(id), { method: "PATCH", body: { ...change, version } });
+
+// Loses no text, so it does not matter which version the page knows.
+export const setDraftArchived = (id: number, archived: boolean) =>
+  apiRequest<TicketDraft>(endpoint(id), { method: "PATCH", body: { archived } });
 
 // Lets the AI structure the texts, or refine them with an instruction.
-export const prepareDraft = (id: number, instruction = "") =>
-  apiRequest<TicketDraft>(`${endpoint(id)}/preparation`, { method: "POST", body: { instruction } });
+export const prepareDraft = ({ id, version }: DraftVersion, instruction = "") =>
+  apiRequest<TicketDraft>(`${endpoint(id)}/preparation`, { method: "POST", body: { version, instruction } });
 
-// Restores the texts from before the last AI run. Refused with "changed_since_ai" if that would lose
+// Restores the draft from before the last change of the AI or Claude. Refused with "changed_since_ai" if that would lose
 // changes made by hand since then.
-export const undoPreparation = (id: number, discardChanges: boolean) =>
-  apiRequest<TicketDraft>(`${endpoint(id)}/preparation${discardChanges ? "?discardChanges=1" : ""}`, { method: "DELETE" });
+export const undoPreparation = ({ id, version }: DraftVersion, discardChanges: boolean) =>
+  apiRequest<TicketDraft>(`${endpoint(id)}/preparation?version=${version}${discardChanges ? "&discardChanges=1" : ""}`, {
+    method: "DELETE",
+  });
 
 export const deleteDraft = (id: number) => apiRequest<void>(endpoint(id), { method: "DELETE" });
 
@@ -106,7 +120,8 @@ export const deleteDraft = (id: number) => apiRequest<void>(endpoint(id), { meth
 export const previewMarkdown = (markdown: string) =>
   apiRequest<{ html: string }>("/ticket-drafts/preview", { method: "POST", body: { markdown } });
 
-export const createTicketFromDraft = (id: number) => apiRequest<CreatedTicket>(`${endpoint(id)}/ticket`, { method: "POST" });
+export const createTicketFromDraft = ({ id, version }: DraftVersion) =>
+  apiRequest<CreatedTicket>(`${endpoint(id)}/ticket`, { method: "POST", body: { version } });
 
 // Tickets in Odoo an unclear draft may have become.
 export const loadDraftMatches = (id: number) => apiRequest<TicketReference[]>(`${endpoint(id)}/matches`);

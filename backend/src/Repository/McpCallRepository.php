@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\McpCall;
+use App\Entity\Ticket;
+use App\Entity\TicketDraft;
 use App\Entity\User;
 use App\Enum\TicketType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -41,6 +43,29 @@ final class McpCallRepository extends ServiceEntityRepository
             ->setMaxResults($limit)
             ->getQuery()
             ->getResult());
+    }
+
+    /**
+     * @return list<McpCall> the latest first
+     */
+    public function findOfDraft(TicketDraft $draft, int $limit): array
+    {
+        return $this->findBy(['draft' => $draft], ['id' => 'DESC'], $limit);
+    }
+
+    /**
+     * The draft became this ticket.
+     */
+    public function moveToTicket(TicketDraft $draft, Ticket $ticket): void
+    {
+        $this->createQueryBuilder('call')
+            ->update()
+            ->set('call.ticket', ':ticket')
+            ->where('call.draft = :draft')
+            ->setParameter('ticket', $ticket)
+            ->setParameter('draft', $draft)
+            ->getQuery()
+            ->execute();
     }
 
     public function deleteExpired(\DateTimeImmutable $now): void

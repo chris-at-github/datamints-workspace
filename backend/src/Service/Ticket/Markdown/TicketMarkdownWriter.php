@@ -131,8 +131,8 @@ final readonly class TicketMarkdownWriter
                 '' === $message->author ? 'unknown author' : $message->author,
                 $this->writeDate($message->date),
                 match (true) {
-                    $message->byClaude && $message->editable => ', written by you, can be changed',
-                    $message->byClaude => ', written by you',
+                    $message->byAssistant && $message->editable => ', written by you, can be changed',
+                    $message->byAssistant => ', written by you',
                     $message->editable => ', written by the user, can be changed',
                     default => '',
                 },

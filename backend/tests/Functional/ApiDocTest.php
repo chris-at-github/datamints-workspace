@@ -9,7 +9,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 final class ApiDocTest extends WebTestCase
 {
     private const array TICKET_PATHS = [
-        '/api/release-requests',
+        '/api/notifications',
         '/api/release-requests/{id}/release',
         '/api/release-requests/{id}/rejection',
         '/api/tickets',
@@ -27,12 +27,14 @@ final class ApiDocTest extends WebTestCase
         '/api/tickets/{type}/{id}/suggestion',
         '/api/tickets/{type}/{id}/texts',
         '/api/tickets/{type}/{id}/files/transfer',
+        '/api/file-uploads/{token}',
         '/api/ticket-drafts',
         '/api/ticket-drafts/preview',
         '/api/ticket-drafts/{id}',
         '/api/ticket-drafts/{id}/files',
         '/api/ticket-drafts/{id}/lock',
         '/api/ticket-drafts/{id}/matches',
+        '/api/ticket-drafts/{id}/mcp-calls',
         '/api/ticket-drafts/{id}/preparation',
         '/api/ticket-drafts/{id}/ticket',
         '/api/ticket-files/{id}',

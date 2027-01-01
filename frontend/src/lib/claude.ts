@@ -14,7 +14,7 @@ export type NewClaudeToken = {
   command: string;
 };
 
-// A call of Claude for a ticket.
+// A call of Claude for a ticket or draft.
 export type ClaudeCall = {
   id: number;
   tool: string;
@@ -31,5 +31,7 @@ export const loadClaudeToken = () => apiRequest<ClaudeToken>("/me/mcp-token");
 export const createClaudeToken = () => apiRequest<NewClaudeToken>("/me/mcp-token", { method: "POST" });
 
 export const revokeClaudeToken = () => apiRequest<void>("/me/mcp-token", { method: "DELETE" });
+
+export const loadClaudeCallsOfDraft = (id: number) => apiRequest<ClaudeCall[]>(`/ticket-drafts/${id}/mcp-calls`);
 
 export const loadClaudeCalls = (ticket: TicketKey) => apiRequest<ClaudeCall[]>(`${getTicketEndpoint(ticket)}/mcp-calls`);

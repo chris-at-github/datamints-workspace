@@ -64,6 +64,24 @@ abstract class ApiTestCase extends WebTestCase
         $this->client->request($method, $path, server: ['CONTENT_TYPE' => 'application/json'], content: null === $data ? null : json_encode($data, \JSON_THROW_ON_ERROR));
     }
 
+    /**
+     * With the current version of the draft, as if its page was just loaded.
+     *
+     * @param string                    $path   of the draft
+     * @param string                    $suffix of the endpoint, may have a query
+     * @param array<string, mixed>|null $data
+     */
+    protected function sendToDraft(string $method, string $path, string $suffix = '', ?array $data = null): void
+    {
+        $version = (int) self::getContainer()->get(Connection::class)->fetchOne('SELECT version FROM ticket_draft WHERE id = ?', [basename($path)]);
+
+        if ('DELETE' === $method) {
+            $this->send($method, $path.$suffix.(str_contains($suffix, '?') ? '&' : '?').'version='.$version);
+        } else {
+            $this->send($method, $path.$suffix, ['version' => $version, ...$data ?? []]);
+        }
+    }
+
     protected function createToken(): string
     {
         $this->send('POST', '/api/me/mcp-token');

@@ -15,6 +15,11 @@ security:
             access_token:
                 token_handler: App\Security\McpTokenHandler
             entry_point: App\Security\ApiEntryPoint
+        # Claude Code sends files with curl. FileUploads checks the one-time token in the address.
+        file_upload:
+            pattern: ^/api/file-uploads/
+            stateless: true
+            provider: users
         main:
             lazy: true
             provider: users
@@ -29,6 +34,7 @@ security:
     # Only the first matching rule is applied. Everything that is not listed as public needs a login.
     access_control:
         - { path: ^/api/(login|health)$, roles: PUBLIC_ACCESS }
+        - { path: ^/api/file-uploads/, roles: PUBLIC_ACCESS }
         # The routes only exist in development and tests.
         - { path: ^/api/doc(\.json)?$, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }

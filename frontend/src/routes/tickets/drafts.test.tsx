@@ -28,8 +28,9 @@ const draft: TicketDraft = {
   ticket: null,
   files: [],
   aiFeedback: "",
-  canUndoAi: false,
-  byClaude: false,
+  undoable: null,
+  byAssistant: false,
+  version: 1,
 };
 
 const prepared: TicketDraft = {
@@ -37,7 +38,8 @@ const prepared: TicketDraft = {
   description: "Prepared text",
   internalDescription: "Prepared internally",
   aiFeedback: "The deadline is missing.",
-  canUndoAi: true,
+  undoable: "ai",
+  version: 2,
 };
 
 const listedDraft = {
@@ -88,6 +90,7 @@ beforeEach(() => {
   api.answer("GET /me", profile);
   api.answer("GET /tickets", { tickets: [listedTicket], drafts: [listedDraft], refreshError: null });
   api.answer("GET /ticket-drafts/3", draft);
+  api.answer("GET /ticket-drafts/3/mcp-calls", []);
   api.answer("GET /tickets/helpdesk/103", ticket);
   api.answer("GET /tickets/helpdesk/103/files", []);
   api.answer("GET /tickets/helpdesk/103/mcp-calls", []);
@@ -173,7 +176,7 @@ it("saves a field when it is left, but only if it was changed", async () => {
   await userEvent.clear(title);
   await userEvent.type(title, "Login broken");
   await userEvent.tab();
-  await waitFor(() => expect(changes()).toEqual([{ name: "PATCH /ticket-drafts/3", body: { title: "Login broken" } }]));
+  await waitFor(() => expect(changes()).toEqual([{ name: "PATCH /ticket-drafts/3", body: { title: "Login broken", version: 1 } }]));
 });
 
 it("keeps the page and the text once if saving fails", async () => {
@@ -196,9 +199,59 @@ it("creates the ticket with the last text and opens it", async () => {
   expect(await screen.findByText("Check the sale order line in Odoo.")).toBeInTheDocument();
   expect(await screen.findByRole("link", { name: /Open HD 9103 in Odoo/ })).toBeInTheDocument();
   expect(changes()).toEqual([
-    { name: "PATCH /ticket-drafts/3", body: { description: "Kim called. Twice." } },
-    { name: "POST /ticket-drafts/3/ticket", body: undefined },
+    { name: "PATCH /ticket-drafts/3", body: { description: "Kim called. Twice.", version: 1 } },
+    { name: "POST /ticket-drafts/3/ticket", body: { version: 1 } },
   ]);
+});
+
+it("keeps typed text when the draft was changed elsewhere, in its own field", async () => {
+  api.fail("PATCH /ticket-drafts/3", 409, "draft_outdated");
+  renderPage("/tickets/drafts/3");
+  await userEvent.type(await findDescription(), " Twice.");
+  await userEvent.click(screen.getByRole("textbox", { name: "Title" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not saved. The draft was changed elsewhere.");
+  expect(await findDescription()).toHaveValue("Kim called. Twice.");
+
+  // Nothing is sent before the user has decided.
+  await userEvent.type(screen.getByRole("textbox", { name: "Title" }), "!");
+  await userEvent.tab();
+  expect(changes()).toHaveLength(1);
+  await userEvent.type(screen.getByRole("textbox", { name: "Title" }), "{Backspace}");
+
+  const other = { ...draft, title: "By Claude", description: "Text by Claude", version: 5 };
+  api.answer("GET /ticket-drafts/3", other);
+  api.answer("PATCH /ticket-drafts/3", { ...other, description: "Kim called. Twice.", version: 6 });
+  await userEvent.click(screen.getByRole("button", { name: "Keep my text" }));
+
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  expect(changes().at(-1)).toEqual({ name: "PATCH /ticket-drafts/3", body: { description: "Kim called. Twice.", version: 5 } });
+  expect(await findDescription()).toHaveValue("Kim called. Twice.");
+});
+
+it("loads the version from elsewhere if the user wants it", async () => {
+  api.fail("PATCH /ticket-drafts/3", 409, "draft_outdated");
+  renderPage("/tickets/drafts/3");
+  await userEvent.type(await findDescription(), " Twice.");
+  await userEvent.click(screen.getByRole("button", { name: "Create in Odoo" }));
+  expect(await screen.findByRole("group", { name: "Not saved" })).toHaveFocus();
+
+  api.answer("GET /ticket-drafts/3", { ...draft, description: "Text by Claude", version: 5 });
+  await userEvent.click(screen.getByRole("button", { name: "Load new version" }));
+
+  await waitFor(async () => expect(await findDescription()).toHaveValue("Text by Claude"));
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(changes()).toHaveLength(1);
+});
+
+it("creates no ticket from a version the user has not seen", async () => {
+  api.fail("POST /ticket-drafts/3/ticket", 409, "draft_outdated");
+  renderPage("/tickets/drafts/3");
+  const create = await screen.findByRole("button", { name: "Create in Odoo" });
+  api.answer("GET /ticket-drafts/3", { ...draft, description: "Text by Claude", version: 5 });
+  await userEvent.click(create);
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("The draft was changed elsewhere. Check the current version.");
+  expect(await findDescription()).toHaveValue("Text by Claude");
 });
 
 it("creates no ticket from an older text", async () => {
@@ -249,7 +302,7 @@ it("lets the user choose the ticket when the answer of Odoo got lost", async () 
 });
 
 it("marks a subtask of Claude", async () => {
-  api.answer("GET /ticket-drafts/3", { ...draft, byClaude: true });
+  api.answer("GET /ticket-drafts/3", { ...draft, byAssistant: true });
   renderPage("/tickets/drafts/3");
 
   expect(await screen.findByText("Claude")).toBeInTheDocument();
@@ -334,7 +387,7 @@ it("prepares a new draft right away, but only once", async () => {
   expect(await findDescription()).toHaveValue("Prepared text");
   expect(changes()).toEqual([
     { name: "POST /ticket-drafts", body: { title: "", rawText: "Kim called." } },
-    { name: "POST /ticket-drafts/3/preparation", body: { instruction: "" } },
+    { name: "POST /ticket-drafts/3/preparation", body: { version: 1, instruction: "" } },
   ]);
 });
 
@@ -371,7 +424,7 @@ it("saves open changes before the AI works and locks the draft meanwhile", async
   expect(await findDescription()).toHaveAttribute("readonly");
   expect(screen.getByRole("button", { name: "Create in Odoo" })).toBeDisabled();
   expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
-  expect(changes()).toEqual([{ name: "PATCH /ticket-drafts/3", body: { description: "Kim called. Twice." } }]);
+  expect(changes()).toEqual([{ name: "PATCH /ticket-drafts/3", body: { description: "Kim called. Twice.", version: 1 } }]);
 
   act(() => finish());
   await waitFor(async () => expect(await findDescription()).toHaveValue("Prepared text"));
@@ -408,7 +461,7 @@ it("refines with an instruction, which stays after an error", async () => {
   expect(await screen.findByText("No open points.")).toBeInTheDocument();
   expect(instruction).toHaveValue("");
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-  expect(changes().at(-1)).toEqual({ name: "POST /ticket-drafts/3/preparation", body: { instruction: "Shorter" } });
+  expect(changes().at(-1)).toEqual({ name: "POST /ticket-drafts/3/preparation", body: { version: 1, instruction: "Shorter" } });
 });
 
 it("shows the newer texts if the answer of the AI was discarded", async () => {
@@ -434,8 +487,8 @@ it("needs a text or an instruction", async () => {
 
 it("undoes the AI change and asks if that would lose changes", async () => {
   api.answer("GET /ticket-drafts/3", prepared);
-  api.fail("DELETE /ticket-drafts/3/preparation", 409, "changed_since_ai");
-  api.answer("DELETE /ticket-drafts/3/preparation?discardChanges=1", draft);
+  api.fail("DELETE /ticket-drafts/3/preparation?version=2", 409, "changed_since_ai");
+  api.answer("DELETE /ticket-drafts/3/preparation?version=2&discardChanges=1", draft);
   renderPage("/tickets/drafts/3");
   await userEvent.click(await screen.findByRole("button", { name: "Undo AI change" }));
 
@@ -445,4 +498,24 @@ it("undoes the AI change and asks if that would lose changes", async () => {
   await waitFor(async () => expect(await findDescription()).toHaveValue("Kim called."));
   expect(screen.queryByRole("button", { name: "Undo AI change" })).not.toBeInTheDocument();
   expect(screen.queryByText("The deadline is missing.")).not.toBeInTheDocument();
+});
+
+it("undoes a change by Claude and shows what it did", async () => {
+  api.answer("GET /ticket-drafts/3", { ...draft, description: "By Claude", undoable: "assistant", version: 2 });
+  api.answer("GET /ticket-drafts/3/mcp-calls", [
+    { id: 1, tool: "change_draft", result: "ok", details: ["description", "target"], createdAt: "2026-12-02T09:00:00+01:00" },
+  ]);
+  api.fail("DELETE /ticket-drafts/3/preparation?version=2", 409, "changed_since_ai");
+  api.answer("DELETE /ticket-drafts/3/preparation?version=2&discardChanges=1", { ...draft, version: 3 });
+  renderPage("/tickets/drafts/3");
+  await userEvent.click(await screen.findByText("Claude activity"));
+  expect(screen.getByText("Change the draft: description, team or project")).toBeInTheDocument();
+  expect(screen.queryByText("No open points.")).not.toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole("button", { name: "Undo change by Claude" }));
+  const question = within(await screen.findByRole("alertdialog", { name: "Undo the change by Claude?" }));
+  await userEvent.click(question.getByRole("button", { name: "Undo" }));
+
+  await waitFor(async () => expect(await findDescription()).toHaveValue("Kim called."));
+  expect(screen.queryByRole("button", { name: "Undo change by Claude" })).not.toBeInTheDocument();
 });

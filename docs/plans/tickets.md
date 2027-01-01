@@ -15,7 +15,7 @@ This document collects the decisions for the whole area. Each work package gets 
 6. **Tokens, MCP and releases**, in three parts:
     - **6a Reading:** personal token, release for Claude with requests, log, reading through MCP, switch for writing to Odoo (`archive/ticket-mcp-reading.md`).
     - **6b Writing to existing tickets:** notes, changes, restoring and subtasks through MCP (`archive/ticket-mcp-writing.md`).
-    - **6c Drafts and files:** new tickets as drafts and files through MCP.
+    - **6c Drafts and files:** new tickets as drafts and files through MCP (`archive/ticket-mcp-drafts.md`), with notifications for new drafts (`archive/draft-notifications.md`).
 7. **Customer messages and stages.**
 
 ## Non-Goals
@@ -50,7 +50,7 @@ Given per work package in its own plan. For the whole area:
 - **Changes through MCP (package 6b):** Claude may change released tickets directly. Title and description are visible to the customer, so Claude shows these changes in the chat first. The server refuses if the text changed in Odoo since the last read, or if formatting would be lost and the user has not agreed. After a refusal Claude reads the ticket again, a foreign change is never overwritten.
 - **Requests (package 6a):** Claude can ask for the release of a ticket, the user decides in the ticket list. A request expires after 24 hours. Before the release Claude only learns number, title and project or team.
 - **Writing through MCP (package 6b):** Claude Code words the texts itself and gets the rules from a tool, the same ones the AI of the workspace uses. It can also restore previous versions and change own notes, notes and changes of the user only if the user asks for it. Notes by Claude are only marked in the workspace and only for the user, not in Odoo.
-- **Drafts and files through MCP (package 6c):** Claude sees and changes all own open drafts, but neither archives nor deletes them. An outdated version is refused on both sides, for Claude and in the UI, and the last change of Claude can be taken back. Teams and projects are only found with a search term, at most 10, because their names are visible without a release. Files are sent with `curl` to an address that works once and for 10 minutes, so the token does not appear in a command; only files the user names or Claude created in the session. Drafts by Claude get the tag "Claude", only for the user. New tickets are only created as drafts, the user creates them in Odoo. The other acceptance criteria are given when 6c starts.
+- **Drafts and files through MCP (package 6c):** Claude sees and changes all own open drafts, but neither archives nor deletes them. An outdated version is refused on both sides, for Claude and in the UI, and the last change of Claude can be taken back. Teams and projects are only found with a search term, at most 10, because their names are visible without a release. Files are sent with `curl` to an address that works once and for 10 minutes, so the token does not appear in a command; only files the user names or Claude created in the session. Drafts by Claude get the tag "Claude", only for the user. New tickets are only created as drafts, the user creates them in Odoo.
 - **Coworker MCP:** it stays until package 7. The user names the server in the session.
 - **Files:** they go to Odoo in an internal note, not visible to the customer. 10 MB per file and a fixed list of types, see `archive/ticket-files.md`.
 - **Order:** MCP stays at package 6, it then only calls services that already exist.
@@ -71,5 +71,5 @@ Given per work package in its own plan. For the whole area:
 - [x] 5b. Notes and automatic archiving
 - [x] 6a. Tokens, releases and reading through MCP
 - [x] 6b. Writing to existing tickets through MCP
-- [ ] 6c. Drafts and files through MCP
+- [x] 6c. Drafts and files through MCP
 - [ ] 7. Customer messages and stages

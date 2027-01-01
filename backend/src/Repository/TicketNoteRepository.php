@@ -61,7 +61,7 @@ final class TicketNoteRepository extends ServiceEntityRepository
     public function findOfClaude(User $user, Ticket $ticket, \DateTimeImmutable $postedSince): array
     {
         return array_values($this->createQueryBuilder('note')
-            ->where('note.user = :user AND note.ticket = :ticket AND note.claudeTextHash IS NOT NULL')
+            ->where('note.user = :user AND note.ticket = :ticket AND note.assistantTextHash IS NOT NULL')
             ->andWhere('note.state <> :posted OR note.postedAt >= :since')
             ->setParameter('user', $user)
             ->setParameter('ticket', $ticket)
@@ -82,7 +82,7 @@ final class TicketNoteRepository extends ServiceEntityRepository
             ->select('note.odooMessageId')
             ->join('note.ticket', 'ticket')
             ->where('note.user = :user AND ticket.type = :type AND ticket.odooId = :odooId')
-            ->andWhere('note.claudeTextHash IS NOT NULL AND note.odooMessageId IS NOT NULL')
+            ->andWhere('note.assistantTextHash IS NOT NULL AND note.odooMessageId IS NOT NULL')
             ->setParameter('user', $user)
             ->setParameter('type', $type)
             ->setParameter('odooId', $odooId)

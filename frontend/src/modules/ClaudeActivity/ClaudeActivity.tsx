@@ -4,9 +4,8 @@ import { Collapsible } from "@/components/Collapsible/Collapsible";
 import { DataTable, DataTableCell, DataTableHead, Result } from "@/components/DataTable/DataTable";
 import { ListSection } from "@/components/ListSection/ListSection";
 import { Time } from "@/components/Time/Time";
-import { loadClaudeCalls } from "@/lib/claude";
+import type { ClaudeCall } from "@/lib/claude";
 import { ticketCodeMessage, ticketErrorMessage } from "@/lib/ticket-errors";
-import type { TicketKey } from "@/lib/tickets";
 import { useLoad } from "@/lib/use-load";
 import styles from "./ClaudeActivity.module.css";
 
@@ -21,6 +20,10 @@ const TOOLS: Record<string, string> = {
   change_ticket: "Change the ticket",
   restore_ticket: "Restore previous texts",
   create_subtask: "Create a subtask",
+  create_draft: "Create the draft",
+  read_draft: "Read the draft",
+  change_draft: "Change the draft",
+  prepare_upload: "Prepare a file upload",
 };
 
 // Other details are shown as they are, e.g. the number of a subtask.
@@ -28,6 +31,7 @@ const FIELDS: Record<string, string> = {
   title: "title",
   description: "description",
   internalDescription: "internal description",
+  target: "team or project",
 };
 
 const RESULTS: Record<string, string> = {
@@ -60,6 +64,9 @@ const RESULTS: Record<string, string> = {
   link_not_restorable: "Unknown image or file",
   creation_unclear: "Not confirmed by Odoo",
   draft_locked: "Still running",
+  draft_outdated: "Changed meanwhile",
+  upload_not_found: "File missing",
+  files_differ: "Other files than before",
   ticket_rejected: "Refused by Odoo",
   parent_is_helpdesk: "Not a task",
 };
@@ -73,9 +80,9 @@ function formatAction(tool: string, details: string[]) {
   return [TOOLS[tool] ?? tool, names.join(", ")].filter(Boolean).join(": ");
 }
 
-// What Claude did with the ticket; nothing without a call.
-export function ClaudeActivity({ ticket }: { ticket: TicketKey }) {
-  const { data: calls = [], error } = useLoad("claude-calls", () => loadClaudeCalls(ticket));
+// What Claude did with a ticket or draft; nothing without a call.
+export function ClaudeActivity({ load }: { load: () => Promise<ClaudeCall[]> }) {
+  const { data: calls = [], error } = useLoad("claude-calls", load);
 
   if (error) {
     return <Alert variant="error">{ticketErrorMessage(error)}</Alert>;

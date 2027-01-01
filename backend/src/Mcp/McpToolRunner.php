@@ -5,12 +5,14 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Entity\McpCall;
+use App\Entity\TicketDraft;
 use App\Entity\TicketEntry;
 use App\Entity\User;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Service\Mcp\McpCallLog;
+use App\Service\Ticket\Claude\ClaudeDrafts;
 use App\Service\Ticket\TicketReleases;
 use Mcp\Exception\ToolCallException;
 use Psr\Clock\ClockInterface;
@@ -41,7 +43,14 @@ final readonly class McpToolRunner
         'note_may_be_posting' => 'Send exactly the same text again after a minute.',
         'other_note_unclear' => 'Send that note again first, with exactly the same text. If you no longer have it, the user can clear it up in the workspace: %s/tickets',
         'creation_unclear' => 'The user has to say in the workspace whether it exists: %s/tickets. Until then create no other subtask below this task.',
-        'draft_locked' => 'Another call may be creating the subtask. Send exactly the same again after a minute.',
+        'draft_locked' => 'For a subtask: another call may be creating it, send exactly the same again after a minute. For a draft: tell the user.',
+        'upload_not_found' => 'Get a new address with prepare_upload and send the file again.',
+        'files_differ' => 'Nothing was written. Files cannot be added to a note that exists. Repeat the note with its first files, or write another text for the others.',
+        'draft_not_found' => 'The user may have deleted it. Use list_drafts.',
+        'draft_archived' => 'Nothing was done. Only the user can restore it: %s/tickets/archive',
+        'draft_is_ticket' => 'Nothing was done. Work on the ticket with read_ticket, change_ticket and post_note. Ask with request_ticket_release if it is not released.',
+        'draft_outdated' => 'Nothing was changed. Read the draft again and work on its current version. If your last call failed, its change may already be there.',
+        'draft_exists' => 'Change that draft with change_draft, or use another title if the user wants a second ticket.',
         'ticket_not_read' => 'Send exactly the same again later, this does not create a second one.',
         'revision_not_found' => 'Texts are kept for a day.',
     ];
@@ -49,6 +58,7 @@ final readonly class McpToolRunner
     public function __construct(
         private Security $security,
         private TicketReleases $releases,
+        private ClaudeDrafts $drafts,
         private McpCallLog $log,
         private ClockInterface $clock,
         #[Autowire(env: 'FRONTEND_URL')]
@@ -145,6 +155,33 @@ final readonly class McpToolRunner
             $answer = $tool($user, $entry, $call);
             $call->setResult(McpCall::OK);
             $entry->recordActivity($this->clock->now());
+
+            return $answer;
+        });
+    }
+
+    /**
+     * For a tool that works on an open draft, which needs no release. A call that changes it is stored before.
+     *
+     * @template T
+     *
+     * @param \Closure(User, TicketDraft, McpCall): T $tool
+     *
+     * @return T
+     */
+    public function runWithDraft(string $name, int $id, bool $isWriting, \Closure $tool): mixed
+    {
+        return $this->runLogged($name, 'draft '.$id, function (User $user, McpCall $call) use ($id, $isWriting, $tool): mixed {
+            $draft = $this->drafts->get($user, $id);
+            $call->setDraft($draft);
+
+            if ($isWriting) {
+                $call->setResult(McpCall::STARTED);
+                $this->log->add($call);
+            }
+
+            $answer = $tool($user, $draft, $call);
+            $call->setResult(McpCall::OK);
 
             return $answer;
         });

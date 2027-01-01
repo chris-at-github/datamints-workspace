@@ -33,7 +33,7 @@ export function DraftListRow({ draft, isArchive }: { draft: ListedDraft; isArchi
           meta={[
             <Tag key="draft">Draft</Tag>,
             draft.state !== "open" && <Tag key="state">{STATES[draft.state]}</Tag>,
-            draft.byClaude && <Tag key="claude">Claude</Tag>,
+            draft.byAssistant && <Tag key="claude">Claude</Tag>,
             draft.parent && <Tag key="parent">Subtask of {draft.parent.number}</Tag>,
           ].filter(Boolean)}
         />

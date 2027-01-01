@@ -36,10 +36,10 @@ final readonly class TicketDraftPreparer
      *
      * The draft is not locked meanwhile. If its texts have changed when the answer arrives, the answer is discarded.
      *
-     * @throws ApiProblemException if the draft is locked, empty or was changed meanwhile
+     * @throws ApiProblemException if the draft is locked, empty or was changed since it was read
      * @throws AiException
      */
-    public function prepare(User $user, int $id, string $instruction): TicketDraftDetails
+    public function prepare(User $user, int $id, int $version, string $instruction): TicketDraftDetails
     {
         $draft = $this->drafts->get($user, $id);
         $instruction = trim($instruction);
@@ -48,6 +48,10 @@ final readonly class TicketDraftPreparer
         // Checked again with the answer, but a call that is of no use costs money.
         if (TicketDraftState::Open !== $draft->getState($this->clock->now())) {
             throw $this->drafts->createLockedException();
+        }
+
+        if ($version !== $draft->getVersion()) {
+            throw $this->drafts->createOutdatedException();
         }
 
         if ('' === $instruction && '' === trim($draft->getRawText()) && '' === trim($texts->description)) {
@@ -82,22 +86,26 @@ final readonly class TicketDraftPreparer
     }
 
     /**
-     * Restores the texts from before the last run.
+     * Restores the draft from before the last change of the AI or Claude.
      *
      * @param bool $discardChanges whether changes made by hand since then may be lost
      *
-     * @throws ApiProblemException if the draft is locked, or there is nothing to undo or a change to lose
+     * @throws ApiProblemException if the draft is locked or was changed since it was read, or there is nothing to undo or a change to lose
      */
-    public function undo(User $user, int $id, bool $discardChanges): TicketDraftDetails
+    public function undo(User $user, int $id, int $version, bool $discardChanges): TicketDraftDetails
     {
-        $problem = $this->drafts->whileOpen($this->drafts->get($user, $id), function (TicketDraft $draft) use ($discardChanges): ?ApiProblemException {
+        $problem = $this->drafts->whileOpen($this->drafts->get($user, $id), function (TicketDraft $draft) use ($version, $discardChanges): ?ApiProblemException {
+            if ($version !== $draft->getVersion()) {
+                return $this->drafts->createOutdatedException();
+            }
+
             if ($draft->isChangedSinceAi() && !$discardChanges) {
-                return new ApiProblemException(Response::HTTP_CONFLICT, 'changed_since_ai', 'The draft was changed by hand since the AI worked on it.');
+                return new ApiProblemException(Response::HTTP_CONFLICT, 'changed_since_ai', 'The draft was changed by hand since then.');
             }
 
             return $draft->undoPreparation($this->clock->now())
                 ? null
-                : new ApiProblemException(Response::HTTP_CONFLICT, 'nothing_to_undo', 'There is no change of the AI to undo.');
+                : new ApiProblemException(Response::HTTP_CONFLICT, 'nothing_to_undo', 'There is no change to undo.');
         });
 
         return $problem instanceof ApiProblemException ? throw $problem : $this->drafts->getDetails($user, $id);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\FileUpload;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketFile;
@@ -39,6 +40,11 @@ final class TicketFileRepository extends ServiceEntityRepository
     public function findOfNote(TicketNote $note): array
     {
         return $this->findBy(['note' => $note], ['id' => 'ASC']);
+    }
+
+    public function findOneOfUpload(FileUpload $upload): ?TicketFile
+    {
+        return $this->findOneBy(['upload' => $upload]);
     }
 
     /**

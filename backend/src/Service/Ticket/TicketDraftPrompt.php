@@ -8,7 +8,6 @@ use App\Dto\Ticket\PreparedTexts;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Exception\Ai\AiAnswerException;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * What the AI gets to prepare a draft, and what it has to answer.
@@ -16,19 +15,13 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 final readonly class TicketDraftPrompt
 {
     public function __construct(
-        #[Autowire('%kernel.project_dir%/prompts/ticket-draft.md')]
-        private string $path,
+        private PromptReader $promptReader,
     ) {
     }
 
-    /**
-     * Read every time, so changed rules apply at once.
-     */
     public function getInstructions(): string
     {
-        $instructions = file_get_contents($this->path);
-
-        return false === $instructions ? throw new \RuntimeException('The prompt file cannot be read.') : $instructions;
+        return $this->promptReader->read('ticket-draft');
     }
 
     public function createInput(TicketDraft $draft, string $instruction): string

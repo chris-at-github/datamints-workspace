@@ -16,6 +16,8 @@ use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Repository\TicketNoteRepository;
 use App\Service\Odoo\OdooConfiguration;
+use App\Service\Ticket\File\FileUploads;
+use App\Service\Ticket\File\TicketFiles;
 use App\Service\Ticket\Markdown\ClaudeTextCleaner;
 use App\Service\Ticket\Note\TicketNoteEditor;
 use App\Service\Ticket\Note\TicketNotePoster;
@@ -44,6 +46,7 @@ final readonly class ClaudeNotes
         private TicketNotePoster $poster,
         private TicketNoteEditor $noteEditor,
         private TicketLinks $links,
+        private FileUploads $uploads,
         private ClaudeTextCleaner $cleaner,
         private TicketNoteRepository $noteRepository,
         private EntityManagerInterface $entityManager,
@@ -52,22 +55,31 @@ final readonly class ClaudeNotes
     }
 
     /**
+     * @param list<int> $files ids of uploads for this ticket
+     *
      * @return int the id of the message in Odoo
      *
      * @throws ApiProblemException if the note was not posted, or it is not known whether it was
      * @throws OdooException
      */
-    public function post(TicketEntry $entry, string $text): int
+    public function post(TicketEntry $entry, string $text, array $files = []): int
     {
         $this->configuration->requireWriting();
         $this->checkText($text);
         $user = $entry->getUser();
         $ticket = $entry->getTicket();
         $hash = hash('sha256', trim($text));
-        $note = $this->find($entry, $hash);
+        $files = array_values(array_unique($files));
+        sort($files);
+
+        if (\count($files) > TicketFiles::MAX_FILES) {
+            throw new ApiProblemException(Response::HTTP_UNPROCESSABLE_ENTITY, 'too_many_files', \sprintf('A note can have %d files at most.', TicketFiles::MAX_FILES));
+        }
+
+        $note = $this->find($entry, $hash, $files);
 
         if (!$note instanceof TicketNote) {
-            $note = $this->findOrCreate($entry, $hash, $this->links->restore($user, $ticket, $text));
+            $note = $this->findOrCreate($entry, $hash, $this->links->restore($user, $ticket, $text), $files);
         }
 
         try {
@@ -130,15 +142,17 @@ final readonly class ClaudeNotes
 
     /**
      * Two calls at once would both find no note. So the second one waits for the first here.
+     *
+     * @param list<int> $files
      */
-    private function findOrCreate(TicketEntry $entry, string $hash, string $text): TicketNote
+    private function findOrCreate(TicketEntry $entry, string $hash, string $text, array $files): TicketNote
     {
         $ticket = $entry->getTicket();
-        $result = $this->entityManager->wrapInTransaction(function () use ($entry, $ticket, $hash, $text): TicketNote|ApiProblemException {
+        $result = $this->entityManager->wrapInTransaction(function () use ($entry, $ticket, $hash, $text, $files): TicketNote|ApiProblemException {
             $this->entityManager->lock($entry, LockMode::PESSIMISTIC_WRITE);
 
             try {
-                $note = $this->find($entry, $hash);
+                $note = $this->find($entry, $hash, $files);
             } catch (ApiProblemException $exception) {
                 // Thrown here it would close the entity manager.
                 return $exception;
@@ -146,7 +160,14 @@ final readonly class ClaudeNotes
 
             if (!$note instanceof TicketNote) {
                 $note = $this->notes->get($entry->getUser(), $this->notes->create($entry->getUser(), $ticket->getType(), $ticket->getOdooId(), $text));
-                $note->markAsWrittenByClaude($hash);
+                $note->markAsWrittenByClaude($hash, $files);
+                $problem = $this->uploads->moveToNote($entry->getUser(), $note, $files);
+
+                if ($problem instanceof ApiProblemException) {
+                    $this->entityManager->remove($note);
+
+                    return $problem;
+                }
             }
 
             return $note;
@@ -156,16 +177,18 @@ final readonly class ClaudeNotes
     }
 
     /**
-     * @throws ApiProblemException if it is not known whether a note with another text arrived, it could be this one reworded
+     * @param list<int> $files
+     *
+     * @throws ApiProblemException if the note has other files, or it is not known whether a note with another text arrived, it could be this one reworded
      */
-    private function find(TicketEntry $entry, string $hash): ?TicketNote
+    private function find(TicketEntry $entry, string $hash, array $files): ?TicketNote
     {
         $now = $this->clock->now();
         $notes = $this->noteRepository->findOfClaude($entry->getUser(), $entry->getTicket(), $now->modify(self::REPEATABLE));
 
         foreach ($notes as $note) {
-            if ($note->getClaudeTextHash() === $hash) {
-                return $note;
+            if ($note->getAssistantTextHash() === $hash) {
+                return $note->getAssistantFiles() === $files ? $note : throw new ApiProblemException(Response::HTTP_CONFLICT, 'files_differ', 'You have already written a note with this text, but with other files.');
             }
         }
 
@@ -184,7 +207,7 @@ final readonly class ClaudeNotes
     private function discardUnsent(User $user, TicketNote $note): void
     {
         try {
-            $this->notes->discard($user, (int) $note->getId());
+            $this->notes->discard($user, (int) $note->getId(), keepsFiles: true);
         } catch (ApiProblemException) {
             // It may be in Odoo.
         }

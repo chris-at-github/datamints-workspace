@@ -107,7 +107,7 @@ final class TicketCreationTest extends ApiTestCase
     {
         $id = $this->createDraft(['title' => 'Something'], $changes);
 
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
 
         $this->assertProblem(422, $code);
         $this->assertNothingCreated($id);
@@ -130,7 +130,7 @@ final class TicketCreationTest extends ApiTestCase
 
         foreach ([self::HELPDESK, self::PROJECT] as $target) {
             $id = $this->createDraft(['title' => 'Something'], ['target' => $target]);
-            $this->send('POST', $this->path($id).'/ticket');
+            $this->sendToDraft('POST', $this->path($id), '/ticket');
 
             $this->assertProblem(422, 'stage_sends_mail');
             $this->assertNothingCreated($id);
@@ -142,7 +142,7 @@ final class TicketCreationTest extends ApiTestCase
         $this->odoo->errors['/json/2/helpdesk.ticket/create'] = [403, '{"message":"You may not create tickets."}'];
         $id = $this->createDraft(['title' => 'Something'], ['target' => self::HELPDESK]);
 
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
 
         $this->assertProblem(422, 'ticket_rejected');
         self::assertSame('You may not create tickets.', $this->json()['detail']);
@@ -163,7 +163,7 @@ final class TicketCreationTest extends ApiTestCase
         $id = $this->createDraft(['title' => 'Something'], ['target' => self::HELPDESK]);
         $this->setState($id, 'creating', '2026-12-29 11:59:30');
 
-        foreach ([['POST', '/ticket', null], ['PATCH', '', ['title' => 'Changed']], ['DELETE', '', null]] as [$method, $path, $data]) {
+        foreach ([['POST', '/ticket', ['version' => 2]], ['PATCH', '', ['version' => 2, 'title' => 'Changed']], ['DELETE', '', null]] as [$method, $path, $data]) {
             $this->send($method, $this->path($id).$path, $data);
             $this->assertProblem(409, 'draft_locked');
         }
@@ -194,7 +194,7 @@ final class TicketCreationTest extends ApiTestCase
             }
         };
 
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
 
         $this->assertProblem(409, 'draft_locked');
         self::assertSame(0, $this->countCreateCalls());
@@ -211,7 +211,7 @@ final class TicketCreationTest extends ApiTestCase
             }
         };
 
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
 
         self::assertStringStartsWith('2026-12-29T12:01:50', $this->get($this->path($id))['reopenableAt']);
     }
@@ -226,9 +226,9 @@ final class TicketCreationTest extends ApiTestCase
 
         $draft = $this->get($this->path($id));
         self::assertSame('unclear', $draft['state']);
-        $this->send('PATCH', $this->path($id), ['title' => 'Changed']);
+        $this->sendToDraft('PATCH', $this->path($id), '', ['title' => 'Changed']);
         $this->assertProblem(409, 'draft_locked');
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
         $this->assertProblem(409, 'draft_locked');
         self::assertSame(1, $this->countCreateCalls());
     }
@@ -294,7 +294,7 @@ final class TicketCreationTest extends ApiTestCase
         $id = $this->createDraft(['title' => 'Something'], ['target' => self::HELPDESK]);
         $this->odoo->errors['/json/2/helpdesk.ticket/search_read'] = [500, '{"message":"Broken"}'];
 
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
 
         $this->assertProblem(502, 'ticket_not_read');
         self::assertSame('created', $this->get('/api/tickets')['drafts'][0]['state']);
@@ -314,7 +314,7 @@ final class TicketCreationTest extends ApiTestCase
         $this->send('POST', '/api/ticket-drafts', $data);
         self::assertResponseStatusCodeSame(201);
         $id = $this->json()['id'];
-        $this->send('PATCH', $this->path($id), $changes);
+        $this->sendToDraft('PATCH', $this->path($id), '', $changes);
         self::assertResponseIsSuccessful();
 
         return $id;
@@ -332,7 +332,7 @@ final class TicketCreationTest extends ApiTestCase
      */
     private function createTicket(int $draftId): array
     {
-        $this->send('POST', $this->path($draftId).'/ticket');
+        $this->sendToDraft('POST', $this->path($draftId), '/ticket');
         self::assertResponseIsSuccessful();
 
         return $this->json();
@@ -351,7 +351,7 @@ final class TicketCreationTest extends ApiTestCase
             $this->odoo->errors['/json/2/helpdesk.ticket/create'] = $error;
         }
 
-        $this->send('POST', $this->path($id).'/ticket');
+        $this->sendToDraft('POST', $this->path($id), '/ticket');
         $this->assertProblem(502, 'creation_unclear');
         $this->odoo->losesCreateAnswer = false;
 

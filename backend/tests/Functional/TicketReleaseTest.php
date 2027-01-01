@@ -142,9 +142,9 @@ final class TicketReleaseTest extends ApiTestCase
             $draft = $this->json();
             self::assertTrue($draft['releaseTicket']);
 
-            $this->send('PATCH', '/api/ticket-drafts/'.$draft['id'], ['target' => ['type' => 'helpdesk', 'id' => 5], 'releaseTicket' => $released]);
+            $this->sendToDraft('PATCH', '/api/ticket-drafts/'.$draft['id'], '', ['target' => ['type' => 'helpdesk', 'id' => 5], 'releaseTicket' => $released]);
             self::assertSame($released, $this->json()['releaseTicket']);
-            $this->send('POST', '/api/ticket-drafts/'.$draft['id'].'/ticket');
+            $this->sendToDraft('POST', '/api/ticket-drafts/'.$draft['id'], '/ticket');
             self::assertResponseIsSuccessful();
         }
 
@@ -155,9 +155,9 @@ final class TicketReleaseTest extends ApiTestCase
     {
         $this->send('POST', '/api/ticket-drafts', ['title' => 'Something']);
         $draft = '/api/ticket-drafts/'.$this->json()['id'];
-        $this->send('PATCH', $draft, ['target' => ['type' => 'helpdesk', 'id' => 5]]);
+        $this->sendToDraft('PATCH', $draft, '', ['target' => ['type' => 'helpdesk', 'id' => 5]]);
         $this->odoo->losesCreateAnswer = true;
-        $this->send('POST', $draft.'/ticket');
+        $this->sendToDraft('POST', $draft, '/ticket');
         $this->odoo->losesCreateAnswer = false;
         self::assertSame([], $this->getReleased());
 

@@ -16,6 +16,7 @@ import { Ticket } from "@/components/Ticket/Ticket";
 import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import { ticketTypeAbbreviation } from "@/components/TicketBadge/TicketBadge";
 import { useToast } from "@/components/Toast/Toast";
+import { loadClaudeCalls } from "@/lib/claude";
 import { createDraft, getDraftPath } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import { loadRevisions } from "@/lib/ticket-texts";
@@ -211,7 +212,7 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
         onTransfer={conversation.reload}
       />
       <TicketCommunication ticket={ticket} conversation={conversation} canChange={canChange} />
-      <ClaudeActivity ticket={ticket} />
+      <ClaudeActivity load={() => loadClaudeCalls(ticket)} />
       {isEditing && (
         <EditTicketDialog
           ticket={ticket}

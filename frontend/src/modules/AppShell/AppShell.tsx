@@ -4,7 +4,7 @@ import { Icon } from "@/components/Icon/Icon";
 import { NavigationGroup, NavigationLink } from "@/components/Navigation/Navigation";
 import { mergeClassName } from "@/lib/class-names";
 import type { Profile } from "@/lib/session";
-import { useReleaseRequests } from "@/lib/use-release-requests";
+import { useNotifications } from "@/lib/use-notifications";
 import { UserMenu } from "@/modules/UserMenu/UserMenu";
 import styles from "./AppShell.module.css";
 
@@ -17,7 +17,7 @@ export type AppShellProps = {
 // The frame of every page: brand and navigation in the sidebar, the page in <main>.
 // Carries the global .page class (stacking context for popups in portals).
 export function AppShell({ profile, children }: AppShellProps) {
-  const { requests } = useReleaseRequests();
+  const { requests } = useNotifications();
 
   return (
     <div className={mergeClassName("page", styles.app)}>

@@ -70,7 +70,7 @@ final readonly class ClaudeTicketChanges
             throw $this->createException('text_not_empty', 'The field already has a text. Name the passages that change.');
         }
 
-        $changed = $text ?? $this->replacePassages($shown, $passages);
+        $changed = $text ?? TextPassages::replace($shown, $passages);
         $changed = $field->isHtml()
             ? $this->links->restore($user, $ticket, $changed, $current->text)
             : trim((string) preg_replace('~\s+~u', ' ', $changed));
@@ -109,47 +109,6 @@ final readonly class ClaudeTicketChanges
         ));
     }
 
-    /**
-     * All passages are searched in the text Claude has read, so their order does not matter.
-     *
-     * @param list<TicketPassage> $passages
-     */
-    private function replacePassages(string $text, array $passages): string
-    {
-        $places = [];
-
-        foreach ($passages as $passage) {
-            $count = '' === $passage->old ? 0 : substr_count($text, $passage->old);
-            $start = '' === $passage->old ? false : strpos($text, $passage->old);
-
-            if (false === $start) {
-                throw $this->createException('passage_not_found', \sprintf('The text does not contain "%s".', $passage->old));
-            }
-
-            // Also finds a second place that overlaps with the first one.
-            if ($count > 1 || false !== strpos($text, $passage->old, $start + 1)) {
-                throw $this->createException('passage_ambiguous', \sprintf('The text contains "%s" more than once.', $passage->old));
-            }
-
-            $places[$start] = isset($places[$start]) ? throw $this->createOverlapException() : $passage;
-        }
-
-        ksort($places);
-        $result = '';
-        $end = 0;
-
-        foreach ($places as $start => $passage) {
-            if ($start < $end) {
-                throw $this->createOverlapException();
-            }
-
-            $result .= substr($text, $end, $start - $end).$passage->new;
-            $end = $start + \strlen($passage->old);
-        }
-
-        return $result.substr($text, $end);
-    }
-
     private function checkLength(TicketField $field, string $text): void
     {
         if (TicketField::Title === $field && '' === $text) {
@@ -159,11 +118,6 @@ final readonly class ClaudeTicketChanges
         if (mb_strlen($text) > ($field->isHtml() ? TicketDraftRequest::MAX_TEXT_LENGTH : TicketDraftRequest::MAX_TITLE_LENGTH)) {
             throw $this->createException('text_too_long', 'The text is too long.');
         }
-    }
-
-    private function createOverlapException(): ApiProblemException
-    {
-        return $this->createException('passages_overlap', 'Two passages overlap. Join them.');
     }
 
     private function createException(string $code, string $message): ApiProblemException

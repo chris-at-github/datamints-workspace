@@ -7,6 +7,7 @@ namespace App\Service\Mcp;
 use App\Dto\Ticket\McpCallDetails;
 use App\Entity\McpCall;
 use App\Entity\Ticket;
+use App\Entity\TicketDraft;
 use App\Entity\User;
 use App\Enum\TicketType;
 use App\Repository\McpCallRepository;
@@ -50,5 +51,15 @@ final readonly class McpCallLog
         $number = $ticket instanceof Ticket ? $ticket->getNumber() : (TicketType::Project === $type ? (string) $odooId : '');
 
         return array_map(McpCallDetails::fromCall(...), $this->callRepository->findOfTicket($user, $type, $odooId, $number, self::LIMIT));
+    }
+
+    /**
+     * @return list<McpCallDetails> the latest first
+     */
+    public function getOfDraft(TicketDraft $draft): array
+    {
+        $this->callRepository->deleteExpired($this->clock->now());
+
+        return array_map(McpCallDetails::fromCall(...), $this->callRepository->findOfDraft($draft, self::LIMIT));
     }
 }

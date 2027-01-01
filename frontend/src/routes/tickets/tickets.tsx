@@ -1,11 +1,12 @@
 import { ArchiveIcon, PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useRevalidator } from "react-router";
 import { Button } from "@/components/Button";
 import { Dialog } from "@/components/Dialog";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { defer } from "@/lib/defer";
 import { getTicketPath, loadTicketList } from "@/lib/tickets";
+import { useNotifications } from "@/lib/use-notifications";
 import { NotificationNotice } from "@/modules/NotificationNotice/NotificationNotice";
 import { ReleaseRequests } from "@/modules/ReleaseRequests/ReleaseRequests";
 import { NewDraftDialog } from "@/modules/TicketDraft/NewDraftDialog";
@@ -21,6 +22,16 @@ export default function Tickets({ loaderData: { list } }: Route.ComponentProps) 
   const navigate = useNavigate();
   const { revalidate } = useRevalidator();
   const [isFinderOpen, setIsFinderOpen] = useState(false);
+  const { newDraftCount } = useNotifications();
+  const listedDraftCountRef = useRef(newDraftCount);
+
+  // Only drafts that arrive while the list is open, it was just loaded otherwise.
+  useEffect(() => {
+    if (newDraftCount !== listedDraftCountRef.current) {
+      listedDraftCountRef.current = newDraftCount;
+      void revalidate();
+    }
+  }, [newDraftCount, revalidate]);
 
   return (
     <>

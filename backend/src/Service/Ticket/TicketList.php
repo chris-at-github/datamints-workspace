@@ -21,6 +21,7 @@ use App\Repository\TicketFileRepository;
 use App\Repository\TicketNoteRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooConfiguration;
+use App\Service\Ticket\File\FileUploads;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
@@ -37,6 +38,7 @@ final readonly class TicketList
         private OdooTicketReader $ticketReader,
         private TicketStore $ticketStore,
         private TicketArchiver $archiver,
+        private FileUploads $uploads,
         private TicketReleases $releases,
         private TicketEntryRepository $entryRepository,
         private TicketDraftRepository $draftRepository,
@@ -54,6 +56,7 @@ final readonly class TicketList
     public function getView(User $user, bool $archived): TicketListView
     {
         $this->archiver->archiveInactive($user);
+        $this->uploads->deleteExpired();
         $entries = $this->entryRepository->findOfUser($user, $archived);
         $tickets = array_map(static fn (TicketEntry $entry): Ticket => $entry->getTicket(), $entries);
         $refreshError = null;

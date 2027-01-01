@@ -15,7 +15,7 @@ export type UnpostedNote = {
   state: UnpostedNoteState;
   createdAt: string;
   files: WaitingFile[];
-  byClaude: boolean;
+  byAssistant: boolean;
 };
 
 export type NoteSuggestion = {

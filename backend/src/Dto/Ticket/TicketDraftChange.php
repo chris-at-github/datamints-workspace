@@ -23,6 +23,25 @@ final readonly class TicketDraftChange
         #[Assert\Valid]
         public ?TicketDraftTarget $target = null,
         public ?bool $archived = null,
+        // Of the draft that was read.
+        public ?int $version = null,
     ) {
+    }
+
+    #[Assert\IsTrue(message: 'The version of the draft is missing.')]
+    public function isVersionGiven(): bool
+    {
+        return null !== $this->version || $this->isOnlyArchiving();
+    }
+
+    /**
+     * Loses no text, so it does not matter which version was read.
+     */
+    private function isOnlyArchiving(): bool
+    {
+        return [] === array_filter(
+            [$this->title, $this->description, $this->internalDescription, $this->includeRawText, $this->releaseTicket, $this->target],
+            static fn (mixed $value): bool => null !== $value,
+        );
     }
 }

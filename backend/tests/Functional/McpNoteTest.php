@@ -34,7 +34,7 @@ final class McpNoteTest extends ApiTestCase
         self::assertSame($message['id'], $answer['structuredContent']['message']);
         self::assertSame('<p>Checked the <strong>log</strong></p>', $message['html']);
         self::assertTrue($message['internal']);
-        self::assertTrue($message['byClaude']);
+        self::assertTrue($message['byAssistant']);
         self::assertSame(['post_note', 'ok', []], $this->getLastCall());
     }
 
@@ -44,7 +44,7 @@ final class McpNoteTest extends ApiTestCase
 
         $this->signIn('ben');
 
-        self::assertFalse($this->get(self::TASK.'/conversation')['messages'][0]['byClaude']);
+        self::assertFalse($this->get(self::TASK.'/conversation')['messages'][0]['byAssistant']);
     }
 
     public function testSameTextIsTheSameNoteForAnHour(): void
@@ -65,7 +65,7 @@ final class McpNoteTest extends ApiTestCase
         $this->odoo->losesNoteAnswer = true;
         $this->assertToolError('Send exactly the same text again', $this->post('Checked'));
         self::assertSame(['post_note', 'note_unclear', []], $this->getLastCall());
-        self::assertSame([['unclear', true]], array_map(static fn (array $note): array => [$note['state'], $note['byClaude']], $this->get(self::TASK.'/notes')));
+        self::assertSame([['unclear', true]], array_map(static fn (array $note): array => [$note['state'], $note['byAssistant']], $this->get(self::TASK.'/notes')));
         $this->odoo->losesNoteAnswer = false;
 
         // Reworded it would be a duplicate.

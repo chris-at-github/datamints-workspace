@@ -29,8 +29,9 @@ const draft: TicketDraft = {
   ticket: null,
   files: [],
   aiFeedback: "",
-  canUndoAi: false,
-  byClaude: false,
+  undoable: null,
+  byAssistant: false,
+  version: 1,
 };
 
 const ticket: TicketDetails = {
@@ -57,6 +58,7 @@ let api: ReturnType<typeof createFakeApi>;
 beforeEach(() => {
   api = createFakeApi();
   api.answer("GET /ticket-drafts/3", draft);
+  api.answer("GET /ticket-drafts/3/mcp-calls", []);
   api.answer("POST /ticket-drafts/3/files", waiting, 201);
   api.answer("POST /ticket-drafts/3/ticket", { type: "helpdesk", id: 103, warnings: [] });
   api.answer("DELETE /ticket-files/7", undefined, 204);

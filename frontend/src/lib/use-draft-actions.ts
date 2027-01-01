@@ -1,14 +1,14 @@
-import { changeDraft, deleteDraft } from "./ticket-drafts";
+import { deleteDraft, setDraftArchived } from "./ticket-drafts";
 import { useListChange } from "./use-list-change";
 
 // Changes the drafts in the own list.
 export function useDraftActions() {
   const { isPending, run } = useListChange();
 
-  const restore = (id: number) => run(() => changeDraft(id, { archived: false }), { title: "Restored" });
+  const restore = (id: number) => run(() => setDraftArchived(id, false), { title: "Restored" });
 
   const archive = (id: number) =>
-    run(() => changeDraft(id, { archived: true }), {
+    run(() => setDraftArchived(id, true), {
       title: "Archived",
       action: { children: "Undo", onClick: () => void restore(id) },
     });

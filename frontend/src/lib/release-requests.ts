@@ -11,8 +11,6 @@ export type ReleaseRequest = {
   tickets: TicketReference[];
 };
 
-export const loadReleaseRequests = () => apiRequest<ReleaseRequest[]>("/release-requests");
-
 // Also adds the ticket to the own list.
 export const releaseRequestedTicket = (requestId: number, { type, id }: TicketKey) =>
   apiRequest<void>(`/release-requests/${requestId}/release`, { method: "POST", body: { type, id } });

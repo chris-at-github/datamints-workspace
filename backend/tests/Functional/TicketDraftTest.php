@@ -19,7 +19,7 @@ final class TicketDraftTest extends ApiTestCase
         self::assertSame("Kim called.\n* again", $draft['description']);
         self::assertFalse($draft['includeRawText']);
 
-        $this->send('PATCH', '/api/ticket-drafts/'.$draft['id'], ['description' => 'Better text', 'rawText' => 'Changed']);
+        $this->sendToDraft('PATCH', '/api/ticket-drafts/'.$draft['id'], '', ['description' => 'Better text', 'rawText' => 'Changed']);
         self::assertResponseIsSuccessful();
         $changed = $this->get('/api/ticket-drafts/'.$draft['id']);
 
@@ -44,13 +44,13 @@ final class TicketDraftTest extends ApiTestCase
         $this->signIn('anna');
         $id = $this->create(['title' => 'New shop'])['id'];
 
-        $this->send('PATCH', '/api/ticket-drafts/'.$id, ['target' => ['type' => 'project', 'id' => 40]]);
+        $this->sendToDraft('PATCH', '/api/ticket-drafts/'.$id, '', ['target' => ['type' => 'project', 'id' => 40]]);
 
         self::assertResponseIsSuccessful();
         self::assertSame(['type' => 'project', 'id' => 40, 'name' => 'Shop Relaunch', 'customer' => 'Kiwi GmbH'], $this->json()['target']);
         self::assertSame(['Shop Relaunch'], array_column($this->get('/api/ticket-finder/groups/project')['recent'], 'name'));
 
-        $this->send('PATCH', '/api/ticket-drafts/'.$id, ['target' => ['type' => 'helpdesk', 'id' => 999]]);
+        $this->sendToDraft('PATCH', '/api/ticket-drafts/'.$id, '', ['target' => ['type' => 'helpdesk', 'id' => 999]]);
         $this->assertProblem(404, 'group_not_found');
     }
 
@@ -62,7 +62,7 @@ final class TicketDraftTest extends ApiTestCase
         self::getContainer()->get(Connection::class)->executeStatement("UPDATE ticket_draft SET last_activity_at = '2026-12-01 10:00:00'");
         self::getContainer()->get('doctrine')->getManager()->clear();
         $this->send('PUT', '/api/tickets/project/7001/entry');
-        $this->send('PATCH', '/api/ticket-drafts/'.$first, ['title' => 'First again']);
+        $this->sendToDraft('PATCH', '/api/ticket-drafts/'.$first, '', ['title' => 'First again']);
         $this->odoo->reachable = false;
 
         $list = $this->get('/api/tickets');
@@ -93,6 +93,63 @@ final class TicketDraftTest extends ApiTestCase
         $this->assertProblem(404, 'draft_not_found');
     }
 
+    public function testOutdatedVersionIsRefused(): void
+    {
+        $this->signIn('anna');
+        $draft = $this->create(['title' => 'Idea', 'rawText' => 'Text']);
+        $path = '/api/ticket-drafts/'.$draft['id'];
+        self::assertSame(1, $draft['version']);
+
+        $this->send('PATCH', $path, ['version' => 1, 'description' => 'By Claude']);
+        self::assertSame(2, $this->json()['version']);
+
+        $refused = [
+            ['PATCH', '', ['version' => 1, 'title' => 'Mine']],
+            ['PATCH', '', ['version' => 1, 'releaseTicket' => false]],
+            ['PATCH', '', ['version' => 1, 'target' => ['type' => 'project', 'id' => 40]]],
+            ['PATCH', '', ['version' => 1, 'archived' => true]],
+            ['POST', '/preparation', ['version' => 1]],
+            ['DELETE', '/preparation?version=1', null],
+            ['POST', '/ticket', ['version' => 1]],
+        ];
+
+        foreach ($refused as [$method, $suffix, $data]) {
+            $this->send($method, $path.$suffix, $data);
+            $this->assertProblem(409, 'draft_outdated');
+        }
+
+        $current = $this->get($path);
+        self::assertSame([2, 'Idea', 'By Claude', null, false], [$current['version'], $current['title'], $current['description'], $current['target'], $current['archived']]);
+        self::assertSame([], $this->ai->inputs);
+    }
+
+    public function testRepeatedChangeAndArchivingNeedNoCurrentVersion(): void
+    {
+        $this->signIn('anna');
+        $path = '/api/ticket-drafts/'.$this->create(['title' => 'Idea'])['id'];
+        $this->send('PATCH', $path, ['version' => 1, 'title' => 'Better']);
+
+        // The browser lost the answer.
+        $this->send('PATCH', $path, ['version' => 1, 'title' => 'Better']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $this->json()['version']);
+
+        $this->send('PATCH', $path, ['archived' => true]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $this->json()['version']);
+    }
+
+    public function testChangeNeedsAVersion(): void
+    {
+        $this->signIn('anna');
+        $path = '/api/ticket-drafts/'.$this->create(['title' => 'Idea'])['id'];
+
+        foreach ([['PATCH', '', ['title' => 'Mine']], ['POST', '/preparation', ['instruction' => '']], ['POST', '/ticket', []]] as [$method, $suffix, $data]) {
+            $this->send($method, $path.$suffix, $data);
+            self::assertResponseStatusCodeSame(422);
+        }
+    }
+
     #[DataProvider('provideRequestsForOneDraft')]
     public function testDraftOfAnotherUserIsUnknown(string $method): void
     {
@@ -100,7 +157,7 @@ final class TicketDraftTest extends ApiTestCase
         $id = $this->create(['title' => 'Private'])['id'];
         $this->signIn('ben');
 
-        $this->send($method, '/api/ticket-drafts/'.$id, 'PATCH' === $method ? ['title' => 'Taken'] : null);
+        $this->send($method, '/api/ticket-drafts/'.$id, 'PATCH' === $method ? ['title' => 'Taken', 'version' => 1] : null);
 
         $this->assertProblem(404, 'draft_not_found');
         self::assertSame([], $this->get('/api/tickets')['drafts']);
@@ -128,7 +185,7 @@ final class TicketDraftTest extends ApiTestCase
         self::assertSame('project', $listed['type']);
         self::assertSame('Shop Relaunch', $listed['group']);
 
-        $this->send('PATCH', '/api/ticket-drafts/'.$draft['id'], ['target' => ['type' => 'project', 'id' => 40]]);
+        $this->sendToDraft('PATCH', '/api/ticket-drafts/'.$draft['id'], '', ['target' => ['type' => 'project', 'id' => 40]]);
         $this->assertProblem(422, 'subtask_target');
     }
 

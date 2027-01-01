@@ -19,10 +19,10 @@ final class PromptReaderTest extends TestCase
 
     public function testClaudeAndTheAiFollowTheSameRules(): void
     {
-        foreach (['ticket-note' => 'note', 'ticket-edit' => 'change'] as $prompt => $rules) {
+        foreach ([['ticket-note', 'note', 'Widerspruch'], ['ticket-edit', 'change', 'Widerspruch'], ['ticket-draft', 'draft', 'Antwort']] as [$prompt, $rules, $next]) {
             $text = trim($this->reader->read('rules/'.$rules));
 
-            self::assertStringContainsString("\n\n".$text."\n\n## Widerspruch", $this->reader->read($prompt));
+            self::assertStringContainsString("\n\n".$text."\n\n## ".$next, $this->reader->read($prompt));
             self::assertStringEndsWith("\n\n".$text, trim($this->reader->read('claude/'.$rules)));
         }
     }

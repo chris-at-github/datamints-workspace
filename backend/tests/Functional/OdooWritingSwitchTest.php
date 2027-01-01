@@ -38,7 +38,7 @@ final class OdooWritingSwitchTest extends ApiTestCase
         $this->odoo->requestedPaths = [];
 
         foreach ([
-            ['POST', $draft.'/ticket', null],
+            ['POST', $draft.'/ticket', ['version' => 1]],
             ['PUT', $draft.'/ticket', ['id' => 7001]],
             ['PATCH', self::TASK.'/texts', ['title' => ['text' => 'New', 'hash' => 'any']]],
             ['POST', self::TASK.'/revisions/1/restoration', ['title' => 'any']],
@@ -57,6 +57,15 @@ final class OdooWritingSwitchTest extends ApiTestCase
         self::assertSame($before, [$this->get($draft), $this->get(self::TASK.'/notes'), $this->get(self::TASK.'/files')]);
     }
 
+    public function testDraftsOfClaudeStayInTheWorkspaceAndArePossible(): void
+    {
+        $token = $this->createToken();
+        $draft = $this->callTool($token, 'create_draft', ['title' => 'Login'])['structuredContent'];
+        $this->callTool($token, 'change_draft', ['draft' => $draft['draft'], 'version' => $draft['version'], 'title' => 'Login fails']);
+
+        self::assertSame('Login fails', $this->get('/api/ticket-drafts/'.$draft['draft'])['title']);
+    }
+
     public function testRefusesTheToolsOfClaude(): void
     {
         $token = $this->createToken();
@@ -68,6 +77,7 @@ final class OdooWritingSwitchTest extends ApiTestCase
             ['change_note', ['number' => '7001', 'message' => 501, 'version' => 'any', 'text' => 'Text']],
             ['change_ticket', ['number' => '7001', 'field' => 'title', 'version' => 'any', 'text' => 'New']],
             ['restore_ticket', ['number' => '7001', 'revision' => 1]],
+            ['prepare_upload', ['number' => '7001']],
             ['create_subtask', ['parent' => '7001', 'title' => 'Part']],
         ] as [$tool, $arguments]) {
             $this->assertToolError('Writing to Odoo is switched off.', $this->callTool($token, $tool, $arguments));

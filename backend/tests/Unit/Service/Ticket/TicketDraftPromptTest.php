@@ -8,6 +8,7 @@ use App\Dto\Ticket\TicketDraftChange;
 use App\Entity\TicketDraft;
 use App\Entity\User;
 use App\Exception\Ai\AiAnswerException;
+use App\Service\Ticket\PromptReader;
 use App\Service\Ticket\TicketDraftPrompt;
 use App\Service\Ticket\TicketTextFormat;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,7 +22,7 @@ final class TicketDraftPromptTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->prompt = new TicketDraftPrompt(\dirname(__DIR__, 4).'/prompts/ticket-draft.md');
+        $this->prompt = new TicketDraftPrompt(new PromptReader(\dirname(__DIR__, 4).'/prompts'));
     }
 
     public function testInstructionsNameEveryPartOfTheInputAndTheAnswer(): void

@@ -30,13 +30,13 @@ final class TicketPreparationTest extends ApiTestCase
     {
         $path = $this->create(['rawText' => 'Kim called.']);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
 
         self::assertResponseIsSuccessful();
         $draft = $this->json();
         self::assertSame(['Prepared title', "## Ziel\nPrepared description", 'Prepared internal description', 'The deadline is missing.'], $this->getTexts($draft));
         self::assertSame('Kim called.', $draft['rawText']);
-        self::assertTrue($draft['canUndoAi']);
+        self::assertSame('ai', $draft['undoable']);
         self::assertStringContainsString('Kim called.', $this->ai->inputs[0]);
         self::assertSame($draft, $this->get($path));
     }
@@ -47,7 +47,7 @@ final class TicketPreparationTest extends ApiTestCase
         $offset = is_file($file) ? (int) filesize($file) : 0;
         $path = $this->create(['rawText' => 'Kim called.']);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
 
         clearstatcache();
         $log = (string) file_get_contents($file, offset: $offset);
@@ -60,10 +60,10 @@ final class TicketPreparationTest extends ApiTestCase
     {
         $path = $this->create(['title' => 'My title', 'rawText' => 'Kim called.']);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => ' ']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => ' ']);
         self::assertSame('My title', $this->json()['title']);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => 'Better title']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => 'Better title']);
         self::assertSame('Prepared title', $this->json()['title']);
         self::assertStringContainsString("<zusatzanweisung>\nBetter title\n", $this->ai->inputs[1]);
     }
@@ -72,16 +72,16 @@ final class TicketPreparationTest extends ApiTestCase
     {
         $path = $this->create(['title' => 'Only a title']);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
         $this->assertProblem(422, 'nothing_to_prepare');
         self::assertSame([], $this->ai->inputs);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => 'Describe a login page']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => 'Describe a login page']);
         self::assertResponseIsSuccessful();
 
         $other = $this->create(['title' => 'With a description']);
-        $this->send('PATCH', $other, ['description' => 'A login page']);
-        $this->send('POST', $other.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('PATCH', $other, '', ['description' => 'A login page']);
+        $this->sendToDraft('POST', $other, '/preparation', ['instruction' => '']);
         self::assertResponseIsSuccessful();
         self::assertStringContainsString("<beschreibung>\nA login page\n", $this->ai->inputs[1]);
     }
@@ -91,7 +91,7 @@ final class TicketPreparationTest extends ApiTestCase
         $this->send('PUT', '/api/tickets/project/7001/entry');
         $path = $this->create(['parentId' => 7001]);
 
-        $this->send('POST', $path.'/preparation', ['instruction' => 'Payment by invoice']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => 'Payment by invoice']);
 
         self::assertResponseIsSuccessful();
         self::assertStringContainsString("<hauptaufgabe>\nBuild the checkout\n", $this->ai->inputs[0]);
@@ -100,33 +100,33 @@ final class TicketPreparationTest extends ApiTestCase
     public function testUndoRestoresTheTextsBeforeTheLastRun(): void
     {
         $path = $this->create(['rawText' => 'Kim called.']);
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
         $first = $this->getTexts($this->json());
         $this->ai->answer = ['title' => 'Second', 'description' => 'Second', 'internalDescription' => '', 'feedback' => ''];
-        $this->send('POST', $path.'/preparation', ['instruction' => 'Again']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => 'Again']);
 
-        $this->send('DELETE', $path.'/preparation');
+        $this->sendToDraft('DELETE', $path, '/preparation');
 
         self::assertResponseIsSuccessful();
         self::assertSame($first, $this->getTexts($this->json()));
-        self::assertFalse($this->json()['canUndoAi']);
+        self::assertNull($this->json()['undoable']);
 
-        $this->send('DELETE', $path.'/preparation');
+        $this->sendToDraft('DELETE', $path, '/preparation');
         $this->assertProblem(409, 'nothing_to_undo');
     }
 
     public function testUndoAfterAManualChangeNeedsAConfirmation(): void
     {
         $path = $this->create(['rawText' => 'Kim called.']);
-        $this->send('PATCH', $path, ['description' => 'Before the AI']);
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
-        $this->send('PATCH', $path, ['title' => 'By hand']);
+        $this->sendToDraft('PATCH', $path, '', ['description' => 'Before the AI']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
+        $this->sendToDraft('PATCH', $path, '', ['title' => 'By hand']);
 
-        $this->send('DELETE', $path.'/preparation');
+        $this->sendToDraft('DELETE', $path, '/preparation');
         $this->assertProblem(409, 'changed_since_ai');
         self::assertSame('By hand', $this->get($path)['title']);
 
-        $this->send('DELETE', $path.'/preparation?discardChanges=1');
+        $this->sendToDraft('DELETE', $path, '/preparation?discardChanges=1');
         self::assertResponseIsSuccessful();
         self::assertSame(['', 'Before the AI', '', ''], $this->getTexts($this->json()));
     }
@@ -134,11 +134,11 @@ final class TicketPreparationTest extends ApiTestCase
     public function testUndoNeedsNoConfirmationIfNoTextWasChanged(): void
     {
         $path = $this->create(['rawText' => 'Kim called.']);
-        $this->send('PATCH', $path, ['description' => 'Before the AI']);
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
-        $this->send('PATCH', $path, ['title' => 'Prepared title', 'includeRawText' => true]);
+        $this->sendToDraft('PATCH', $path, '', ['description' => 'Before the AI']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
+        $this->sendToDraft('PATCH', $path, '', ['title' => 'Prepared title', 'includeRawText' => true]);
 
-        $this->send('DELETE', $path.'/preparation');
+        $this->sendToDraft('DELETE', $path, '/preparation');
 
         self::assertResponseIsSuccessful();
         self::assertSame('Before the AI', $this->json()['description']);
@@ -150,11 +150,11 @@ final class TicketPreparationTest extends ApiTestCase
         $path = $this->create(['rawText' => 'Kim called.']);
         $this->ai->meanwhile = fn () => $this->execute("UPDATE ticket_draft SET title = 'Second tab'");
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
 
         $this->assertProblem(409, 'draft_changed');
         self::assertSame(['Second tab', 'Kim called.', '', ''], $this->getTexts($this->get($path)));
-        self::assertFalse($this->json()['canUndoAi']);
+        self::assertNull($this->json()['undoable']);
     }
 
     public function testAnswerIsDiscardedIfTheTicketIsCreatedMeanwhile(): void
@@ -162,12 +162,12 @@ final class TicketPreparationTest extends ApiTestCase
         $path = $this->create(['rawText' => 'Kim called.']);
         $this->ai->meanwhile = fn () => $this->execute("UPDATE ticket_draft SET state = 'created', odoo_id = 1");
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
         $this->assertProblem(409, 'draft_locked');
         self::assertSame('Kim called.', $this->get($path)['description']);
 
         // From now on the AI is not even asked.
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
         $this->assertProblem(409, 'draft_locked');
         self::assertCount(1, $this->ai->inputs);
     }
@@ -177,7 +177,7 @@ final class TicketPreparationTest extends ApiTestCase
         $path = $this->create(['rawText' => 'Kim called.']);
         $this->ai->meanwhile = fn () => $this->execute('DELETE FROM ticket_draft');
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
 
         $this->assertProblem(404, 'draft_not_found');
     }
@@ -190,7 +190,7 @@ final class TicketPreparationTest extends ApiTestCase
             $isStarted = self::getContainer()->get(RequestStack::class)->getSession()->isStarted();
         };
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
 
         self::assertResponseIsSuccessful();
         self::assertFalse($isStarted);
@@ -205,7 +205,7 @@ final class TicketPreparationTest extends ApiTestCase
         $before = $this->get($path);
         $this->ai->exception = $exception;
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
 
         $this->assertProblem($status, $code);
         self::assertStringNotContainsString('internals', (string) $this->client->getResponse()->getContent());
@@ -228,12 +228,12 @@ final class TicketPreparationTest extends ApiTestCase
     public function testOnlyTheAuthorCanPrepare(): void
     {
         $path = $this->create(['rawText' => 'Kim called.']);
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
         $this->signIn('ben');
 
-        $this->send('POST', $path.'/preparation', ['instruction' => '']);
+        $this->sendToDraft('POST', $path, '/preparation', ['instruction' => '']);
         $this->assertProblem(404, 'draft_not_found');
-        $this->send('DELETE', $path.'/preparation');
+        $this->sendToDraft('DELETE', $path, '/preparation');
         $this->assertProblem(404, 'draft_not_found');
         self::assertCount(1, $this->ai->inputs);
     }

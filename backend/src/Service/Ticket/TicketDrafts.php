@@ -87,10 +87,12 @@ final readonly class TicketDrafts
     }
 
     /**
-     * @throws ApiProblemException if the draft is locked or the target does not fit
+     * @param bool $byAssistant whether the user can undo the change
+     *
+     * @throws ApiProblemException if the draft is locked, was changed since it was read or the target does not fit
      * @throws OdooException
      */
-    public function change(User $user, int $id, TicketDraftChange $change): TicketDraftDetails
+    public function change(User $user, int $id, TicketDraftChange $change, bool $byAssistant = false): TicketDraftDetails
     {
         $draft = $this->get($user, $id);
         $targetGroup = null;
@@ -103,11 +105,24 @@ final readonly class TicketDrafts
             $targetGroup = $this->ticketFinder->useGroup($user, $change->target->type, $change->target->id);
         }
 
-        return $this->whileOpen($draft, function (TicketDraft $draft) use ($change, $targetGroup): TicketDraftDetails {
-            $draft->change($change, $targetGroup, $this->clock->now());
+        $result = $this->whileOpen($draft, function (TicketDraft $draft) use ($change, $targetGroup, $byAssistant): TicketDraftDetails|ApiProblemException {
+            $isOutdated = null !== $change->version && $change->version !== $draft->getVersion();
+
+            // A change that is there already was sent again, e.g. because the browser lost the answer.
+            if ($isOutdated && (null !== $change->archived || $draft->isChangedBy($change, $targetGroup))) {
+                return $this->createOutdatedException();
+            }
+
+            if ($byAssistant) {
+                $draft->changeByClaude($change, $targetGroup, $this->clock->now());
+            } else {
+                $draft->change($change, $targetGroup, $this->clock->now());
+            }
 
             return $this->toDetails($draft);
         });
+
+        return $result instanceof ApiProblemException ? throw $result : $result;
     }
 
     /**
@@ -135,6 +150,11 @@ final readonly class TicketDrafts
     public function createLockedException(): ApiProblemException
     {
         return new ApiProblemException(Response::HTTP_CONFLICT, 'draft_locked', 'The draft cannot be changed, its ticket is being created or exists already.');
+    }
+
+    public function createOutdatedException(): ApiProblemException
+    {
+        return new ApiProblemException(Response::HTTP_CONFLICT, 'draft_outdated', 'The draft was changed since it was read.');
     }
 
     private function toDetails(TicketDraft $draft): TicketDraftDetails

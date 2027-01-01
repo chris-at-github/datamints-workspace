@@ -100,8 +100,13 @@ Der Login steht ohne App-Rahmen.
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
 Für Claude gibt es fertige Module: `ReleaseRequests` (offene Anfragen, `Choice` bei zwei Tickets mit derselben Nummer),
-`ClaudeActivity` (Protokoll auf der Ticketseite, mit geänderten Feldern oder der Nummer der Unteraufgabe), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freigabe ist
-überall eine `CheckboxField` mit dem Text „Release for Claude“. Den Zähler neben „Tickets“ füllt `useReleaseRequests()`.
+`ClaudeActivity` (Protokoll auf der Ticket- und der Entwurfsseite, mit geänderten Feldern oder der Nummer der
+Unteraufgabe), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freigabe ist überall eine `CheckboxField`
+mit dem Text „Release for Claude“. Den Zähler neben „Tickets“ füllt `useNotifications()`.
+
+`AiPanel` nimmt die letzte Änderung der KI oder von Claude zurück, `undoable` bestimmt den Text des Buttons.
+Wurde ein Entwurf inzwischen anderswo geändert, speichert die Seite nicht: `Alert` im Seitenkopf mit „Keep my text“
+(nur bei eigenen Änderungen) und „Load new version“.
 
 **Noch nicht übernommen**, folgt mit dem jeweiligen Feature aus `../datamints-coworker/src/components/`.
 Bei der Planung eines Features prüfen, welche davon dazugehören:

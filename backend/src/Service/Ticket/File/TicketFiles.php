@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\Ticket\File;
 
 use App\Dto\Ticket\WaitingFile;
+use App\Entity\FileUpload;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketFile;
@@ -134,6 +135,23 @@ final readonly class TicketFiles
         ));
 
         return WaitingFile::fromFile($file, $this->clock->now());
+    }
+
+    /**
+     * The file belongs to nothing until a note takes it over.
+     *
+     * @throws ApiProblemException if the file is refused
+     */
+    public function addToUpload(FileUpload $fileUpload, ?UploadedFile $upload): TicketFile
+    {
+        return $this->store($upload, fn (UploadedFile $upload, string $mimeType, int $size, string $storageName): TicketFile => $this->entityManager->wrapInTransaction(
+            function () use ($fileUpload, $upload, $mimeType, $size, $storageName): TicketFile {
+                $file = $this->persist($fileUpload->getUser(), null, null, $upload, $mimeType, $size, $storageName);
+                $file->setUpload($fileUpload);
+
+                return $file;
+            },
+        ));
     }
 
     /**
