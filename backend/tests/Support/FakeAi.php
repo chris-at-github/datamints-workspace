@@ -23,6 +23,8 @@ final class FakeAi implements AiClient
         'internalDescription' => 'Prepared internal description',
         'text' => 'Revised text',
         'note' => 'Worded note',
+        'message' => 'Hallo Kim, it is done.',
+        'stage' => 'unchanged',
         'contradiction' => '',
         'feedback' => 'The deadline is missing.',
     ];

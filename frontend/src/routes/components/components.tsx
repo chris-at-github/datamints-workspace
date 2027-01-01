@@ -27,6 +27,7 @@ import { Collapsible } from "@/components/Collapsible/Collapsible";
 import { DataTable, DataTableApp, DataTableCell, DataTableHead, Result } from "@/components/DataTable/DataTable";
 import { Composer, ComposerColumns, ComposerGroup, ComposerHeader, ComposerToolbar } from "@/components/Composer/Composer";
 import { DetailHeader } from "@/components/DetailHeader/DetailHeader";
+import { EmailPreview } from "@/components/EmailPreview/EmailPreview";
 import { EmptyState } from "@/components/EmptyState/EmptyState";
 import { Field, fieldLabelTagClassName, fieldToggleClassName } from "@/components/Field";
 import { FileList, FileListItem } from "@/components/FileList/FileList";
@@ -43,6 +44,7 @@ import { NavigationButton, NavigationGroup, NavigationLink } from "@/components/
 import { Notice } from "@/components/Notice/Notice";
 import { PageHeader } from "@/components/PageHeader/PageHeader";
 import { Panel } from "@/components/Panel/Panel";
+import { RecipientList, RecipientListItem } from "@/components/RecipientList/RecipientList";
 import { RichText } from "@/components/RichText/RichText";
 import { Section, SectionHeading } from "@/components/Section/Section";
 import { Segmented } from "@/components/Segmented/Segmented";
@@ -419,6 +421,26 @@ export default function ComponentsPage() {
               status={<Tag>Not transferred</Tag>}
             />
           </FileList>
+        </Specimen>
+
+        <Specimen name="Email preview" classes=".email-preview" note="Text of a mail as the recipient gets it, on a muted surface.">
+          <Panel>
+            <EmailPreview
+              isCompact
+              aria-label="Example mail"
+              html="<p>Hallo Frau Muster,</p><p>der Export läuft wieder. Bitte prüfen Sie:</p><ul><li>den Export mit mehr als 500 Zeilen</li><li>das <strong>Datum</strong> der letzten Zeile</li></ul><p>Viele Grüße<br>Anna</p>"
+            />
+          </Panel>
+        </Specimen>
+
+        <Specimen name="Recipient list" classes=".recipient-list" note="Who gets a message, and who gets no mail.">
+          <Panel>
+            <RecipientList aria-label="Example recipients">
+              <RecipientListItem name="Kim Muster" email="kim.muster@example.com" />
+              <RecipientListItem name="Ben Beispiel" email="ben@example.com" isInbox />
+              <RecipientListItem name="Buchhaltung" email="" />
+            </RecipientList>
+          </Panel>
         </Specimen>
 
         <Specimen

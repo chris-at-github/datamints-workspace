@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 namespace App\Repository;
 
+use App\Entity\CustomerMessage;
 use App\Entity\TicketEntry;
 use App\Entity\TicketFile;
 use App\Entity\TicketNote;
 use App\Entity\User;
-use App\Enum\TicketNoteState;
+use App\Enum\OutgoingState;
 use App\Enum\TicketType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
@@ -79,8 +80,9 @@ final class TicketEntryRepository extends ServiceEntityRepository
                 WHERE entry.user = :user AND entry.archivedAt IS NULL AND entry.lastActivityAt < :activeSince
                 AND NOT EXISTS (SELECT file.id FROM %s file WHERE file.user = entry.user AND file.ticket = entry.ticket)
                 AND NOT EXISTS (SELECT note.id FROM %s note WHERE note.user = entry.user AND note.ticket = entry.ticket AND note.state <> :posted)
-                DQL, TicketEntry::class, TicketFile::class, TicketNote::class))
-            ->setParameter('posted', TicketNoteState::Posted)
+                AND NOT EXISTS (SELECT message.id FROM %s message WHERE message.user = entry.user AND message.ticket = entry.ticket AND message.state <> :posted)
+                DQL, TicketEntry::class, TicketFile::class, TicketNote::class, CustomerMessage::class))
+            ->setParameter('posted', OutgoingState::Posted)
             ->setParameter('now', $now)
             ->setParameter('user', $user)
             ->setParameter('activeSince', $activeSince)

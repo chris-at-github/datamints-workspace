@@ -12,9 +12,11 @@ use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketEntry;
 use App\Entity\User;
+use App\Enum\OutgoingState;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
+use App\Repository\CustomerMessageRepository;
 use App\Repository\TicketDraftRepository;
 use App\Repository\TicketEntryRepository;
 use App\Repository\TicketFileRepository;
@@ -44,6 +46,7 @@ final readonly class TicketList
         private TicketDraftRepository $draftRepository,
         private TicketFileRepository $fileRepository,
         private TicketNoteRepository $noteRepository,
+        private CustomerMessageRepository $messageRepository,
         private EntityManagerInterface $entityManager,
         private ClockInterface $clock,
         private LoggerInterface $logger,
@@ -71,9 +74,14 @@ final readonly class TicketList
 
         $idsWithFiles = $this->fileRepository->findTicketIdsOfUser($user);
         $idsWithNotes = $this->noteRepository->findTicketIdsWithUnposted($user);
+        $messageStates = [];
+
+        foreach ($this->messageRepository->findUnpostedOfUser($user) as $message) {
+            $messageStates[(int) $message->getTicket()->getId()] = $message->getState($this->clock->now());
+        }
 
         return new TicketListView(
-            array_map(fn (TicketEntry $entry): ListedTicket => $this->toListedTicket($entry, $available, $idsWithFiles, $idsWithNotes), $entries),
+            array_map(fn (TicketEntry $entry): ListedTicket => $this->toListedTicket($entry, $available, $idsWithFiles, $idsWithNotes, $messageStates), $entries),
             array_map(fn (TicketDraft $draft): ListedDraft => ListedDraft::fromDraft($draft, $this->clock->now()), $this->draftRepository->findOfUser($user, $archived)),
             $refreshError,
         );
@@ -161,10 +169,11 @@ final readonly class TicketList
     }
 
     /**
-     * @param list<int> $idsWithFiles
-     * @param list<int> $idsWithNotes
+     * @param list<int>                 $idsWithFiles
+     * @param list<int>                 $idsWithNotes
+     * @param array<int, OutgoingState> $messageStates by the id of the ticket
      */
-    private function toListedTicket(TicketEntry $entry, TicketKeys $available, array $idsWithFiles, array $idsWithNotes): ListedTicket
+    private function toListedTicket(TicketEntry $entry, TicketKeys $available, array $idsWithFiles, array $idsWithNotes, array $messageStates): ListedTicket
     {
         $id = $entry->getTicket()->getId();
         $type = $entry->getTicket()->getType();
@@ -176,6 +185,7 @@ final readonly class TicketList
             $available->has($type, $odooId),
             \in_array($id, $idsWithFiles, true),
             \in_array($id, $idsWithNotes, true),
+            $messageStates[$id] ?? null,
         );
     }
 

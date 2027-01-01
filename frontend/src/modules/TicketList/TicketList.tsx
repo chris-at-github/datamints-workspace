@@ -101,6 +101,9 @@ function TicketListRow({ ticket, isArchive }: { ticket: ListedTicket; isArchive:
             ticket.stage && <Tag key="stage">{ticket.stage}</Tag>,
             !ticket.available && <Tag key="available">Not available in Odoo</Tag>,
             ticket.released && <Tag key="released">Released for Claude</Tag>,
+            ticket.customerMessage && (
+              <Tag key="message">{ticket.customerMessage === "waiting" ? "Message draft" : "Message unclear"}</Tag>
+            ),
             ticket.hasUnpostedNotes && <Tag key="notes">Note not posted</Tag>,
             ticket.hasWaitingFiles && <Tag key="files">Files not transferred</Tag>,
           ].filter(Boolean)}

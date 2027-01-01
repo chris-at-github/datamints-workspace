@@ -1,5 +1,4 @@
 import { LockOpenIcon, RefreshCwIcon } from "lucide-react";
-import { useEffect, useState } from "react";
 import { ActionBar, ActionBarNote } from "@/components/ActionBar/ActionBar";
 import { Alert } from "@/components/Alert/Alert";
 import { Button } from "@/components/Button";
@@ -12,6 +11,7 @@ import { TicketNumber } from "@/components/Ticket/TicketNumber";
 import { ticketTypeAbbreviation } from "@/components/TicketBadge/TicketBadge";
 import { loadDraftMatches, type TicketDraft } from "@/lib/ticket-drafts";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
+import { useIsPast } from "@/lib/use-is-past";
 import { useLoad } from "@/lib/use-load";
 
 export type UnclearDraftProps = {
@@ -73,21 +73,4 @@ export function UnclearDraft({ draft, isPending, onLink, onReopen }: UnclearDraf
       </ActionBar>
     </>
   );
-}
-
-// Whether a time has passed; changes by itself when it does.
-function useIsPast(isoString: string | null): boolean {
-  const [isPast, setIsPast] = useState(isoString === null);
-
-  useEffect(() => {
-    if (isoString === null) {
-      return;
-    }
-
-    const timer = setTimeout(() => setIsPast(true), Math.max(0, new Date(isoString).getTime() - Date.now()));
-
-    return () => clearTimeout(timer);
-  }, [isoString]);
-
-  return isPast;
 }

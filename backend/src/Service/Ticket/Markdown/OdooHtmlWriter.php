@@ -16,6 +16,8 @@ use League\CommonMark\Extension\Table\TableExtension;
 use League\CommonMark\Extension\TaskList\TaskListExtension;
 use League\CommonMark\Extension\TaskList\TaskListItemMarker;
 use League\CommonMark\MarkdownConverter;
+use League\CommonMark\Node\Block\Document;
+use League\CommonMark\Parser\MarkdownParser;
 
 /**
  * Writes texts as the HTML the editor of Odoo uses itself, so they stay editable there.
@@ -52,6 +54,11 @@ final readonly class OdooHtmlWriter
             ->addRenderer(TaskListItemMarker::class, $listRenderer, 10);
 
         $this->converter = new MarkdownConverter($environment);
+    }
+
+    public function parse(string $markdown): Document
+    {
+        return new MarkdownParser($this->converter->getEnvironment())->parse(trim($markdown));
     }
 
     public function fromMarkdown(string $markdown): string

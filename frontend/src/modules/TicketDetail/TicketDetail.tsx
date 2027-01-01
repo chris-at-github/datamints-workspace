@@ -211,7 +211,7 @@ export function TicketDetail({ ticket }: { ticket: TicketDetails }) {
         canAdd={canChange}
         onTransfer={conversation.reload}
       />
-      <TicketCommunication ticket={ticket} conversation={conversation} canChange={canChange} />
+      <TicketCommunication ticket={ticket} conversation={conversation} canChange={canChange} onChange={() => void revalidate()} />
       <ClaudeActivity load={() => loadClaudeCalls(ticket)} />
       {isEditing && (
         <EditTicketDialog

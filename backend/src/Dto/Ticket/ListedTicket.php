@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Dto\Ticket;
 
 use App\Entity\TicketEntry;
+use App\Enum\OutgoingState;
 use App\Enum\TicketType;
 
 /**
@@ -27,15 +28,17 @@ final readonly class ListedTicket
         public bool $hasWaitingFiles,
         // Own notes that are not confirmed in Odoo.
         public bool $hasUnpostedNotes,
+        // The state of an own message to the customer that is not confirmed in Odoo, null without one.
+        public ?OutgoingState $customerMessage,
         // For the Claude of the user.
         public bool $released,
     ) {
     }
 
-    public static function fromEntry(TicketEntry $entry, string $odooUrl, bool $available, bool $hasWaitingFiles, bool $hasUnpostedNotes): self
+    public static function fromEntry(TicketEntry $entry, string $odooUrl, bool $available, bool $hasWaitingFiles, bool $hasUnpostedNotes, ?OutgoingState $customerMessage): self
     {
         $ticket = $entry->getTicket();
 
-        return new self($ticket->getType(), $ticket->getOdooId(), $ticket->getNumber(), $ticket->getTitle(), $ticket->getStage(), $ticket->getTicketGroup()?->getName() ?? '', $odooUrl, $entry->getLastActivityAt(), $available, $hasWaitingFiles, $hasUnpostedNotes, $entry->isReleased());
+        return new self($ticket->getType(), $ticket->getOdooId(), $ticket->getNumber(), $ticket->getTitle(), $ticket->getStage(), $ticket->getTicketGroup()?->getName() ?? '', $odooUrl, $entry->getLastActivityAt(), $available, $hasWaitingFiles, $hasUnpostedNotes, $customerMessage, $entry->isReleased());
     }
 }

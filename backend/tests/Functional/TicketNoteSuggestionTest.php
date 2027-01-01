@@ -24,7 +24,7 @@ final class TicketNoteSuggestionTest extends ApiTestCase
         $this->suggest(['files' => ['error.log']]);
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['text' => 'Worded note', 'contradiction' => '', 'feedback' => 'The deadline is missing.'], $this->json());
+        self::assertSame(['text' => 'Worded note', 'contradiction' => '', 'feedback' => 'The deadline is missing.', 'stage' => null], $this->json());
         self::assertStringContainsString("<titel>\nBuild the checkout\n", $this->ai->inputs[0]);
         self::assertStringContainsString("<interne_beschreibung>\nSecret margin\n", $this->ai->inputs[0]);
         self::assertStringContainsString("<dateien>\n- error.log\n", $this->ai->inputs[0]);
@@ -50,7 +50,7 @@ final class TicketNoteSuggestionTest extends ApiTestCase
         $this->suggest();
 
         self::assertResponseIsSuccessful();
-        self::assertSame(['text' => 'Worded note', 'contradiction' => 'The bank has not answered yet.', 'feedback' => 'The deadline is missing.'], $this->json());
+        self::assertSame(['text' => 'Worded note', 'contradiction' => 'The bank has not answered yet.', 'feedback' => 'The deadline is missing.', 'stage' => null], $this->json());
     }
 
     /**

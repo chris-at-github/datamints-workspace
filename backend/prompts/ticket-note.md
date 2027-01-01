@@ -17,6 +17,7 @@ Die Nachricht enthält diese Angaben, leere mit „(leer)“:
   zuerst. Ältere können fehlen.
 - `<dateien>`: die Namen der Dateien, die an der Notiz hängen. Ihren Inhalt
   kennst du nicht.
+- `<phase>`, `<moegliche_phasen>`: wo das Ticket steht und wohin es wechseln kann.
 - `<notiz>`: die Stichworte, ein eingefügter Text oder die bisherige Notiz.
 - `<anweisung>`: was der Verfasser geändert haben möchte.
 
@@ -48,6 +49,8 @@ fertig, laut Nachricht des Kunden vom 12.05. schlägt er weiter fehl.“
 
 Gibt es keinen Widerspruch, bleibt das Feld leer.
 
+{{rules/stage}}
+
 ## Rückmeldung
 
 Das Feld `feedback` richtet sich an den Verfasser und kommt nicht in die Notiz.
@@ -61,4 +64,5 @@ Ist alles klar, bleibt das Feld leer.
 ## Antwort
 
 Gib die vollständige Notiz im Feld `note`, einen Widerspruch im Feld
-`contradiction` und die Rückmeldung im Feld `feedback` zurück.
+`contradiction`, die Rückmeldung im Feld `feedback` und die Phase im Feld `stage`
+zurück.

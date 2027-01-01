@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Service\Ticket\Note;
 
+use App\Dto\Odoo\OdooTicketStage;
 use App\Dto\Odoo\OdooTicketTexts;
 use App\Dto\Ticket\NoteSuggestionRequest;
+use App\Dto\Ticket\StageSelection;
 use App\Dto\Ticket\SuggestedNote;
 use App\Dto\Ticket\TicketDraftRequest;
 use App\Dto\Ticket\TicketMessage;
@@ -14,6 +16,7 @@ use App\Exception\Ai\AiAnswerException;
 use App\Service\Ticket\ConversationWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
 use App\Service\Ticket\PromptReader;
+use App\Service\Ticket\Stage\StagePrompt;
 use App\Service\Ticket\TicketTextFormat;
 
 /**
@@ -23,8 +26,8 @@ final readonly class TicketNotePrompt
 {
     public const array SCHEMA = [
         'type' => 'object',
-        'properties' => ['note' => ['type' => 'string'], 'contradiction' => ['type' => 'string'], 'feedback' => ['type' => 'string']],
-        'required' => ['note', 'contradiction', 'feedback'],
+        'properties' => ['note' => ['type' => 'string'], 'contradiction' => ['type' => 'string'], 'feedback' => ['type' => 'string'], 'stage' => StagePrompt::SCHEMA],
+        'required' => ['note', 'contradiction', 'feedback', 'stage'],
         'additionalProperties' => false,
     ];
 
@@ -35,6 +38,7 @@ final readonly class TicketNotePrompt
         private PromptReader $promptReader,
         private OdooMarkdownReader $markdownReader,
         private ConversationWriter $conversationWriter,
+        private StagePrompt $stagePrompt,
     ) {
     }
 
@@ -44,9 +48,10 @@ final readonly class TicketNotePrompt
     }
 
     /**
-     * @param list<TicketMessage> $messages the latest first
+     * @param list<TicketMessage>  $messages the latest first
+     * @param OdooTicketStage|null $stage    null for a note that is changed, which does not touch the stage
      */
-    public function createInput(NoteSuggestionRequest $request, OdooTicketTexts $ticket, array $messages): string
+    public function createInput(NoteSuggestionRequest $request, OdooTicketTexts $ticket, array $messages, ?OdooTicketStage $stage): string
     {
         return TicketTextFormat::write([
             'titel' => $ticket->get(TicketField::Title),
@@ -54,6 +59,7 @@ final readonly class TicketNotePrompt
             'interne_beschreibung' => $this->readDescription($ticket, TicketField::InternalDescription),
             'konversation' => $this->conversationWriter->write($messages),
             'dateien' => implode("\n", array_map(static fn (string $name): string => '- '.$name, $request->files)),
+            ...$this->stagePrompt->createInput($stage),
             'notiz' => $request->text,
             'anweisung' => $request->instruction,
         ]);
@@ -64,11 +70,11 @@ final readonly class TicketNotePrompt
      *
      * @throws AiAnswerException if there is no note, or it could not be saved
      */
-    public function readAnswer(array $answer): SuggestedNote
+    public function readAnswer(array $answer, ?StageSelection $stage): SuggestedNote
     {
         $text = TicketTextFormat::readText($answer, 'note', TicketDraftRequest::MAX_TEXT_LENGTH);
 
-        return '' === $text ? throw new AiAnswerException('The AI returned no note.') : new SuggestedNote($text, TicketTextFormat::readText($answer, 'contradiction', TicketDraftRequest::MAX_TEXT_LENGTH), TicketTextFormat::readText($answer, 'feedback', TicketDraftRequest::MAX_TEXT_LENGTH));
+        return '' === $text ? throw new AiAnswerException('The AI returned no note.') : new SuggestedNote($text, TicketTextFormat::readText($answer, 'contradiction', TicketDraftRequest::MAX_TEXT_LENGTH), TicketTextFormat::readText($answer, 'feedback', TicketDraftRequest::MAX_TEXT_LENGTH), $stage);
     }
 
     private function readDescription(OdooTicketTexts $ticket, TicketField $field): string

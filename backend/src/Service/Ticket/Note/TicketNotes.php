@@ -10,7 +10,7 @@ use App\Entity\Ticket;
 use App\Entity\TicketFile;
 use App\Entity\TicketNote;
 use App\Entity\User;
-use App\Enum\TicketNoteState;
+use App\Enum\OutgoingState;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
 use App\Repository\TicketFileRepository;
@@ -53,7 +53,7 @@ final readonly class TicketNotes
             $note->getText(),
             $note->getState($now),
             $note->getCreatedAt(),
-            array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $this->fileRepository->findOfNote($note)),
+            array_map(static fn (TicketFile $file): WaitingFile => WaitingFile::fromFile($file, $now), $this->fileRepository->findOfMessage($note)),
             $note->isWrittenByClaude(),
         ), $this->noteRepository->findUnposted($user, $ticket)) : [];
     }
@@ -92,7 +92,7 @@ final readonly class TicketNotes
     {
         $storageNames = [];
         $this->change($user, $id, function (TicketNote $note) use ($keepsFiles, &$storageNames): void {
-            foreach ($this->fileRepository->findOfNote($note) as $file) {
+            foreach ($this->fileRepository->findOfMessage($note) as $file) {
                 if ($keepsFiles) {
                     $file->setNote(null);
 
@@ -131,7 +131,7 @@ final readonly class TicketNotes
                 return $this->createNotFoundException();
             }
 
-            if (TicketNoteState::Waiting !== $note->getState($this->clock->now())) {
+            if (OutgoingState::Waiting !== $note->getState($this->clock->now())) {
                 return new ApiProblemException(Response::HTTP_CONFLICT, 'note_locked', 'The note may already be in Odoo.');
             }
 

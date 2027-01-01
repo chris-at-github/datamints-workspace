@@ -56,6 +56,7 @@ beforeEach(() => {
   api.answer(`GET ${PATH}/mcp-calls`, []);
   api.answer(`GET ${PATH}/conversation`, { messages: [ownNote, { ...ownNote, id: 502, author: "Ben", editable: false }], attachments: [], isTooLongForAi: false });
   api.answer(`GET ${PATH}/notes`, []);
+  api.answer(`GET ${PATH}/customer-message`, { message: null });
   api.answer(`POST ${PATH}/notes`, { id: 4 }, 201);
   api.answer("POST /ticket-notes/4/files", file, 201);
   api.answer("POST /ticket-notes/4/posting", undefined, 204);
@@ -396,4 +397,38 @@ it("edits a note that is too long only in Odoo", async () => {
   const dialog = await findDialog("Edit note");
   expect(await dialog.findByText("The note is too long to be edited here.")).toBeInTheDocument();
   expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
+});
+
+const stage = { current: { id: 1, name: "New" }, options: [{ id: 5, name: "Warten" }, { id: 6, name: "Zur Abnahme" }], proposed: 5 };
+
+it("shows the stage before a second click posts the note", async () => {
+  api.answer(SUGGESTION, { text: "Waiting for Kim.", contradiction: "", feedback: "", stage });
+  api.answer("POST /ticket-notes/4/posting", { stageProblem: "changed_meanwhile" });
+  const dialog = await openNewNote({ ai: true });
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(await dialog.findByRole("radio", { name: "Warten" })).toBeChecked();
+  expect(dialog.getByRole("textbox", { name: "Version of the AI" })).toHaveValue("Waiting for Kim.");
+  expect(changes()).toHaveLength(1);
+  await userEvent.click(dialog.getByRole("radio", { name: "Zur Abnahme" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(await screen.findByText(/stage was changed in Odoo meanwhile/)).toBeInTheDocument();
+  expect(changes().at(-1)).toEqual({ name: "POST /ticket-notes/4/posting", body: { stage: { id: 6, seen: 1 } } });
+  expect(changes().filter(({ name }) => name === SUGGESTION)).toHaveLength(1);
+});
+
+it("posts without the stage, or goes back to the text", async () => {
+  api.answer(SUGGESTION, { text: "Waiting for Kim.", contradiction: "", feedback: "", stage });
+  const dialog = await openNewNote({ ai: true });
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+  await userEvent.click(await dialog.findByRole("button", { name: "Back" }));
+  expect(dialog.getByRole("textbox", { name: "Text" })).toHaveFocus();
+
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+  await userEvent.click(await dialog.findByRole("radio", { name: "New (unchanged)" }));
+  await userEvent.click(dialog.getByRole("button", { name: "Post" }));
+
+  expect(await screen.findByText("Note posted in Odoo")).toBeInTheDocument();
+  expect(changes().at(-1)).toEqual({ name: "POST /ticket-notes/4/posting", body: undefined });
 });

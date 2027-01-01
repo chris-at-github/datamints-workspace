@@ -110,6 +110,7 @@ final readonly class TicketViewer
         // An unknown ticket would look like one without messages.
         $this->ticketReader->get($client, $type, $odooId);
 
+        $messages = $this->messageReader->findAll($client, $type, $odooId);
         $attachments = array_map(
             fn (OdooRecord $record): TicketAttachment => new TicketAttachment(
                 $record->getId(),
@@ -117,6 +118,7 @@ final readonly class TicketViewer
                 $record->getString('mimetype'),
                 $record->getInt('file_size'),
                 $this->configuration->getDownloadUrl($record->getId()),
+                $this->isInternal($record->getId(), $messages),
             ),
             $this->search($client, 'ir.attachment', [
                 'domain' => [['res_model', '=', $type->getModel()], ['res_id', '=', $odooId]],
@@ -124,7 +126,6 @@ final readonly class TicketViewer
                 'order' => 'id asc',
             ]),
         );
-        $messages = $this->messageReader->findAll($client, $type, $odooId);
         $editableIds = $this->editableNotes->findIds($user, $messages);
         $claudeIds = $this->noteRepository->findMessageIdsOfClaude($user, $type, $odooId);
         $shown = array_map(fn (OdooMessage $message): TicketMessage => new TicketMessage(
@@ -142,6 +143,16 @@ final readonly class TicketViewer
         ), $messages);
 
         return new TicketConversation($shown, $attachments, $this->conversationWriter->isTooLong($shown));
+    }
+
+    /**
+     * @param list<OdooMessage> $messages
+     */
+    private function isInternal(int $attachmentId, array $messages): bool
+    {
+        $using = array_filter($messages, static fn (OdooMessage $message): bool => \in_array($attachmentId, $message->attachmentIds, true));
+
+        return [] !== $using && array_all($using, static fn (OdooMessage $message): bool => $message->internal);
     }
 
     /**

@@ -14,10 +14,10 @@ import { DiscardDialog } from "@/modules/DiscardDialog/DiscardDialog";
 import { CONFLICT_HEADINGS, ConflictDialog } from "@/modules/TicketEdit/ConflictDialog";
 import { SaveDialog } from "@/modules/TicketEdit/SaveDialog";
 import { TextChange } from "@/modules/TicketEdit/TextChange";
+import { AiVersion } from "@/modules/TicketInput/AiVersion";
 import { Contradiction } from "@/modules/TicketInput/Contradiction";
 import { InputFooter } from "@/modules/TicketInput/InputFooter";
 import { TicketInputFields } from "@/modules/TicketInput/TicketInputFields";
-import { NoteVersion } from "./NoteVersion";
 import { useNoteChange } from "./use-note-change";
 
 export type EditNoteDialogProps = {
@@ -79,7 +79,7 @@ export function EditNoteDialog({ ticket, message, isConversationTooLong, onClose
           {base?.text === null && <Alert variant="warning">The note is too long to be edited here.</Alert>}
           {input.contradiction && (
             <Contradiction text={input.contradiction.contradiction}>
-              <NoteVersion text={input.contradiction.text} />
+              <AiVersion text={input.contradiction.text} />
             </Contradiction>
           )}
           {typeof base?.text === "string" && !input.contradiction && (

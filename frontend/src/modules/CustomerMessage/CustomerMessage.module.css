@@ -1,0 +1,35 @@
+.fields {
+  display: grid;
+  gap: var(--spacing-24);
+  min-width: 0;
+}
+
+/* Texts of the AI can have several lines. */
+.message {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.attachments {
+  display: grid;
+  gap: var(--spacing-12);
+  min-width: 0;
+}
+
+.attachment {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-4) var(--spacing-12);
+  min-width: 0;
+}
+
+.attachment__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.attachment__size {
+  color: var(--theme-text-muted);
+  font-size: var(--font-size-small);
+}

@@ -9,6 +9,7 @@ use App\Dto\Ticket\WaitingFile;
 use App\Entity\Ticket;
 use App\Entity\TicketFile;
 use App\Entity\User;
+use App\Enum\MessageKind;
 use App\Enum\TicketFileState;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
@@ -20,7 +21,7 @@ use App\Repository\TicketRepository;
 use App\Service\Odoo\OdooAccount;
 use App\Service\Odoo\OdooClient;
 use App\Service\Odoo\OdooConfiguration;
-use App\Service\Ticket\Note\OdooNoteWriter;
+use App\Service\Ticket\Outgoing\OdooMessageWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -39,7 +40,7 @@ final readonly class TicketFileTransfer
         private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooFileWriter $writer,
-        private OdooNoteWriter $noteWriter,
+        private OdooMessageWriter $messageWriter,
         private TicketFileUploader $uploader,
         private TicketFileStorage $storage,
         private TicketFileRepository $fileRepository,
@@ -183,7 +184,7 @@ final readonly class TicketFileTransfer
         }
 
         try {
-            $this->noteWriter->post($client, $ticket->getType(), $ticket->getOdooId(), self::NOTE, $this->getAttachmentIds($files));
+            $this->messageWriter->post($client, MessageKind::Note, $ticket->getType(), $ticket->getOdooId(), self::NOTE, $this->getAttachmentIds($files));
         } catch (OdooRejectedException $exception) {
             $this->stop($user, $ticket, $startedAt);
 

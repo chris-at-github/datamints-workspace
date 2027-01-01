@@ -7,7 +7,7 @@ namespace App\Repository;
 use App\Entity\Ticket;
 use App\Entity\TicketNote;
 use App\Entity\User;
-use App\Enum\TicketNoteState;
+use App\Enum\OutgoingState;
 use App\Enum\TicketType;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
@@ -17,7 +17,7 @@ use Doctrine\Persistence\ManagerRegistry;
 /**
  * @extends ServiceEntityRepository<TicketNote>
  */
-final class TicketNoteRepository extends ServiceEntityRepository
+final class TicketNoteRepository extends ServiceEntityRepository implements OutgoingMessageRepository
 {
     public function __construct(ManagerRegistry $registry)
     {
@@ -33,7 +33,7 @@ final class TicketNoteRepository extends ServiceEntityRepository
             ->where('note.user = :user AND note.ticket = :ticket AND note.state <> :posted')
             ->setParameter('user', $user)
             ->setParameter('ticket', $ticket)
-            ->setParameter('posted', TicketNoteState::Posted)
+            ->setParameter('posted', OutgoingState::Posted)
             ->orderBy('note.id', \SortDirection::Ascending)
             ->getQuery()
             ->getResult());
@@ -48,7 +48,7 @@ final class TicketNoteRepository extends ServiceEntityRepository
             ->select('DISTINCT IDENTITY(note.ticket)')
             ->where('note.user = :user AND note.state <> :posted')
             ->setParameter('user', $user)
-            ->setParameter('posted', TicketNoteState::Posted)
+            ->setParameter('posted', OutgoingState::Posted)
             ->getQuery()
             ->getSingleColumnResult()));
     }
@@ -65,7 +65,7 @@ final class TicketNoteRepository extends ServiceEntityRepository
             ->andWhere('note.state <> :posted OR note.postedAt >= :since')
             ->setParameter('user', $user)
             ->setParameter('ticket', $ticket)
-            ->setParameter('posted', TicketNoteState::Posted)
+            ->setParameter('posted', OutgoingState::Posted)
             ->setParameter('since', $postedSince)
             ->orderBy('note.id', \SortDirection::Descending)
             ->getQuery()
@@ -95,9 +95,6 @@ final class TicketNoteRepository extends ServiceEntityRepository
         return $this->findOneBy(['user' => $user, 'id' => $id]);
     }
 
-    /**
-     * Reads the note again and locks it until the end of the transaction.
-     */
     public function lockOneOfUser(User $user, int $id): ?TicketNote
     {
         return $this->createQueryBuilder('note')

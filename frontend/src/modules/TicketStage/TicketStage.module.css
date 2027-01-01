@@ -1,0 +1,4 @@
+/* The notice brings the spacing at the sides. */
+.problem {
+  padding-top: var(--container-spacing-y-large);
+}

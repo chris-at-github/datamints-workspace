@@ -25,6 +25,12 @@
   margin-bottom: var(--spacing-heading);
 }
 
+.conversation__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-8);
+}
+
 .conversation__heading {
   margin-bottom: 0;
 }

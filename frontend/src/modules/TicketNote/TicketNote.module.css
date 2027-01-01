@@ -26,3 +26,14 @@
   color: var(--theme-text-muted);
   font-size: var(--font-size-small);
 }
+
+.confirmation {
+  display: grid;
+  gap: var(--spacing-24);
+  min-width: 0;
+}
+
+/* Grows with a longer text. */
+.confirmation__text {
+  min-height: 8rem;
+}

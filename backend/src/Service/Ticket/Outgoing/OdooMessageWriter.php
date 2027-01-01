@@ -2,34 +2,36 @@
 
 declare(strict_types=1);
 
-namespace App\Service\Ticket\Note;
+namespace App\Service\Ticket\Outgoing;
 
 use App\Dto\Odoo\OdooRecord;
+use App\Enum\MessageKind;
 use App\Enum\TicketType;
 use App\Exception\Odoo\OdooException;
 use App\Exception\Odoo\OdooRequestException;
 use App\Service\Odoo\OdooClient;
 
 /**
- * Every call that posts or changes internal notes in Odoo.
+ * Every call that posts a note or a message to the customer in Odoo, or changes a note.
  */
-final readonly class OdooNoteWriter
+final readonly class OdooMessageWriter
 {
     // Odoo shows "(edited)" for it, its own interface adds the same element.
     private const string EDITED = '<span class="o-mail-Message-edited"></span>';
 
     /**
-     * Posts a note the customer does not see, and moves the attachments to the ticket. Only after an
-     * OdooRejectedException or a rejected key it is certain that there is no note.
+     * Posts a text and moves new attachments to the ticket. Without the customer only as a note. Only after an
+     * OdooRejectedException or a rejected key it is certain that Odoo has nothing.
      *
+     * @param MessageKind $kind          without a default, so a note is never sent to the customer by accident
      * @param list<int>   $attachmentIds
-     * @param string|null $messageKey    a Message-Id to find the note again
+     * @param string|null $messageKey    a Message-Id to find the message again
      *
      * @return int the id of the message
      *
      * @throws OdooException
      */
-    public function post(OdooClient $client, TicketType $type, int $odooId, string $html, array $attachmentIds, ?string $messageKey = null): int
+    public function post(OdooClient $client, MessageKind $kind, TicketType $type, int $odooId, string $html, array $attachmentIds, ?string $messageKey = null): int
     {
         $answer = $client->call($type->getModel(), 'message_post', [
             'ids' => [$odooId],
@@ -37,7 +39,7 @@ final readonly class OdooNoteWriter
             // Without it Odoo shows the tags as text.
             'body_is_html' => true,
             'message_type' => 'comment',
-            'subtype_xmlid' => 'mail.mt_note',
+            'subtype_xmlid' => $kind->getOdooSubtype(),
             'attachment_ids' => $attachmentIds,
             ...(null === $messageKey ? [] : ['message_id' => $messageKey]),
         ]);
@@ -45,7 +47,7 @@ final readonly class OdooNoteWriter
         // Odoo returns the message as its id or as a list with one id.
         $id = \is_array($answer) ? $answer[0] ?? null : $answer;
 
-        return \is_int($id) ? $id : throw new OdooRequestException('Odoo did not return the id of the note.');
+        return \is_int($id) ? $id : throw new OdooRequestException('Odoo did not return the id of the message.');
     }
 
     /**
@@ -59,7 +61,7 @@ final readonly class OdooNoteWriter
     }
 
     /**
-     * @return int|null the id of the message, null if Odoo has no such note
+     * @return int|null the id of the message, null if Odoo has no such message
      *
      * @throws OdooException
      */

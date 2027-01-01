@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace App\Repository;
 
 use App\Entity\FileUpload;
+use App\Entity\OutgoingMessage;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketFile;
-use App\Entity\TicketNote;
 use App\Entity\User;
+use App\Enum\MessageKind;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\Query;
@@ -37,9 +38,14 @@ final class TicketFileRepository extends ServiceEntityRepository
     /**
      * @return list<TicketFile> in the order of the upload
      */
-    public function findOfNote(TicketNote $note): array
+    public function findOfMessage(OutgoingMessage $message): array
     {
-        return $this->findBy(['note' => $note], ['id' => 'ASC']);
+        $field = match ($message->getKind()) {
+            MessageKind::Note => 'note',
+            MessageKind::CustomerMessage => 'customerMessage',
+        };
+
+        return $this->findBy([$field => $message], ['id' => 'ASC']);
     }
 
     public function findOneOfUpload(FileUpload $upload): ?TicketFile

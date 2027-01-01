@@ -56,6 +56,7 @@ Der Login steht ohne App-Rahmen.
 | Detail | `DetailHeader` mit `BackLink` → `MetaList` → `Section` > `Panel` mit Feldern und `ActionBar` |
 | Dialog | `Dialog.Popup` > `Dialog.Header` (`Title`, `Close`) → `Dialog.Body` (`Main`, `Aside`, `Wide`) → `Dialog.Footer` |
 | Text nach Odoo | `Dialog` mit `size="medium"` und dem Modul `TicketInput`: Textfeld, „Improve with AI“, optionale Instruction. Ein Klick schreibt, ein Widerspruch hält an |
+| Nachricht an den Kunden | Modul `CustomerMessage`: Entwurf auf der Ticketseite, gesendet wird nur aus `SendMessageDialog`, der Empfänger, Text, Anhänge und Phase zeigt |
 | Kurze Rückfrage | `AlertDialog`, nur Kopf und Footer |
 
 - Unterelemente teilen sich die Karte mit dem Eltern-Eintrag: zweite `ListRow isChild` im selben
@@ -96,6 +97,7 @@ Der Login steht ohne App-Rahmen.
 | `Ticket`, `TicketBadge` | Ticket mit Kürzel, Titel, Nummer und Gruppe: `large` auf der Detailseite, `default` in Listen, `small` mit `isInline` in Optionen |
 | `Picker`, `OptionList` | Auswahl in einem Dialog: links die Bereiche, rechts die Optionen. Den fertigen Ticketfinder gibt es als Modul `TicketFinder`, die Auswahl von Team oder Projekt als `GroupFinder` |
 | `RichText` | Formatierter Text aus Odoo, nur mit HTML, das die API bereinigt hat |
+| `EmailPreview`, `RecipientList` | Text einer E-Mail, wie ihn der Empfänger bekommt, und wer sie bekommt. Beide in einem grauen Bereich. Die Vorschau ist so hoch wie ein Textfeld daneben, im Dialog mit `isCompact` |
 | `Diff` | Vergleicht zwei reine Texte, z. B. Markdown. In einem Text zum Prüfen einer eigenen Änderung, mit `headings` nebeneinander für zwei gültige Versionen, Unterschiede sind dort nur hinterlegt |
 | `Tooltip` | Nur in Containern mit `overflow`. Sonst `data-tooltip`, siehe [CSS](../guides/css.md#tooltip) |
 
@@ -103,6 +105,9 @@ Für Claude gibt es fertige Module: `ReleaseRequests` (offene Anfragen, `Choice`
 `ClaudeActivity` (Protokoll auf der Ticket- und der Entwurfsseite, mit geänderten Feldern oder der Nummer der
 Unteraufgabe), `ClaudeToken` (Einstellungen) und `NotificationNotice`. Die Freigabe ist überall eine `CheckboxField`
 mit dem Text „Release for Claude“. Den Zähler neben „Tickets“ füllt `useNotifications()`.
+
+`StageChoice` (Modul `TicketStage`) wählt die Phase, die sich mit einer Nachricht oder Notiz ändert. Bis vier Optionen
+als `Segmented`, sonst als `Choice`. `StageProblemNotice` zeigt, wenn nur die Phase nicht geklappt hat.
 
 `AiPanel` nimmt die letzte Änderung der KI oder von Claude zurück, `undoable` bestimmt den Text des Buttons.
 Wurde ein Entwurf inzwischen anderswo geändert, speichert die Seite nicht: `Alert` im Seitenkopf mit „Keep my text“
@@ -114,7 +119,6 @@ Bei der Planung eines Features prüfen, welche davon dazugehören:
 | Komponente | Feature |
 | --- | --- |
 | `TicketSelect` | Timesheet |
-| `EmailPreview`, `RecipientList` | Nachrichten an Kunden |
 
 ## 5. Texte und Formate
 

@@ -13,6 +13,8 @@ final readonly class SuggestedNote
         public string $contradiction,
         // Smaller hints for the author.
         public string $feedback,
+        // Null if the stage should stay. Otherwise the user confirms the stage before the note is posted.
+        public ?StageSelection $stage = null,
     ) {
     }
 }

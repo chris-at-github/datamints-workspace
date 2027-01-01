@@ -5,17 +5,22 @@ declare(strict_types=1);
 namespace App\Service\Ticket\File;
 
 use App\Dto\Ticket\WaitingFile;
+use App\Entity\CustomerMessage;
 use App\Entity\FileUpload;
+use App\Entity\OutgoingMessage;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketFile;
 use App\Entity\TicketNote;
 use App\Entity\User;
+use App\Enum\MessageKind;
+use App\Enum\OutgoingState;
 use App\Enum\TicketDraftState;
 use App\Enum\TicketFileState;
-use App\Enum\TicketNoteState;
 use App\Enum\TicketType;
 use App\Exception\ApiProblemException;
+use App\Repository\CustomerMessageRepository;
+use App\Repository\OutgoingMessageRepository;
 use App\Repository\TicketEntryRepository;
 use App\Repository\TicketFileRepository;
 use App\Repository\TicketNoteRepository;
@@ -44,6 +49,7 @@ final readonly class TicketFiles
         private TicketFileRepository $fileRepository,
         private TicketEntryRepository $entryRepository,
         private TicketNoteRepository $noteRepository,
+        private CustomerMessageRepository $customerMessageRepository,
         private TicketEditor $editor,
         private TicketRepository $ticketRepository,
         private EntityManagerInterface $entityManager,
@@ -109,32 +115,17 @@ final readonly class TicketFiles
     /**
      * @throws ApiProblemException if the file is refused, or the note or its ticket cannot be changed
      */
-    public function addToNote(User $user, int $noteId, ?UploadedFile $upload): WaitingFile
+    public function addToNote(User $user, int $id, ?UploadedFile $upload): WaitingFile
     {
-        $ticket = $this->noteRepository->findOneOfUser($user, $noteId)?->getTicket() ?? throw $this->createNoteNotFoundException();
-        $this->editor->getEditableEntry($user, $ticket->getType(), $ticket->getOdooId());
+        return $this->addToMessage($user, $this->noteRepository->findOneOfUser($user, $id) ?? throw new ApiProblemException(Response::HTTP_NOT_FOUND, 'note_not_found', 'There is no such note.'), $upload);
+    }
 
-        $file = $this->store($upload, fn (UploadedFile $upload, string $mimeType, int $size, string $storageName): TicketFile|ApiProblemException => $this->entityManager->wrapInTransaction(
-            function () use ($user, $noteId, $upload, $mimeType, $size, $storageName): TicketFile|ApiProblemException {
-                $note = $this->noteRepository->lockOneOfUser($user, $noteId);
-
-                if (!$note instanceof TicketNote) {
-                    return $this->createNoteNotFoundException();
-                }
-
-                if (TicketNoteState::Waiting !== $note->getState($this->clock->now())) {
-                    return new ApiProblemException(Response::HTTP_CONFLICT, 'note_locked', 'The note may already be in Odoo.');
-                }
-
-                if (\count($this->fileRepository->findOfNote($note)) >= self::MAX_FILES) {
-                    return $this->createTooManyException();
-                }
-
-                return $this->persist($user, null, null, $upload, $mimeType, $size, $storageName, $note);
-            },
-        ));
-
-        return WaitingFile::fromFile($file, $this->clock->now());
+    /**
+     * @throws ApiProblemException if the file is refused, or the message or its ticket cannot be changed
+     */
+    public function addToCustomerMessage(User $user, int $id, ?UploadedFile $upload): WaitingFile
+    {
+        return $this->addToMessage($user, $this->customerMessageRepository->findOneOfUser($user, $id) ?? throw new ApiProblemException(Response::HTTP_NOT_FOUND, 'message_not_found', 'There is no such message.'), $upload);
     }
 
     /**
@@ -176,16 +167,16 @@ final readonly class TicketFiles
     public function remove(User $user, int $id): void
     {
         $result = $this->entityManager->wrapInTransaction(function () use ($user, $id): string|ApiProblemException {
-            // Before the file, in the same order as while the note is posted.
-            $noteId = $this->fileRepository->findOneBy(['user' => $user, 'id' => $id])?->getNote()?->getId();
-            $note = null === $noteId ? null : $this->noteRepository->lockOneOfUser($user, $noteId);
+            // Before the file, in the same order as while the message is posted.
+            $message = $this->fileRepository->findOneBy(['user' => $user, 'id' => $id])?->getMessage();
+            $message = $message instanceof OutgoingMessage ? $this->getRepository($message)->lockOneOfUser($user, (int) $message->getId()) : null;
             $file = $this->fileRepository->lockOneOfUser($user, $id);
 
             if (!$file instanceof TicketFile) {
                 return new ApiProblemException(Response::HTTP_NOT_FOUND, 'file_not_found', 'There is no such file.');
             }
 
-            if (TicketFileState::Waiting !== $file->getState($this->clock->now()) || $note instanceof TicketNote && TicketNoteState::Waiting !== $note->getState($this->clock->now())) {
+            if (TicketFileState::Waiting !== $file->getState($this->clock->now()) || $message instanceof OutgoingMessage && OutgoingState::Waiting !== $message->getState($this->clock->now())) {
                 return new ApiProblemException(Response::HTTP_CONFLICT, 'file_locked', 'The file may already be in Odoo.');
             }
 
@@ -199,6 +190,42 @@ final readonly class TicketFiles
         }
 
         $this->storage->delete([$result]);
+    }
+
+    private function addToMessage(User $user, OutgoingMessage $message, ?UploadedFile $upload): WaitingFile
+    {
+        $kind = $message->getKind()->value;
+        $this->editor->getEditableEntry($user, $message->getTicket()->getType(), $message->getTicket()->getOdooId());
+
+        $file = $this->store($upload, fn (UploadedFile $upload, string $mimeType, int $size, string $storageName): TicketFile|ApiProblemException => $this->entityManager->wrapInTransaction(
+            function () use ($user, $message, $kind, $upload, $mimeType, $size, $storageName): TicketFile|ApiProblemException {
+                $locked = $this->getRepository($message)->lockOneOfUser($user, (int) $message->getId());
+
+                if (!$locked instanceof OutgoingMessage) {
+                    return new ApiProblemException(Response::HTTP_NOT_FOUND, $kind.'_not_found', \sprintf('There is no such %s.', $kind));
+                }
+
+                if (OutgoingState::Waiting !== $locked->getState($this->clock->now())) {
+                    return new ApiProblemException(Response::HTTP_CONFLICT, $kind.'_locked', \sprintf('The %s may already be in Odoo.', $kind));
+                }
+
+                if (\count($this->fileRepository->findOfMessage($locked)) >= self::MAX_FILES) {
+                    return $this->createTooManyException();
+                }
+
+                return $this->persist($user, null, null, $upload, $mimeType, $size, $storageName, $locked);
+            },
+        ));
+
+        return WaitingFile::fromFile($file, $this->clock->now());
+    }
+
+    private function getRepository(OutgoingMessage $message): OutgoingMessageRepository
+    {
+        return match ($message->getKind()) {
+            MessageKind::Note => $this->noteRepository,
+            MessageKind::CustomerMessage => $this->customerMessageRepository,
+        };
     }
 
     /**
@@ -226,9 +253,9 @@ final readonly class TicketFiles
         return $result instanceof TicketFile ? $result : throw $result;
     }
 
-    private function persist(User $user, ?TicketDraft $draft, ?Ticket $ticket, UploadedFile $upload, string $mimeType, int $size, string $storageName, ?TicketNote $note = null): TicketFile
+    private function persist(User $user, ?TicketDraft $draft, ?Ticket $ticket, UploadedFile $upload, string $mimeType, int $size, string $storageName, ?OutgoingMessage $message = null): TicketFile
     {
-        $file = new TicketFile($user, $draft, $ticket, $this->cleanName($upload->getClientOriginalName()), $mimeType, $size, $storageName, $this->clock->now(), $note);
+        $file = new TicketFile($user, $draft, $ticket, $this->cleanName($upload->getClientOriginalName()), $mimeType, $size, $storageName, $this->clock->now(), $message instanceof TicketNote ? $message : null, $message instanceof CustomerMessage ? $message : null);
         $this->entityManager->persist($file);
 
         return $file;
@@ -240,11 +267,6 @@ final readonly class TicketFiles
     private function cleanName(string $name): string
     {
         return mb_substr((string) preg_replace('~\p{C}+~u', '', mb_scrub($name)), -TicketFile::NAME_LENGTH);
-    }
-
-    private function createNoteNotFoundException(): ApiProblemException
-    {
-        return new ApiProblemException(Response::HTTP_NOT_FOUND, 'note_not_found', 'There is no such note.');
     }
 
     private function createTooManyException(): ApiProblemException

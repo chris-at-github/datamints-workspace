@@ -10,7 +10,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * A file a user attached that is not in Odoo yet. It belongs to a draft or, once that exists, to a ticket,
- * or to a note that is not posted yet. The state is only used for files of a ticket, a note has its own.
+ * or to a note or message that is not posted yet. The state is only used for files of a ticket, the others have their own.
  */
 #[ORM\Entity(repositoryClass: TicketFileRepository::class)]
 class TicketFile
@@ -65,6 +65,9 @@ class TicketFile
         #[ORM\ManyToOne]
         #[ORM\JoinColumn(onDelete: 'CASCADE')]
         private ?TicketNote $note = null,
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(onDelete: 'CASCADE')]
+        private ?CustomerMessage $customerMessage = null,
     ) {
     }
 
@@ -164,9 +167,12 @@ class TicketFile
         return $this->ticket;
     }
 
-    public function getNote(): ?TicketNote
+    /**
+     * The note or message it will be sent with.
+     */
+    public function getMessage(): ?OutgoingMessage
     {
-        return $this->note;
+        return $this->note ?? $this->customerMessage;
     }
 
     public function getName(): string

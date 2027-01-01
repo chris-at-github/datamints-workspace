@@ -22,6 +22,7 @@ const listed: ListedTicket = {
   available: true,
   hasWaitingFiles: false,
   hasUnpostedNotes: false,
+  customerMessage: null,
   released: false,
 };
 
@@ -63,6 +64,7 @@ beforeEach(() => {
   api.answer("GET /tickets/project/8797", task);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/project/8797/notes", []);
+  api.answer("GET /tickets/project/8797/customer-message", { message: null });
   api.answer("GET /tickets/project/8797/revisions", []);
   api.answer("GET /tickets/project/8797/files", []);
   api.answer("GET /tickets/project/8797/mcp-calls", []);
@@ -71,6 +73,7 @@ beforeEach(() => {
   api.answer("GET /tickets/project/8801", subtask);
   api.answer("GET /tickets/project/8801/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/project/8801/notes", []);
+  api.answer("GET /tickets/project/8801/customer-message", { message: null });
 });
 
 function renderPage(path: string) {
@@ -120,7 +123,7 @@ it("shows the last known values when Odoo does not respond", async () => {
 it("marks tickets with something that is not in Odoo", async () => {
   api.answer("GET /tickets", {
     tickets: [
-      { ...listed, hasUnpostedNotes: true, hasWaitingFiles: true },
+      { ...listed, hasUnpostedNotes: true, hasWaitingFiles: true, customerMessage: "waiting" },
       { ...listed, id: 7002, number: "5219" },
     ],
     drafts: [],

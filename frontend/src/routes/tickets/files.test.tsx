@@ -69,6 +69,7 @@ beforeEach(() => {
   api.answer("GET /tickets/helpdesk/103/mcp-calls", []);
   api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/helpdesk/103/notes", []);
+  api.answer("GET /tickets/helpdesk/103/customer-message", { message: null });
   api.answer("GET /tickets/helpdesk/103/revisions", []);
 });
 

@@ -14,6 +14,8 @@ final readonly class TicketAttachment
         public int $size,
         // The download in Odoo.
         public string $url,
+        // Only known from internal notes, the customer does not have it.
+        public bool $internal,
     ) {
     }
 }

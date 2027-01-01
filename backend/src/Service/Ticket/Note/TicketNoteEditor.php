@@ -21,6 +21,7 @@ use App\Service\Ticket\Markdown\FormattingLossDetector;
 use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
 use App\Service\Ticket\OdooMessageReader;
+use App\Service\Ticket\Outgoing\OdooMessageWriter;
 use App\Service\Ticket\TicketEditor;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -34,7 +35,7 @@ final readonly class TicketNoteEditor
         private OdooConfiguration $configuration,
         private OdooAccount $odooAccount,
         private OdooMessageReader $messageReader,
-        private OdooNoteWriter $noteWriter,
+        private OdooMessageWriter $messageWriter,
         private EditableNotes $editableNotes,
         private OdooMarkdownReader $markdownReader,
         private OdooHtmlWriter $htmlWriter,
@@ -81,7 +82,7 @@ final readonly class TicketNoteEditor
         }
 
         try {
-            $this->noteWriter->change($client, $messageId, $this->htmlWriter->fromMarkdown($text));
+            $this->messageWriter->change($client, $messageId, $this->htmlWriter->fromMarkdown($text));
         } catch (OdooRejectedException $exception) {
             throw new ApiProblemException(Response::HTTP_UNPROCESSABLE_ENTITY, 'change_rejected', $exception->reason, $exception);
         } catch (OdooUnauthorizedException $exception) {

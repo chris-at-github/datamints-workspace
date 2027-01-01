@@ -59,6 +59,7 @@ beforeEach(() => {
   api.answer(`GET ${PATH}/mcp-calls`, []);
   api.answer(`GET ${PATH}/conversation`, { messages: [], attachments: [], isTooLongForAi: false });
   api.answer(`GET ${PATH}/notes`, []);
+  api.answer(`GET ${PATH}/customer-message`, { message: null });
   api.answer(`GET ${PATH}/revisions`, []);
   api.answer(`GET ${PATH}/texts`, texts);
   api.answer(`PATCH ${PATH}/texts`, undefined, 204);

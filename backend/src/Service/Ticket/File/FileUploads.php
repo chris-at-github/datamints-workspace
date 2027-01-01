@@ -7,6 +7,7 @@ namespace App\Service\Ticket\File;
 use App\Dto\Ticket\PreparedUpload;
 use App\Dto\Ticket\ReceivedUpload;
 use App\Entity\FileUpload;
+use App\Entity\OutgoingMessage;
 use App\Entity\Ticket;
 use App\Entity\TicketDraft;
 use App\Entity\TicketEntry;
@@ -100,7 +101,7 @@ final readonly class FileUploads
             $upload = array_find($uploads, static fn (FileUpload $upload): bool => $upload->getId() === $id);
             $file = $upload?->getTicket() === $note->getTicket() ? $this->fileRepository->findOneOfUpload($upload) : null;
 
-            if (!$file instanceof TicketFile || $file->getNote() instanceof TicketNote) {
+            if (!$file instanceof TicketFile || $file->getMessage() instanceof OutgoingMessage) {
                 return new ApiProblemException(Response::HTTP_NOT_FOUND, 'upload_not_found', \sprintf('There is no file for upload %d. It did not arrive, waited too long or belongs to another ticket or note.', $id));
             }
 
@@ -128,7 +129,7 @@ final readonly class FileUploads
                 $this->entityManager->remove($upload);
 
                 // The file of a note stays until the note is posted.
-                if ($file instanceof TicketFile && !$file->getNote() instanceof TicketNote) {
+                if ($file instanceof TicketFile && !$file->getMessage() instanceof OutgoingMessage) {
                     $this->entityManager->remove($file);
                     $storageNames[] = $file->getStorageName();
                 }

@@ -1,7 +1,7 @@
 import { Field } from "@/components/Field";
 
-// The note the AI wrote, while the author decides about it.
-export function NoteVersion({ text }: { text: string }) {
+// The text the AI wrote, while the author decides about it.
+export function AiVersion({ text }: { text: string }) {
   return (
     <Field>
       <Field.Label>Version of the AI</Field.Label>

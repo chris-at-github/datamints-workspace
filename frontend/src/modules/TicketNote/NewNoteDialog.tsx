@@ -6,14 +6,17 @@ import { Dialog } from "@/components/Dialog";
 import { useToast } from "@/components/Toast/Toast";
 import { ticketErrorMessage } from "@/lib/ticket-errors";
 import type { UnpostedNote } from "@/lib/ticket-notes";
+import type { StageProblem } from "@/lib/ticket-stages";
 import type { TicketKey } from "@/lib/tickets";
 import { useLeaveGuard } from "@/lib/use-leave-guard";
 import { DiscardDialog } from "@/modules/DiscardDialog/DiscardDialog";
+import { AiVersion } from "@/modules/TicketInput/AiVersion";
 import { Contradiction } from "@/modules/TicketInput/Contradiction";
 import { InputFooter } from "@/modules/TicketInput/InputFooter";
 import { TicketInputFields } from "@/modules/TicketInput/TicketInputFields";
+import { StageChoice } from "@/modules/TicketStage/StageChoice";
+import { NoteConfirmation } from "./NoteConfirmation";
 import { NoteFiles } from "./NoteFiles";
-import { NoteVersion } from "./NoteVersion";
 import { useNoteDraft } from "./use-note-draft";
 
 export type NewNoteDialogProps = {
@@ -24,7 +27,7 @@ export type NewNoteDialogProps = {
   // Gets the focus after posting, the button that opened the dialog may be gone.
   finalFocusRef: RefObject<HTMLElement | null>;
   // Called with the hints of the AI, or null if nothing was posted. The dialog is mounted as long as it is open.
-  onClose: (feedback: string | null) => void;
+  onClose: (feedback: string | null, stageProblem?: StageProblem | null) => void;
 };
 
 export function NewNoteDialog({ ticket, note, isConversationTooLong, finalFocusRef, onClose }: NewNoteDialogProps) {
@@ -35,10 +38,10 @@ export function NewNoteDialog({ ticket, note, isConversationTooLong, finalFocusR
   const draft = useNoteDraft({
     ticket,
     note,
-    onPosted(feedback) {
+    onPosted(feedback, stageProblem) {
       isPostedRef.current = true;
       showToast({ title: "Note posted in Odoo" });
-      onClose(feedback);
+      onClose(feedback, stageProblem);
     },
   });
   const { input } = draft;
@@ -47,7 +50,7 @@ export function NewNoteDialog({ ticket, note, isConversationTooLong, finalFocusR
 
   function handleBack() {
     // The text has to be there for the focus.
-    flushSync(input.back);
+    flushSync(draft.back);
     textRef.current?.focus();
   }
 
@@ -76,11 +79,22 @@ export function NewNoteDialog({ ticket, note, isConversationTooLong, finalFocusR
           <Dialog.Close disabled={draft.isBusy} />
         </Dialog.Header>
         <Dialog.Body isSingle>
-          {input.contradiction ? (
+          {draft.confirmation && (
+            <NoteConfirmation text={draft.confirmation.text}>
+              <StageChoice
+                label="Stage after posting"
+                value={draft.confirmation}
+                disabled={isLocked}
+                onChange={draft.chooseStage}
+              />
+            </NoteConfirmation>
+          )}
+          {!draft.confirmation && input.contradiction && (
             <Contradiction text={input.contradiction.contradiction}>
-              <NoteVersion text={input.contradiction.text} />
+              <AiVersion text={input.contradiction.text} />
             </Contradiction>
-          ) : (
+          )}
+          {!draft.confirmation && !input.contradiction && (
             <TicketInputFields
               input={input}
               label="Text"
@@ -110,6 +124,7 @@ export function NewNoteDialog({ ticket, note, isConversationTooLong, finalFocusR
           isAsking={input.isAsking}
           isBusy={draft.isBusy}
           isStopped={input.contradiction !== null}
+          onBackFromStage={draft.confirmation && !draft.isUnclear ? handleBack : undefined}
           onBack={handleBack}
           onSubmit={() => void draft.post()}
         />

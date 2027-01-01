@@ -1,5 +1,6 @@
 import { apiRequest } from "./api";
 import type { ListedDraft } from "./ticket-drafts";
+import type { UnpostedNoteState } from "./ticket-notes";
 
 export type TicketType = "helpdesk" | "project";
 
@@ -35,6 +36,8 @@ export type ListedTicket = TicketKey & {
   hasWaitingFiles: boolean;
   // Own notes that are not confirmed in Odoo.
   hasUnpostedNotes: boolean;
+  // The state of an own message to the customer that is not confirmed in Odoo.
+  customerMessage: UnpostedNoteState | null;
   // For the Claude of the user.
   released: boolean;
 };
@@ -93,6 +96,8 @@ export type TicketAttachment = {
   size: number;
   // The download in Odoo, which needs a login there.
   url: string;
+  // Only known from internal notes.
+  internal: boolean;
 };
 
 export type TicketConversation = {

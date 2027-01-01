@@ -62,16 +62,45 @@ final class FakeOdooRecords
             ],
         ],
         'helpdesk.stage' => [
-            ['id' => 1, 'name' => 'New', 'team_ids' => [5, 6], 'template_id' => [20, 'Ticket received']],
-            ['id' => 3, 'name' => 'Neu ohne Mail', 'team_ids' => [5], 'template_id' => false],
+            ['id' => 1, 'name' => 'New', 'team_ids' => [5, 6], 'sequence' => 1, 'template_id' => [20, 'Ticket received']],
+            ['id' => 3, 'name' => 'Neu ohne Mail', 'team_ids' => [5], 'sequence' => 2, 'template_id' => false],
+            ['id' => 4, 'name' => '🔵 In Bearbeitung', 'team_ids' => [5], 'sequence' => 3, 'template_id' => false],
+            ['id' => 5, 'name' => 'Warten auf Kundeninfo', 'team_ids' => [5], 'sequence' => 4, 'template_id' => false],
+            ['id' => 6, 'name' => 'Zur Abnahme', 'team_ids' => [5], 'sequence' => 5, 'template_id' => false],
+            ['id' => 2, 'name' => 'Solved', 'team_ids' => [5], 'sequence' => 6, 'template_id' => false, 'fold' => true],
         ],
         'project.task.type' => [
             ['id' => 11, 'name' => 'Backlog', 'project_ids' => [40], 'sequence' => 1, 'mail_template_id' => false],
             ['id' => 10, 'name' => 'In progress', 'project_ids' => [40], 'sequence' => 2, 'mail_template_id' => false],
+            ['id' => 13, 'name' => 'Review', 'project_ids' => [40], 'sequence' => 3, 'mail_template_id' => false],
+            ['id' => 14, 'name' => 'Feedback', 'project_ids' => [40], 'sequence' => 4, 'mail_template_id' => false, 'rating_template_id' => [21, 'Rate us']],
+            ['id' => 12, 'name' => 'Done', 'project_ids' => [40], 'sequence' => 5, 'mail_template_id' => false, 'fold' => true],
         ],
         'mail.message.subtype' => [
-            ['id' => 1, 'internal' => false],
-            ['id' => 2, 'internal' => true],
+            ['id' => 1, 'internal' => false, 'default' => true],
+            ['id' => 2, 'internal' => true, 'default' => false],
+            ['id' => 30, 'internal' => false, 'default' => true, 'res_model' => 'project.task'],
+        ],
+        'res.partner' => [
+            ['id' => 70, 'name' => 'Kim Customer', 'email' => 'kim@example.com'],
+            ['id' => 71, 'name' => 'Ben Example', 'email' => 'ben@example.com'],
+            ['id' => 72, 'name' => 'Anna Example', 'email' => 'anna@example.com'],
+            ['id' => 73, 'name' => 'Accounting', 'email' => false],
+        ],
+        'res.users' => [
+            ['id' => self::ANNA, 'partner_id' => [72, 'Anna Example'], 'share' => false, 'notification_type' => 'inbox'],
+            ['id' => self::BEN, 'partner_id' => [71, 'Ben Example'], 'share' => false, 'notification_type' => 'inbox'],
+            ['id' => 13, 'partner_id' => [70, 'Kim Customer'], 'share' => true, 'notification_type' => 'email'],
+        ],
+        // Accounting only follows the notes of the task.
+        'mail.followers' => [
+            ['id' => 1, 'res_model' => 'project.task', 'res_id' => 7001, 'partner_id' => [70, 'Kim Customer'], 'subtype_ids' => [1]],
+            ['id' => 2, 'res_model' => 'project.task', 'res_id' => 7001, 'partner_id' => [71, 'Ben Example'], 'subtype_ids' => [1, 2]],
+            ['id' => 3, 'res_model' => 'project.task', 'res_id' => 7001, 'partner_id' => [72, 'Anna Example'], 'subtype_ids' => [1]],
+            ['id' => 4, 'res_model' => 'project.task', 'res_id' => 7001, 'partner_id' => [73, 'Accounting'], 'subtype_ids' => [2]],
+            ['id' => 5, 'res_model' => 'helpdesk.ticket', 'res_id' => 100, 'partner_id' => [70, 'Kim Customer'], 'subtype_ids' => [1]],
+            ['id' => 6, 'res_model' => 'helpdesk.ticket', 'res_id' => 100, 'partner_id' => [73, 'Accounting'], 'subtype_ids' => [1]],
+            ['id' => 7, 'res_model' => 'project.task', 'res_id' => 7010, 'partner_id' => [72, 'Anna Example'], 'subtype_ids' => [1]],
         ],
         'mail.message' => [
             [
@@ -187,6 +216,11 @@ final class FakeOdooRecords
     public function write(string $model, array $ids, array $values): bool
     {
         $this->writes[] = [$model, $ids, $values];
+
+        if (\is_int($values['stage_id'] ?? null)) {
+            $stageId = $values['stage_id'];
+            $values['stage_id'] = [$stageId, array_column($this->models['helpdesk.ticket' === $model ? 'helpdesk.stage' : 'project.task.type'], 'name', 'id')[$stageId]];
+        }
 
         foreach ($this->models[$model] as &$record) {
             if (\in_array($record['id'], $ids, true)) {

@@ -10,6 +10,7 @@ import {
   type UnpostedNote,
   uploadNoteFile,
 } from "@/lib/ticket-notes";
+import { getChosenStage, type StageChoiceValue, type StageProblem } from "@/lib/ticket-stages";
 import type { TicketKey } from "@/lib/tickets";
 import type { FileFailure } from "@/modules/TicketFiles/use-file-upload";
 import { useAiInput } from "@/modules/TicketInput/use-ai-input";
@@ -32,7 +33,7 @@ type NoteDraftOptions = {
   // Continues a note that was not posted, null for a new one.
   note: UnpostedNote | null;
   // The note is in Odoo.
-  onPosted: (feedback: string) => void;
+  onPosted: (feedback: string, stageProblem: StageProblem | null) => void;
 };
 
 // A note until it is in Odoo. It only exists in the browser until "Post", which stores it first, so
@@ -50,6 +51,8 @@ export function useNoteDraft({ ticket, note, onPosted }: NoteDraftOptions) {
   );
   const [failures, setFailures] = useState<FileFailure[]>([]);
   const [isBusy, setIsBusy] = useState(false);
+  // The finished note with the stage, waits for the second "Post".
+  const [confirmation, setConfirmation] = useState<(StageChoiceValue & { text: string }) | null>(null);
   // Only trying again is possible, which asks Odoo first.
   const [isUnclear, setIsUnclear] = useState(note !== null && note.state !== "waiting");
   const [error, setError] = useState<unknown>(null);
@@ -109,11 +112,19 @@ export function useNoteDraft({ ticket, note, onPosted }: NoteDraftOptions) {
         return;
       }
 
+      // The stage only changes after the user has seen it.
+      if (answer?.stage && !confirmation) {
+        setConfirmation({ selection: answer.stage, chosen: answer.stage.proposed, text: answer.text });
+        setIsBusy(false);
+
+        return;
+      }
+
       const id = isRetry ? (storedRef.current.id as number) : await store((answer?.text ?? input.text).trim());
 
       if (isRetry || (await uploadFiles(id))) {
-        await postNote(id);
-        onPosted(input.usesAi ? (answer?.feedback ?? input.feedback) : "");
+        const stageProblem = await postNote(id, confirmation && getChosenStage(confirmation));
+        onPosted(input.usesAi ? (answer?.feedback ?? input.feedback) : "", stageProblem);
 
         return;
       }
@@ -148,6 +159,13 @@ export function useNoteDraft({ ticket, note, onPosted }: NoteDraftOptions) {
     isBusy,
     isUnclear,
     error,
+    confirmation,
+    chooseStage: (chosen: number | null) => setConfirmation((current) => current && { ...current, chosen }),
+    // Back to the own text.
+    back() {
+      input.back();
+      setConfirmation(null);
+    },
     // Something that closing would lose.
     hasChanges: input.text !== storedInput.text || input.instruction !== storedInput.instruction || files.some(({ source }) => source instanceof File),
     addFiles(added: File[]) {

@@ -13,6 +13,8 @@ use App\Service\Ticket\Markdown\OdooHtmlWriter;
 use App\Service\Ticket\Markdown\OdooMarkdownReader;
 use App\Service\Ticket\Note\TicketNotePrompt;
 use App\Service\Ticket\PromptReader;
+use App\Service\Ticket\Stage\StageChoice;
+use App\Service\Ticket\Stage\StagePrompt;
 use PHPUnit\Framework\TestCase;
 
 final class TicketNotePromptTest extends TestCase
@@ -22,16 +24,16 @@ final class TicketNotePromptTest extends TestCase
     protected function setUp(): void
     {
         $reader = new OdooMarkdownReader(new OdooHtmlNormalizer(), new OdooHtmlWriter());
-        $this->prompt = new TicketNotePrompt(new PromptReader(\dirname(__DIR__, 4).'/prompts'), $reader, new ConversationWriter($reader));
+        $this->prompt = new TicketNotePrompt(new PromptReader(\dirname(__DIR__, 4).'/prompts'), $reader, new ConversationWriter($reader), new StagePrompt(new StageChoice()));
     }
 
     public function testInstructionsNameEveryPartOfTheInputAndTheAnswer(): void
     {
         $instructions = $this->prompt->getInstructions();
-        $input = $this->prompt->createInput(new NoteSuggestionRequest('Text'), $this->createTexts('<p>Text</p>'), []);
+        $input = $this->prompt->createInput(new NoteSuggestionRequest('Text'), $this->createTexts('<p>Text</p>'), [], null);
         preg_match_all('~^<(\w+)>$~m', $input, $matches);
 
-        self::assertCount(7, $matches[1]);
+        self::assertCount(9, $matches[1]);
 
         foreach ($matches[1] as $part) {
             self::assertStringContainsString('<'.$part.'>', $instructions);
@@ -44,7 +46,7 @@ final class TicketNotePromptTest extends TestCase
 
     public function testShortensLongDescriptions(): void
     {
-        $input = $this->prompt->createInput(new NoteSuggestionRequest('Keywords'), $this->createTexts('<p>'.str_repeat('a', 100_000).'</p>'), []);
+        $input = $this->prompt->createInput(new NoteSuggestionRequest('Keywords'), $this->createTexts('<p>'.str_repeat('a', 100_000).'</p>'), [], null);
 
         self::assertLessThan(TicketNotePrompt::MAX_DESCRIPTION_LENGTH + 500, mb_strlen($input));
         self::assertStringContainsString('Keywords', $input);

@@ -11,13 +11,16 @@ export type InputFooterProps = {
   disabled: boolean;
   isAsking: boolean;
   isBusy: boolean;
+  // A contradiction is shown.
   isStopped: boolean;
+  // Back from a step after the text, e.g. the stage.
+  onBackFromStage?: () => void;
   onBack: () => void;
   onSubmit: () => void;
 };
 
 // Writes, or decides about a contradiction.
-export function InputFooter({ label, icon, disabled, isAsking, isBusy, isStopped, onBack, onSubmit }: InputFooterProps) {
+export function InputFooter({ label, icon, disabled, isAsking, isBusy, isStopped, onBackFromStage, onBack, onSubmit }: InputFooterProps) {
   return (
     <Dialog.Footer>
       {isAsking && (
@@ -25,8 +28,8 @@ export function InputFooter({ label, icon, disabled, isAsking, isBusy, isStopped
           <Loading>Improving the text …</Loading>
         </Dialog.FooterStart>
       )}
-      {isStopped && (
-        <Button icon={ArrowLeftIcon} disabled={isBusy} onClick={onBack}>
+      {(isStopped || onBackFromStage) && (
+        <Button icon={ArrowLeftIcon} disabled={isBusy} onClick={onBackFromStage ?? onBack}>
           Back
         </Button>
       )}

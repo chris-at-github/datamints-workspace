@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto\Ticket;
 
-use App\Enum\TicketNoteState;
+use App\Enum\OutgoingState;
 
 /**
  * An own note that is not confirmed in Odoo.
@@ -18,7 +18,7 @@ final readonly class UnpostedNote
         public int $id,
         // Markdown.
         public string $text,
-        public TicketNoteState $state,
+        public OutgoingState $state,
         public \DateTimeImmutable $createdAt,
         public array $files,
         public bool $byAssistant,

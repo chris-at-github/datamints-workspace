@@ -32,7 +32,7 @@ final class TicketListTest extends ApiTestCase
         $ticket = $list['tickets'][1];
         self::assertStringStartsWith('2026-12-01T10:00:00', $ticket['lastActivityAt']);
         unset($ticket['lastActivityAt']);
-        self::assertSame(['type' => 'helpdesk', 'id' => 100, 'number' => '7001', 'title' => 'Printer is offline', 'stage' => 'New', 'group' => 'Support Alpha', 'odooUrl' => 'https://odoo.test/odoo/helpdesk.ticket/100', 'available' => true, 'hasWaitingFiles' => false, 'hasUnpostedNotes' => false, 'released' => false], $ticket);
+        self::assertSame(['type' => 'helpdesk', 'id' => 100, 'number' => '7001', 'title' => 'Printer is offline', 'stage' => 'New', 'group' => 'Support Alpha', 'odooUrl' => 'https://odoo.test/odoo/helpdesk.ticket/100', 'available' => true, 'hasWaitingFiles' => false, 'hasUnpostedNotes' => false, 'customerMessage' => null, 'released' => false], $ticket);
 
         $this->signIn('ben');
         self::assertSame([], $this->get('/api/tickets')['tickets']);

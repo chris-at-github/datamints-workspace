@@ -1,5 +1,6 @@
 import { apiRequest } from "./api";
 import { type WaitingFile, uploadFile } from "./ticket-files";
+import type { ChosenStage, StageProblem, StageSelection } from "./ticket-stages";
 import type { TicketText } from "./ticket-texts";
 import { getTicketEndpoint, type TicketKey } from "./tickets";
 
@@ -24,6 +25,8 @@ export type NoteSuggestion = {
   contradiction: string;
   // Smaller hints for the author.
   feedback: string;
+  // The stage the AI proposes with the choices, null if it should stay.
+  stage: StageSelection | null;
 };
 
 export const loadUnpostedNotes = (ticket: TicketKey) => apiRequest<UnpostedNote[]>(`${getTicketEndpoint(ticket)}/notes`);
@@ -37,7 +40,12 @@ export const changeNote = (id: number, text: string) => apiRequest<void>(`/ticke
 export const uploadNoteFile = (id: number, file: File) => uploadFile(`/ticket-notes/${id}/files`, file);
 
 // Also after a lost answer: Odoo is asked first whether it has the note.
-export const postNote = (id: number) => apiRequest<void>(`/ticket-notes/${id}/posting`, { method: "POST" });
+// Returns why the stage did not change, null if it did or was not meant to.
+export const postNote = async (id: number, stage: ChosenStage | null = null): Promise<StageProblem | null> =>
+  (await apiRequest<{ stageProblem: StageProblem } | undefined>(`/ticket-notes/${id}/posting`, {
+    method: "POST",
+    body: stage ? { stage } : undefined,
+  }))?.stageProblem ?? null;
 
 export const discardNote = (id: number) => apiRequest<void>(`/ticket-notes/${id}`, { method: "DELETE" });
 

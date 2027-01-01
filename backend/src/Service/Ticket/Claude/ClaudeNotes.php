@@ -11,7 +11,7 @@ use App\Entity\Ticket;
 use App\Entity\TicketEntry;
 use App\Entity\TicketNote;
 use App\Entity\User;
-use App\Enum\TicketNoteState;
+use App\Enum\OutgoingState;
 use App\Exception\ApiProblemException;
 use App\Exception\Odoo\OdooException;
 use App\Repository\TicketNoteRepository;
@@ -193,7 +193,7 @@ final readonly class ClaudeNotes
         }
 
         foreach ($notes as $note) {
-            if (\in_array($note->getState($now), [TicketNoteState::Unclear, TicketNoteState::Posting], true)) {
+            if (\in_array($note->getState($now), [OutgoingState::Unclear, OutgoingState::Posting], true)) {
                 throw new ApiProblemException(Response::HTTP_CONFLICT, 'other_note_unclear', \sprintf('It is not known yet whether the note that starts with "%s" arrived.', mb_substr($note->getText(), 0, self::SHOWN_LENGTH)));
             }
         }

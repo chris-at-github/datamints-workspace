@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Dto\Odoo\OdooRecord;
+use App\Dto\Ticket\NotePostingRequest;
 use App\Dto\Ticket\NoteSuggestionRequest;
 use App\Dto\Ticket\TicketNoteRequest;
 use App\Entity\User;
+use App\Enum\StageProblem;
 use App\Enum\TicketType;
 use App\Security\SessionReleaser;
 use App\Service\Ticket\File\TicketFiles;
@@ -77,12 +79,15 @@ final class TicketNoteController extends AbstractController
         return $this->json($this->files->addToNote($user, $note, $file), Response::HTTP_CREATED);
     }
 
+    /**
+     * With content only if the note is posted, but the stage of the ticket could not be changed.
+     */
     #[Route('/ticket-notes/{note}/posting', name: 'post', methods: ['POST'])]
-    public function post(#[CurrentUser] User $user, int $note): Response
+    public function post(#[CurrentUser] User $user, int $note, #[MapRequestPayload] ?NotePostingRequest $request = null): Response
     {
-        $this->poster->post($user, $note);
+        $problem = $this->poster->post($user, $note, $request?->stage);
 
-        return new Response(status: Response::HTTP_NO_CONTENT);
+        return $problem instanceof StageProblem ? $this->json(['stageProblem' => $problem]) : new Response(status: Response::HTTP_NO_CONTENT);
     }
 
     #[Route('/ticket-notes/{note}', name: 'discard', methods: ['DELETE'])]

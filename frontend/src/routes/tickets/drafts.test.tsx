@@ -81,6 +81,7 @@ const listedTicket = {
   available: true,
   hasWaitingFiles: false,
   hasUnpostedNotes: false,
+  customerMessage: null,
 };
 
 let api: ReturnType<typeof createFakeApi>;
@@ -96,6 +97,7 @@ beforeEach(() => {
   api.answer("GET /tickets/helpdesk/103/mcp-calls", []);
   api.answer("GET /tickets/helpdesk/103/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/helpdesk/103/notes", []);
+  api.answer("GET /tickets/helpdesk/103/customer-message", { message: null });
   api.answer("GET /tickets/helpdesk/103/revisions", []);
 });
 
@@ -346,6 +348,7 @@ it("starts a subtask only below an own main task", async () => {
   api.answer("GET /tickets/project/8797/mcp-calls", []);
   api.answer("GET /tickets/project/8797/conversation", { messages: [], attachments: [], isTooLongForAi: false });
   api.answer("GET /tickets/project/8797/notes", []);
+  api.answer("GET /tickets/project/8797/customer-message", { message: null });
   api.answer("PUT /tickets/project/8797/entry", undefined, 204);
   api.answer("POST /ticket-drafts", { ...draft, title: "", target: null, parent }, 201);
   api.answer("GET /ticket-drafts/3", { ...draft, title: "", rawText: "", target: null, parent });

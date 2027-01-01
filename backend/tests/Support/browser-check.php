@@ -97,6 +97,9 @@ $ai->exception = is_file($temporary.'/ai-down') ? new AiUnavailableException('Do
 // Write a text into the file to see a contradiction.
 $contradiction = $temporary.'/ai-contradiction';
 $ai->answer['contradiction'] = is_file($contradiction) ? (string) file_get_contents($contradiction) : '';
+// Write e.g. "waiting" into the file to see a proposed stage.
+$stage = $temporary.'/ai-stage';
+$ai->answer['stage'] = is_file($stage) ? trim((string) file_get_contents($stage)) : 'unchanged';
 $services->set(AiClient::class, $ai);
 
 $request = Request::createFromGlobals();
