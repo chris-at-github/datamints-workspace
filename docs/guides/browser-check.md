@@ -37,8 +37,10 @@ node -e 'const net = require("net"); net.createServer((c) => { const s = net.con
 - Die Adresse muss `localhost` sein. Das Session-Cookie ist nur für HTTPS freigegeben, über die IP des Containers klappt die Anmeldung nicht.
 - Die Weiterleitung ist die einzige Stelle, an der Node.js auf dem Host läuft. Sie braucht keine Pakete.
 - Währenddessen kein `ddev composer test` starten: Beide nutzen `db_test`, und jeder Testlauf leert die Tabellen.
+- Schlägt `ddev composer test` fehl, ohne den Fehler zu zeigen, PHPUnit direkt aufrufen: `ddev exec -d /var/www/html/backend vendor/bin/phpunit --no-progress`.
 - Lint und Tests von Backend und Frontend nacheinander laufen lassen, nicht gleichzeitig: Unter voller Last können Frontend-Tests in einen Timeout laufen, obwohl der Code stimmt.
 - Nach Änderungen am Frontend neu bauen. PHP-Änderungen brauchen `ddev exec -d /var/www/html/backend bin/console cache:clear --env=test --no-debug`.
+- Offene Tabs nach Codeänderungen mit F5 neu laden, auch die des Dev-Servers. Sonst kann die Seite einen alten Stand zeigen oder Aktualisierungen verpassen.
 - Änderungen an den Beispieldaten im Fake-Odoo selbst betreffen auch die Tests. Zusätzliche Daten deshalb nur für den Check in `backend/tests/Support/browser-check.php` ergänzen und nicht committen.
 - Änderungen im Fake-Odoo bleiben in `.tmp/odoo-state` erhalten. Die Datei löschen, um wieder mit den Beispieldaten zu beginnen. Einträge in `db_test`, z. B. „Recent changes“, leert erst der nächste Lauf von `ddev composer test`.
 
@@ -51,7 +53,7 @@ node -e 'const net = require("net"); net.createServer((c) => { const s = net.con
 - Bei 375 px und 1200 px, ohne seitliches Scrollen und mit langen Titeln.
 - Mit der Tastatur: Fokus sichtbar, Esc schließt, Fokus kehrt zum Auslöser zurück und geht nach einer Aktion nicht verloren. Besonders prüfen, wenn ein Button während der Aktion gesperrt wird: Der Browser nimmt ihm dann den Fokus, die Testumgebung von Vitest nicht. Ein Test dafür wäre auch mit dem Fehler grün.
 - Lade-, Leer- und Fehlerzustand. Odoo nicht erreichbar: `touch .tmp/odoo-down`, danach die Datei wieder löschen. Bei der KI genauso mit `.tmp/ai-down`. Fehlender Key: vor dem Speichern des Keys prüfen.
-- Phasenvorschlag der KI: `echo waiting > .tmp/ai-stage` legt fest, was die Fake-KI vorschlägt. Möglich sind `in_progress`, `acceptance`, `waiting` und `unchanged`, ohne die Datei gilt `unchanged`.
+- Phasenvorschlag der KI: `echo waiting > .tmp/ai-stage` legt fest, was die Fake-KI vorschlägt. Möglich sind `in_progress`, `acceptance`, `waiting`, `done` und `unchanged`, ohne die Datei gilt `unchanged`.
 - Änderung durch einen Kollegen: `echo '<p>Changed by Ben.</p>' > .tmp/odoo-change` ändert bei der nächsten Anfrage einmalig die Beschreibung von Ticket 100 (Nummer 7001). Vor dem Speichern ausführen, um den Konflikt-Dialog zu sehen.
 - Browser-Konsole ohne unerwartete Fehler. Fehlerantworten der API (401, 404, 422) stehen dort immer.
 - Neue Komponenten zusätzlich auf <https://datamints-workspace.ddev.site:5173/components>. Die Seite gibt es nur im Dev-Server.
