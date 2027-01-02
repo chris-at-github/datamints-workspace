@@ -10,6 +10,15 @@
 - Weise mich auf Verbesserungen hin.
 - Erkläre bei neuen Konzepten, Bibliotheken oder Patterns kurz das Warum und die Alternative, die du verworfen hast.
 
+## Arbeitsweise
+- Fasse dich kurz: in Antworten, Dokumentation, Kommentaren und Commit-Messages.
+- Subagents: `haiku` für Suche, Erkundung und das Abrufen von Seiten; `sonnet` für routinemäßige, klar spezifizierte Änderungen; das Standardmodell für Planung, Reviews, Debugging und echte Implementierung.
+- Bearbeite nie Code von Drittanbietern (z. B. in `vendor/` oder `node_modules/`). Erweitere ihn aus unserem eigenen Code heraus. Ist das nicht möglich, frage vorher.
+- Dokumentation übernimmt nie Werte, die in der Konfiguration stehen (Zahlen, URLs, Flags, Versionen). Nenne stattdessen Datei und Schlüssel.
+- Führe nach der Implementierung `code-review --fix` aus, bevor du die Aufgabe als erledigt meldest, und fasse zusammen, was dabei behoben wurde.
+    - Effort `low` für kleine Änderungen, `medium` für mittlere, `high` für große oder riskante (Authentifizierung, Löschungen, komplexe Datenmigrationen).
+    - Überspringe das, wenn sich keine Logik geändert hat (Tippfehler, Kommentare, Formatierung, Umbenennungen, Dokumentation, ein einzelner Konfigurationswert, eine einfache Schema-Ergänzung wie eine neue Spalte) oder ich es sage.
+
 ## Referenzprojekt
 - `../datamints-coworker` (Next.js, Prisma) ist die fachliche und konzeptionelle Referenz. Lies dort nach, wie ein Bereich heute funktioniert, bevor du ihn hier planst.
 - Übernimm nichts 1:1: Der Stack ist ein anderer, und Abläufe dürfen besser werden. Benenne im Plan, was übernommen, geändert oder weggelassen wird.
